@@ -430,7 +430,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
           >
             <Text style={{ fontSize: 10, color: favorite() ? COLORS.clay : COLORS.faint }}>{favorite() ? (en ? "♥ Favorite" : "♥ 心爱") : (en ? "♡ Favorite" : "♡ 标记心爱")}</Text>
           </View>
-          {status() ? <StatusPill status={status()} type={props.work.media_type} /> : null}
+          {status() && status() !== "viewed" ? <StatusPill status={status()} type={props.work.media_type} /> : null}
         </View>
       </View>
 
