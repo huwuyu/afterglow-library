@@ -2,7 +2,7 @@ import { Image, Scroll, Text, View, effect, signal } from "nsh";
 import { Input } from "nsh/base";
 import { asset, mediaLabel, statusLabel, workCast } from "../lib/api";
 import type { Candidate, CastMember, Series, Work } from "../lib/types";
-import { Button, COLORS, Cover, Eyebrow, RatingLine, Stars, StatusPill, mediaColor } from "./ui";
+import { Button, COLORS, Cover, Eyebrow, Stars, StatusPill, mediaColor } from "./ui";
 
 export function WorkDetail(props: {
   work: Work;
@@ -49,6 +49,11 @@ export function WorkDetail(props: {
     { label: "又名", value: akas.join(" / ") },
   ];
   const visibleInfoRows = infoRows.filter((x) => x.value);
+  const ratingRows = [
+    { key: "douban", label: "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)} / 10` : "" },
+    { key: "imdb", label: "IMDb", value: w.imdb_rating ? `${w.imdb_rating.toFixed(1)} / 10` : "" },
+    { key: "rt", label: "烂番茄", value: w.rt_rating ? `${Math.round(w.rt_rating)}%` : "" },
+  ].filter((x) => x.value && props.ratingSources.includes(x.key));
   const refreshing = signal(false);
   const cast = signal<CastMember[]>([]);
   const castLoading = signal(false);
@@ -155,24 +160,35 @@ export function WorkDetail(props: {
                     </View>
                   )}
                 </Each>
+                {ratingRows.length ? (
+                  <View class="gap-y-2 pt-2" style={{ borderTopWidth: 1, borderTopColor: "#2e281f", marginTop: 2 }}>
+                    <Each of={ratingRows} key={(row: any) => row.key}>
+                      {(row) => (
+                        <View class="flex-row items-center gap-3">
+                          <Text style={{ fontSize: 9, color: COLORS.faint, width: 68, flexShrink: 0 }}>{row().label}</Text>
+                          <Text style={{ fontSize: 11, color: COLORS.text, fontWeight: "600" }}>{row().value}</Text>
+                        </View>
+                      )}
+                    </Each>
+                  </View>
+                ) : null}
               </View>
-              <View class="flex-row flex-wrap items-center gap-4">
-                <RatingLine work={w} sources={props.ratingSources} />
-                {w.douban_votes ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{(w.douban_votes || 0).toLocaleString()} 人评价</Text> : null}
+              <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 760 }}>
+                <Eyebrow color={COLORS.amber}>STORY · 简介</Eyebrow>
+                {w.summary_zh ? (
+                  <View class="gap-1">
+                    <Text style={{ fontSize: 9, color: COLORS.faint }}>中文 · 豆瓣</Text>
+                    <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5" }}>{w.summary_zh}</Text>
+                  </View>
+                ) : null}
+                {w.summary_en ? (
+                  <View class="gap-1" style={{ borderTopWidth: w.summary_zh ? 1 : 0, borderTopColor: "#2e281f", paddingTop: w.summary_zh ? 12 : 0 }}>
+                    <Text style={{ fontSize: 9, color: COLORS.faint }}>ENGLISH · IMDb</Text>
+                    <Text style={{ fontFamily: "Iowan Old Style", fontSize: 12, lineHeight: 21, color: "#a79b8a" }}>{w.summary_en}</Text>
+                  </View>
+                ) : null}
+                {!w.summary_zh && !w.summary_en && !w.summary ? <Text style={{ fontSize: 13, color: "#c3b7a5" }}>暂无简介。</Text> : null}
               </View>
-              {w.summary_zh ? (
-                <View class="gap-1">
-                  <Eyebrow color={COLORS.amber}>中文简介 · 豆瓣</Eyebrow>
-                  <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>{w.summary_zh}</Text>
-                </View>
-              ) : null}
-              {w.summary_en ? (
-                <View class="gap-1">
-                  <Eyebrow color={COLORS.sage}>ENGLISH SYNOPSIS · IMDb</Eyebrow>
-                  <Text style={{ fontFamily: "Iowan Old Style", fontSize: 12, lineHeight: 21, color: "#a79b8a", maxWidth: 760 }}>{w.summary_en}</Text>
-                </View>
-              ) : null}
-              {!w.summary_zh && !w.summary_en && !w.summary ? <Text style={{ fontSize: 13, color: "#c3b7a5" }}>暂无简介。</Text> : null}
 
             </View>
           </View>
