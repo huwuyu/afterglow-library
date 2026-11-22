@@ -1,4 +1,6 @@
 import { Scroll, Text, View, computed, mount, signal } from "nsh";
+import { Head } from "nsh/web";
+import { installWebIcon } from "./lib/webIcon";
 import { importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
 import type { Bootstrap, ImportResult, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
 import { MobileNav, Sidebar, TopBar } from "./components/Shell";
@@ -280,6 +282,16 @@ function App() {
 
   return (
     <View class="flex-1 bg-[#0f0e0c] text-[#f2ebde]" style={{ position: "relative" }}>
+      <Head
+        title="拾光 Afterglow"
+        description="本地优先的电影、剧集与图书私人档案。"
+        lang="zh-CN"
+        meta={[
+          { name: "theme-color", content: "#12100d" },
+          { name: "apple-mobile-web-app-capable", content: "yes" },
+          { name: "apple-mobile-web-app-title", content: "拾光" },
+        ]}
+      />
       <If when={data()} else={<Splash error={error()} />}>
         {(model) => (
           <View class="flex-1 flex-row">
@@ -448,4 +460,5 @@ function Splash(props: { error: string }) {
   );
 }
 
+installWebIcon();
 mount(App);
