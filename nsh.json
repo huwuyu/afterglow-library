@@ -30,5 +30,8 @@
       "card": 20,
       "pill": 999
     }
+  },
+  "web": {
+    "host": "web/host.js"
   }
 }

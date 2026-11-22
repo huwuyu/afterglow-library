@@ -1,6 +1,5 @@
 import { Scroll, Text, View, computed, mount, signal } from "nsh";
 import { Head } from "nsh/web";
-import { installWebIcon } from "./lib/webIcon";
 import { importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
 import type { Bootstrap, ImportResult, PersonWork, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
 import { MobileNav, Sidebar, TopBar } from "./components/Shell";
@@ -476,5 +475,4 @@ function Splash(props: { error: string }) {
   );
 }
 
-installWebIcon();
 mount(App);
