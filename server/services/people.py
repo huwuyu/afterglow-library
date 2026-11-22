@@ -44,12 +44,9 @@ def resolve_by_name(conn: sqlite3.Connection, name: str) -> Optional[dict[str, A
         works = json_load(row["known_for_json"], [])
         if works:
             return _serialize(row)
-    data = douban.search_person(name)
-    if not data:
-        found = tmdb.find_person(name)
-        person_data = tmdb.person(found["id"]) if found and found.get("id") else None
-        if not person_data:
-            return None
+    found = tmdb.find_person(name)
+    person_data = tmdb.person(found["id"]) if found and found.get("id") else None
+    if person_data:
         pid = "tmdb:" + str(person_data["tmdb_id"])
         conn.execute(
             """INSERT INTO people(id,name,tmdb_id,image_url,bio,source,known_for_json,updated_at)
@@ -60,6 +57,9 @@ def resolve_by_name(conn: sqlite3.Connection, name: str) -> Optional[dict[str, A
              person_data["bio"], "tmdb", json.dumps(person_data["works"], ensure_ascii=False)),
         )
         return get(conn, pid)
+    data = douban.search_person(name)
+    if not data:
+        return None
     works = []
     for w in data.get("works", []):
         item = dict(w)
@@ -97,6 +97,12 @@ def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any], lang: str = "z
                 meta.update(fresh.get("metadata") or {})
                 conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
                              (json.dumps(meta, ensure_ascii=False), work["id"]))
+    if lang == "en":
+        images = meta.get("actor_images_en") or meta.get("actor_images") or {}
+        names = meta.get("actors_en") or names
+    else:
+        images = meta.get("actor_images_zh") or meta.get("actor_images") or {}
+        names = meta.get("actors_zh") or names
     out = []
     for name in names[:8]:
         image = images.get(name, "") or (meta.get("actor_images") or {}).get(name, "")
