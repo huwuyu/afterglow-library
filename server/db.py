@@ -165,6 +165,7 @@ def init_db(seed: bool = True) -> None:
     with db() as conn:
         conn.executescript(SCHEMA)
         _migrate(conn)
+        _migrate_rating_scale(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
     if seed and count == 0 and SEED_PATH.exists():
         load_seed()
@@ -178,6 +179,28 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE entries ADD COLUMN remote_snapshot_json TEXT")
     if "remote_synced_at" not in cols:
         conn.execute("ALTER TABLE entries ADD COLUMN remote_synced_at TEXT")
+
+
+def _migrate_rating_scale(conn: sqlite3.Connection) -> None:
+    """Move existing 0-5 ratings (and snapshots) to the 10-point scale once."""
+    row = conn.execute("SELECT value FROM settings WHERE key='rating_scale'").fetchone()
+    if row and row[0] == "10":
+        return
+    entries = conn.execute("SELECT work_id,rating,remote_snapshot_json FROM entries").fetchall()
+    for entry in entries:
+        if entry["rating"] is not None:
+            conn.execute("UPDATE entries SET rating=? WHERE work_id=?", (float(entry["rating"]) * 2, entry["work_id"]))
+        if entry["remote_snapshot_json"]:
+            try:
+                snap = json.loads(entry["remote_snapshot_json"])
+                if snap.get("rating") is not None:
+                    snap["rating"] = float(snap["rating"]) * 2
+                conn.execute("UPDATE entries SET remote_snapshot_json=? WHERE work_id=?",
+                             (json.dumps(snap, ensure_ascii=False), entry["work_id"]))
+            except Exception:
+                pass
+    conn.execute("INSERT INTO settings(key,value) VALUES('rating_scale','10') "
+                 "ON CONFLICT(key) DO UPDATE SET value='10'")
 
 
 def baseline_snapshots(conn: sqlite3.Connection) -> None:
@@ -256,12 +279,15 @@ def load_seed() -> None:
             if entry:
                 wid = work_ids.get(w.get("key") or w.get("douban_id") or w["title"])
                 if wid:
+                    seed_rating = entry.get("rating")
+                    if seed_rating is not None:
+                        seed_rating = float(seed_rating) * 2
                     conn.execute(
                         """INSERT OR IGNORE INTO entries
                         (work_id,status,rating,review,favorite,progress,started_at,finished_at)
                         VALUES (?,?,?,?,?,?,?,?)""",
                         (
-                            wid, entry.get("status", "wish"), entry.get("rating"), entry.get("review", ""),
+                            wid, entry.get("status", "wish"), seed_rating, entry.get("review", ""),
                             1 if entry.get("favorite") else 0, entry.get("progress", 0),
                             entry.get("started_at"), entry.get("finished_at"),
                         ),

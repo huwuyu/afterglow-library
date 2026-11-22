@@ -203,6 +203,14 @@ def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> No
     )
 
 
+def douban_entry_to_local(entry: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """Douban stars are 1-5; the local UI and model use 10-point ratings."""
+    out = dict(entry or {})
+    if out.get("rating") is not None:
+        out["rating"] = float(out["rating"]) * 2
+    return out
+
+
 def entry_state(entry: Optional[dict[str, Any]]) -> dict[str, Any]:
     if not entry:
         return {"status": "wish", "rating": None, "review": ""}

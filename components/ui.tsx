@@ -152,7 +152,7 @@ export function Stars(props: { value: number | null; size?: number; onPick?: (v:
   const value = props.value ?? 0;
   return (
     <View class="flex-row items-center gap-1">
-      {[1, 2, 3, 4, 5].map((n) => (
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
         <View
           onPress={props.onPick ? () => { const pick = props.onPick; if (pick) pick(n === value ? 0 : n); } : undefined}
           role={props.onPick ? "button" : undefined}

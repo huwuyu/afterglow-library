@@ -234,7 +234,7 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
           </View>
         </View>
         <View class="flex-1" />
-        <Text style={{ fontSize: 9, color: COLORS.faint }}>0.5 分制 · 点星星评分</Text>
+        <Text style={{ fontSize: 9, color: COLORS.faint }}>10 分制 · 点星星评分</Text>
       </View>
 
       <View class="gap-2">

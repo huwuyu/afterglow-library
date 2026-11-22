@@ -60,7 +60,8 @@ def set_interest(media_type: str, douban_id: str, status: str, rating: Optional[
         warning = "豆瓣短评最多 350 字，已同步前 350 字；完整长文仍保存在本地。"
     data: dict[str, str] = {"interest": interest, "ck": ck}
     if rating:
-        data["rating"] = str(int(round(float(rating))))
+        # Local ratings are 10-point; Douban's interest form is 1-5 stars.
+        data["rating"] = str(max(1, min(5, int(round(float(rating) / 2.0)))))
     if comment:
         data["comment"] = comment
     domain = DOMAIN.get(media_type, "movie.douban.com")

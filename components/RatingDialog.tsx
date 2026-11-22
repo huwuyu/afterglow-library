@@ -36,12 +36,12 @@ export function RatingDialog(props: {
             <View class="flex-1 gap-1 min-w-0">
               <Text class="line-clamp-2" style={{ fontFamily: "Songti SC", fontSize: 18, color: COLORS.text }}>{w.title}</Text>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>{[w.year, w.creator].filter(Boolean).join(" · ")}</Text>
-              {w.douban_rating ? <Text style={{ fontSize: 9, color: COLORS.sage }}>豆瓣 {w.douban_rating.toFixed(1)}</Text> : null}
+              {w.douban_rating ? <Text style={{ fontSize: 9, color: COLORS.sage }}>豆瓣 {w.douban_rating!.toFixed(1)}</Text> : null}
             </View>
           </View>
 
           <View class="gap-2">
-            <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>你的评分（可跳过）</Text>
+            <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>你的评分（10 分制，可跳过）</Text>
             <View class="flex-row items-center gap-3">
               <Stars value={rating()} size={25} onPick={(v) => rating.set(v)} />
               <Text style={{ fontFamily: "Iowan Old Style", fontSize: 22, color: rating() ? COLORS.amber : COLORS.faint }}>{rating() ? rating().toFixed(1) : "—"}</Text>

@@ -379,15 +379,16 @@ def import_douban(body: ImportRequest) -> dict[str, Any]:
                             break
                         try:
                             existing = library.find_existing(conn, w.get("douban_id", ""), "", w.get("title", ""), w.get("year"))
+                            local_entry = library.douban_entry_to_local(w.get("entry"))
                             if existing:
                                 library.update_work(conn, existing, w)
                                 work_id = existing
                                 counters["updated"] += 1
                             else:
-                                work_id = library.insert_work(conn, w, w.get("entry"))
+                                work_id = library.insert_work(conn, w, local_entry)
                                 counters["imported"] += 1
                             if work_id and w.get("entry"):
-                                library.set_remote_snapshot(conn, work_id, library.entry_state(w.get("entry")))
+                                library.set_remote_snapshot(conn, work_id, library.entry_state(local_entry))
                             type_count += 1
                             by_type[w.get("media_type", "")] = by_type.get(w.get("media_type", ""), 0) + 1
                         except Exception:

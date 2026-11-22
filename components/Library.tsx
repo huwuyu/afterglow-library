@@ -63,7 +63,7 @@ export function Library(props: {
         <StatCard label={section() === "movie" ? "影视藏品" : "图书藏品"} value={String(section() === "movie" ? movieCount() : bookCount())} suffix="件" note={section() === "movie" ? `${props.stats.by_type.movie?.total ?? 0} 电影 · ${props.stats.by_type.tv?.total ?? 0} 剧集` : `${bookCount()} 本已编目`} accent={COLORS.amber} />
         <StatCard label="已完成" value={String(props.stats.status.done ?? 0)} suffix="件" note={`${props.stats.favorites} 件标为心爱`} accent={COLORS.sage} />
         <StatCard label="待看 / 待读" value={String((props.stats.status.wish ?? 0) + (props.stats.status.doing ?? 0))} suffix="件" note="下一次打开的理由" accent={COLORS.clay} />
-        <StatCard label="平均评分" value={props.stats.avg_rating ? props.stats.avg_rating.toFixed(2) : "—"} suffix="/ 5" note={`${props.stats.rated} 次打分 · ${props.stats.reviews} 条评论`} accent={COLORS.plum} />
+        <StatCard label="平均评分" value={props.stats.avg_rating ? props.stats.avg_rating.toFixed(2) : "—"} suffix="/ 10" note={`${props.stats.rated} 次打分 · ${props.stats.reviews} 条评论`} accent={COLORS.plum} />
       </View>
 
       <View class="gap-4">

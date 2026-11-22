@@ -95,7 +95,7 @@ def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
         rating = e.get("rating")
         weight = 1.0
         if status == "done":
-            weight = (float(rating) / 5.0) if rating else 0.72
+            weight = (float(rating) / 10.0) if rating else 0.72
         elif status == "doing":
             weight = 0.55
         elif status == "wish":
@@ -151,9 +151,9 @@ def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
     avg_rating = round(sum(ratings) / len(ratings), 2) if ratings else 0
     review_avg = round(sum(len(r) for r in reviews) / len(reviews)) if reviews else 0
 
-    if avg_rating >= 4.5:
+    if avg_rating >= 9.0:
         rating_style = "慷慨型观众"
-    elif avg_rating and avg_rating <= 3.6:
+    elif avg_rating and avg_rating <= 7.2:
         rating_style = "克制型裁判"
     else:
         rating_style = "均衡型读者"
@@ -182,7 +182,7 @@ def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
     genre_text = "、".join(top_genres[:3]) if top_genres else "尚未命名的类型"
     creator_text = "、".join(top_creators[:2]) if top_creators else "尚未反复遇见的创作者"
     summary = (
-        f"你在 {len(works)} 部作品里留下了坐标，给 {len(ratings)} 部打了分，平均 {avg_rating:.2f} / 5。"
+        f"你在 {len(works)} 部作品里留下了坐标，给 {len(ratings)} 部打了分，平均 {avg_rating:.2f} / 10。"
         f"你的高分反复落在{genre_text}，也反复回到{creator_text}。"
         f"你更像{name}：{meaning}"
     )
@@ -194,7 +194,7 @@ def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
     low_media = min(active_mix, key=lambda x: x["count"])
     if low_media["count"] <= 3:
         shadow = f"你的{low_media['label']}区还很空。也许下一次，去一个完全陌生的媒介里迷路。"
-    elif ratings and avg_rating > 4.5:
+    elif ratings and avg_rating > 9.0:
         shadow = "你给分很慷慨。偶尔对一部作品苛刻一点，也许会更清楚自己真正在意什么。"
     else:
         shadow = "你的口味已经形成轮廓。下一步不是找更多同类，而是找一部会把它推翻的作品。"
@@ -203,7 +203,7 @@ def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
         f"{len(works)} 部作品，{len(ratings)} 次评分，{favorites} 次「心爱」",
         f"最常出现的类型：{genre_text}",
         f"最常回到的创作者：{creator_text}",
-        f"平均评分 {avg_rating:.2f}，{rating_style}",
+        f"平均评分 {avg_rating:.2f} / 10，{rating_style}",
     ]
     if review_avg:
         evidence.append(f"平均评论 {review_avg} 字，{('长评型' if review_avg > 60 else '短评型')}")

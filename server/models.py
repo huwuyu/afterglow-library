@@ -11,7 +11,7 @@ Status = str  # done | wish | doing | dropped
 
 class EntryPatch(BaseModel):
     status: Optional[Status] = None
-    rating: Optional[float] = Field(default=None, ge=0, le=5)
+    rating: Optional[float] = Field(default=None, ge=0, le=10)
     review: Optional[str] = None
     favorite: Optional[bool] = None
     progress: Optional[float] = Field(default=None, ge=0, le=1)
@@ -29,7 +29,7 @@ class WorkCreate(BaseModel):
     cover_url: Optional[str] = None
     genres: list[str] = Field(default_factory=list)
     status: Status = "wish"
-    rating: Optional[float] = Field(default=None, ge=0, le=5)
+    rating: Optional[float] = Field(default=None, ge=0, le=10)
     review: str = ""
     enrich: bool = True
     sync_remote: bool = True
@@ -43,7 +43,7 @@ class ImportRequest(BaseModel):
 
 class RecommendationSave(BaseModel):
     status: Status = "wish"
-    rating: Optional[float] = Field(default=None, ge=0, le=5)
+    rating: Optional[float] = Field(default=None, ge=0, le=10)
     review: str = ""
     sync_remote: bool = True
 
@@ -51,7 +51,7 @@ class RecommendationSave(BaseModel):
 class ManualEntry(BaseModel):
     work_id: int
     status: Status = "wish"
-    rating: Optional[float] = Field(default=None, ge=0, le=5)
+    rating: Optional[float] = Field(default=None, ge=0, le=10)
     review: str = ""
 
 

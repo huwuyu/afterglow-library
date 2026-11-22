@@ -35,6 +35,13 @@ def _review_equal(a: str, b: str) -> bool:
     return False
 
 
+def _remote_state(e: Optional[dict[str, Any]]) -> dict[str, Any]:
+    state = _state(e)
+    if state.get("rating") is not None:
+        state["rating"] = float(state["rating"]) * 2
+    return state
+
+
 def _same(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return (
         a.get("status") == b.get("status")
@@ -108,10 +115,13 @@ def sync(conn: sqlite3.Connection, user_id: str, include_music: bool = False, ma
         did = str(rw.get("douban_id") or "")
         if not did:
             continue
-        remote_state = _state(rw.get("entry"))
+        remote_state = _remote_state(rw.get("entry"))
         local = local_by_douban.get(did)
         if not local:
-            work_id = library.insert_work(conn, rw, rw.get("entry"))
+            remote_work = dict(rw)
+            remote_entry = _remote_state(rw.get("entry"))
+            remote_work["entry"] = remote_entry
+            work_id = library.insert_work(conn, remote_work, remote_entry)
             library.set_remote_snapshot(conn, work_id, remote_state)
             added += 1
             continue
@@ -183,6 +193,7 @@ def resolve(conn: sqlite3.Connection, work_id: int, choice: str) -> dict[str, An
     remote = douban_write.read_interest(work["media_type"], work["douban_id"])
     if not remote:
         return {"ok": False, "message": "无法读取豆瓣当前状态"}
+    remote = _remote_state(remote)
     local = _state(work.get("entry"))
     if choice == "remote":
         library.upsert_entry(conn, work_id, remote)
