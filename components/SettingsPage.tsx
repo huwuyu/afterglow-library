@@ -72,6 +72,10 @@ export function SettingsPage(props: {
     ratingSources.set(current);
     void saveSourceState(current, actorSources());
   };
+  const dragStart = signal(0);
+  const finishDrag = (key: string, dx: number) => {
+    if (Math.abs(dx) > 28 && ratingSources().includes(key)) moveRatingSource(key, dx > 0 ? 1 : -1);
+  };
   const RATING_META: Record<string, { label: string; color: string }> = {
     tmdb: { label: "TMDB", color: COLORS.sage },
     douban: { label: "豆瓣", color: COLORS.sage },
@@ -177,21 +181,27 @@ export function SettingsPage(props: {
         <View class="gap-2">
           <View class="flex-row flex-wrap items-center gap-2">
             <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>评分来源</Text>
+          <Text style={{ fontSize: 8, color: COLORS.faint }}>左右拖动 ↔ 排序</Text>
             <Each of={ratingDisplayOrder} key={(key: string) => key}>
               {(key) => (
-                <View
-                  onPanEnd={(e: any) => {
-                    const dx = Number(e?.translation?.x || 0);
-                    if (Math.abs(dx) > 32 && ratingSources().includes(key())) moveRatingSource(key(), dx > 0 ? 1 : -1);
-                  }}
-                  style={{ opacity: ratingSources().includes(key()) ? 1 : 0.45 }}
-                >
+                <View class="flex-row items-center gap-1" style={{ opacity: ratingSources().includes(key()) ? 1 : 0.45 }}>
                   <Chip label={RATING_META[key()].label} active={ratingSources().includes(key())} onPress={() => toggleRatingSource(key())} color={RATING_META[key()].color} />
+                  {ratingSources().includes(key()) ? (
+                    <View
+                      role="button"
+                      onPressDown={(e: any) => dragStart.set(Number(e?.pagePosition?.x || 0))}
+                      onPressUp={(e: any) => finishDrag(key(), Number(e?.pagePosition?.x || 0) - dragStart())}
+                      onPanEnd={(e: any) => finishDrag(key(), Number(e?.translation?.x || 0))}
+                      style={{ paddingHorizontal: 5, paddingVertical: 2 }}
+                    >
+                      <Text style={{ fontSize: 11, color: COLORS.faint }}>↔</Text>
+                    </View>
+                  ) : null}
                 </View>
               )}
             </Each>
           </View>
-          <Text style={{ fontSize: 8, color: COLORS.faint }}>左右拖动调整评分显示顺序；未勾选的不显示。</Text>
+
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
           <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>演员资料来源</Text>
