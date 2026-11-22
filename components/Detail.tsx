@@ -120,9 +120,9 @@ export function WorkDetail(props: {
             </View>
           </View>
 
-          <View class="flex-col md:flex-row gap-8 items-start">
-            <View style={{ width: 238, flexShrink: 0 }}>
-              <Cover work={w} ratio={0.68} rounded={18} />
+          <View class="flex-col md:flex-row gap-8 md:gap-12 items-start">
+            <View style={{ width: 286, flexShrink: 0, maxWidth: "100%" }}>
+              <Cover work={w} ratio={0.68} rounded={20} />
               <View class="gap-2 pt-3">
                 <View class="flex-row items-center justify-between">
                   <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>{mediaLabel(w.media_type)}</Text>
@@ -132,7 +132,7 @@ export function WorkDetail(props: {
               </View>
             </View>
 
-            <View class="flex-1 gap-4 min-w-0">
+            <View class="flex-1 gap-4 min-w-0 md:pl-2">
               <View class="flex-row flex-wrap items-center gap-2">
                 <Eyebrow color={color}>{`${w.media_type.toUpperCase()} · ${w.douban_id ? "DOUBAN " + w.douban_id : "LOCAL ENTRY"}`}</Eyebrow>
                 {w.seasons_count ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.seasons_count} 季</Text> : null}
