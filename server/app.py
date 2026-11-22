@@ -669,6 +669,31 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             if imdb_data:
                 merged["imdb_id"] = imdb_data.get("imdb_id") or merged.get("imdb_id")
                 merged["imdb_rating"] = imdb_data.get("imdb_rating") or merged.get("imdb_rating")
+                # IMDb is a supplement, never an override: only fill gaps left by TMDB.
+                if imdb_data.get("imdb_plot") and not merged.get("summary_en"):
+                    merged["summary_en"] = imdb_data["imdb_plot"]
+                    merged["summary"] = merged.get("summary") or imdb_data["imdb_plot"]
+                    library.save_summary(conn, work_id, "imdb", "en", imdb_data["imdb_plot"])
+                if imdb_data.get("imdb_cover") and not merged.get("cover_url"):
+                    merged["cover_url"] = imdb_data["imdb_cover"]
+                if imdb_data.get("imdb_runtime_minutes") and not merged.get("runtime_minutes"):
+                    merged["runtime_minutes"] = imdb_data["imdb_runtime_minutes"]
+                if imdb_data.get("imdb_episodes") and not merged.get("episodes_count"):
+                    merged["episodes_count"] = imdb_data["imdb_episodes"]
+                if imdb_data.get("imdb_genres") and not merged.get("genres"):
+                    merged["genres"] = imdb_data["imdb_genres"]
+                meta = dict(merged.get("metadata") or {})
+                if not meta.get("actors"):
+                    extra = imdb.credits(str(merged.get("imdb_id") or "")) if merged.get("imdb_id") else None
+                    if extra and extra.get("cast"):
+                        cast = extra["cast"]
+                        names = [c["name"] for c in cast if c.get("name")]
+                        meta["actors_en"] = names
+                        meta["actor_images_en"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
+                        meta["actor_ids_en"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
+                        meta["actors"] = names
+                        meta["actor_images"] = meta["actor_images_en"]
+                merged["metadata"] = meta
                 library.save_source(conn, work_id, "imdb", str(merged.get("imdb_id") or ""),
                                     f"https://www.imdb.com/title/{merged.get('imdb_id')}/" if merged.get("imdb_id") else "", "ok", imdb_data)
                 library.save_rating(conn, work_id, "imdb", imdb_data.get("imdb_rating"), imdb_data.get("imdb_votes"), 10,
