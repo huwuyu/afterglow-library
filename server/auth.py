@@ -72,6 +72,10 @@ def normalize_cookie(raw: str) -> str:
     text = (raw or "").strip()
     if not text:
         return ""
+    # Accept a full "Cookie: ..." request header (and pasted headers around it).
+    m = re.search(r"(?i)cookie\s*:\s*([^\n\r]+)", text)
+    if m:
+        text = m.group(1).strip()
     text = text.replace("\n", ";").replace("\r", ";")
     if ";" not in text and "=" not in text and ":" in text:
         name, value = text.split(":", 1)

@@ -150,7 +150,7 @@ export function ImportPage(props: {
                 />
               </View>
               <View class="gap-2">
-                <Text style={{ fontSize: 10, color: COLORS.muted }}>豆瓣用户 ID（可选，用于自动填充）</Text>
+                <Text style={{ fontSize: 10, color: COLORS.muted }}>豆瓣用户 ID（自动识别，可不填）</Text>
                 <Input
                   value={userId()}
                   onChange={({ value }) => userId.set(value)}
@@ -168,7 +168,7 @@ export function ImportPage(props: {
               </View>
               <View class="flex-row flex-wrap items-center gap-2">
                 <Button label={busy() ? "验证中…" : "验证并保存"} onPress={login} disabled={busy()} />
-                <Button label="打开豆瓣登录页" tone="line" small onPress={() => openUrl("https://accounts.douban.com/passport/login")} />
+                <Button label="打开豆瓣首页" tone="line" small onPress={() => openUrl("https://www.douban.com/")} />
               </View>
               {message() ? <Text style={{ fontSize: 10, color: COLORS.sage }}>{message()}</Text> : null}
               {error() ? <Text style={{ fontSize: 10, color: COLORS.clay }}>{error()}</Text> : null}
@@ -179,9 +179,10 @@ export function ImportPage(props: {
           <View class="gap-2">
             <Eyebrow>HOW TO GET THE COOKIE</Eyebrow>
             <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.muted }}>
-              1. 在浏览器里登录豆瓣。{"\n"}
-              2. 打开开发者工具 → Application / 存储 → Cookies → https://www.douban.com。{"\n"}
-              3. 复制 <Text style={{ color: COLORS.text }}>dbcl2</Text>、<Text style={{ color: COLORS.text }}>ck</Text> 等整段 Cookie，粘贴到上面。
+              1. 在浏览器里登录 https://www.douban.com/。{"\n"}
+              2. 打开开发者工具 → Network，刷新页面，点第一条 www.douban.com 文档请求。{"\n"}
+              3. 在 Request Headers 找到 Cookie，复制整行（连 Cookie: 一起也可以）。{"\n"}
+              4. 粘贴到上面；用户 ID 会自动从 dbcl2 / 个人主页地址识别，不用手填。
             </Text>
             <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
               出于安全考虑，本应用不接收豆瓣密码，也不在服务端保存密码。Cookie 过期后重新复制即可。

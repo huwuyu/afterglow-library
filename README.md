@@ -79,7 +79,7 @@ nsh run . --target web --port 8790
 
 豆瓣没有面向个人开发者的公开 access token。本项目采用两种方式：
 
-1. **浏览器登录后回填 Cookie**（推荐）：在浏览器登录豆瓣 → 开发者工具 → Application / 存储 → Cookies → `https://www.douban.com`，复制整段 Cookie（至少包含 `dbcl2` / `ck`），粘贴到「豆瓣导入」页。
+1. **浏览器登录后回填 Cookie**（推荐）：在浏览器登录豆瓣 → 开发者工具 → Network，刷新后点第一条 `www.douban.com` 文档请求 → 从 Request Headers 复制整行 `Cookie`（连 `Cookie:` 一起粘贴也可以）。用户 ID 会自动从 `dbcl2` / 个人主页地址识别，不用手填。
 2. **直接填用户 ID**：读取公开收藏。想读取自己的完整/私密收藏，需要第 1 步的登录 Cookie。
 
 安全边界：
