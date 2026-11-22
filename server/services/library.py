@@ -37,6 +37,8 @@ def media_label(media_type: str) -> str:
 
 
 def status_label(media_type: str, status: str) -> str:
+    if not status:
+        return "未标记"
     if status == "done":
         return {"movie": "已看", "tv": "已看", "music": "已听", "book": "已读"}.get(media_type, "已完成")
     if status == "wish":
