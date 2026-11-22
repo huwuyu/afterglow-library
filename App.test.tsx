@@ -155,6 +155,6 @@ test("opens a full detail for an actor work outside the library", async () => {
   await app.press("id:cast-范伟");
   await app.waitFor("text:PERSON · 豆瓣人物", { timeout: 20000 });
   await app.press("text:大宋提刑官");
-  await app.waitFor("text:WORK · 作品详情", { timeout: 20000 });
+  await app.waitFor("text:STORY · 简介", { timeout: 20000 });
 });
 

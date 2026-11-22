@@ -1,5 +1,5 @@
 import { Image, Scroll, Text, View, signal } from "nsh";
-import { addWork, asset, previewWork } from "../lib/api";
+import { addWork, asset, mediaLabel, previewWork } from "../lib/api";
 import type { SearchResult, Work } from "../lib/types";
 import { Button, COLORS, Cover, Eyebrow, RatingLine } from "./ui";
 
@@ -57,55 +57,63 @@ export function ExternalDetail(props: { item: SearchResult; ratingSources: strin
               <Text style={{ fontSize: 9, color: COLORS.faint }}>TMDB 优先，豆瓣兜底</Text>
             </View>
           ) : work() ? (
-            <View class="flex-col md:flex-row gap-8 items-start">
-              <View style={{ width: 238, flexShrink: 0 }}>
-                <Cover work={work()!} ratio={0.68} rounded={18} />
-              </View>
-              <View class="flex-1 gap-4 min-w-0">
-                <Eyebrow color={COLORS.amber}>WORK · 作品详情</Eyebrow>
-                <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{work()!.title}</Text>
-                {work()!.original_title ? <Text style={{ fontFamily: "Iowan Old Style", fontSize: 15, color: COLORS.faint, fontStyle: "italic" }}>{work()!.original_title}</Text> : null}
-                <Text style={{ fontSize: 12, color: COLORS.muted }}>{[work()!.year, work()!.creator, (work()!.countries || []).join(" / ")].filter(Boolean).join("  ·  ")}</Text>
-                <RatingLine work={work()!} sources={props.ratingSources} />
-                <View class="flex-row flex-wrap gap-2">
-                  <Each of={work()!.genres || []} key={(g: string) => g}>
-                    {(g) => <Text style={{ fontSize: 9, color: COLORS.muted, borderWidth: 1, borderColor: COLORS.line, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 }}>{g()}</Text>}
-                  </Each>
+            <View class="flex-col gap-3">
+              <Text style={{ width: 330, maxWidth: "100%", fontFamily: "Songti SC", fontSize: 26, lineHeight: 34, color: COLORS.text, fontWeight: "600" }}>{work()!.title}</Text>
+              <View class="flex-col md:flex-row gap-8 items-start">
+                <View style={{ width: 330, flexShrink: 0, maxWidth: "100%" }}>
+                  <Cover work={work()!} ratio={0.68} rounded={22} />
                 </View>
-                <View class="gap-1">
-                  <Eyebrow color={COLORS.amber}>{"中文简介 · 豆瓣"}</Eyebrow>
-                  <Text style={{ fontFamily: "Songti SC", fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>
-                    {(work()!.summary_zh || work()!.summary) || "暂无简介。"}
-                  </Text>
-                </View>
-                {(() => {
-                  const meta = work()!.metadata || {};
-                  const cast = (meta.actors_zh || meta.actors || []).slice(0, 8);
-                  const images = meta.actor_images_zh || meta.actor_images || {};
-                  return cast.length ? (
-                    <View class="gap-2">
-                      <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>演员</Text>
-                      <View class="flex-row flex-wrap gap-3">
-                        <Each of={cast} key={(name: string) => name}>
-                          {(name) => (
-                            <View onPress={() => props.onPerson(name())} role="button" class="items-center gap-1.5 active:opacity-70" style={{ width: 66 }}>
-                              <View class="items-center justify-center rounded-full overflow-hidden" style={{ width: 52, height: 52, backgroundColor: "#2b241a", borderWidth: 1, borderColor: "#3a3125" }}>
-                                {images[name()] ? <Image src={asset(images[name()])} style={{ width: 52, height: 52, objectFit: "cover" }} /> : <Text style={{ fontSize: 18, color: COLORS.amberSoft }}>{name().slice(0, 1)}</Text>}
-                              </View>
-                              <Text class="text-center line-clamp-1" style={{ fontSize: 9, color: COLORS.text, width: 66 }}>{name()}</Text>
-                            </View>
-                          )}
-                        </Each>
+                <View class="flex-1 gap-4 min-w-0">
+                  <View class="grid grid-cols-1 gap-y-2 rounded-[14px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 620 }}>
+                    {[
+                      ["年份", work()!.year ? String(work()!.year) : ""],
+                      ["类型", mediaLabel(work()!.media_type)],
+                      ["导演", work()!.creator || ""],
+                      ["国家", (work()!.countries || []).join(" / ")],
+                    ].filter(([, value]) => value).map(([label, value]) => (
+                      <View class="flex-row gap-3" style={{ alignItems: "flex-start" }}>
+                        <Text style={{ fontSize: 9, color: COLORS.faint, width: 68, flexShrink: 0, paddingTop: 2 }}>{label}</Text>
+                        <Text style={{ fontSize: 10, lineHeight: 17, color: COLORS.muted, flex: 1 }}>{value}</Text>
                       </View>
+                    ))}
+                    <View class="flex-row flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+                      <Text style={{ fontSize: 9, color: COLORS.faint, width: 68, flexShrink: 0 }}>评分</Text>
+                      <RatingLine work={work()!} sources={props.ratingSources} />
                     </View>
-                  ) : null;
-                })()}
-                {error() ? <Text style={{ fontSize: 10, color: COLORS.clay }}>{error()}</Text> : null}
-                <View class="flex-row flex-wrap gap-2 pt-2">
-                  <Button label={adding() ? "加入中…" : "＋ 加入想看"} onPress={() => add("wish")} disabled={adding()} />
-                  <Button label="✓ 标记看过" tone="line" onPress={() => add("done")} disabled={adding()} />
+                  </View>
+                  <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 760 }}>
+                    <Eyebrow color={COLORS.amber}>STORY · 简介</Eyebrow>
+                    <Text style={{ fontFamily: "Songti SC", fontSize: 13, lineHeight: 24, color: "#c3b7a5" }}>{(work()!.summary_zh || work()!.summary) || "暂无简介。"}</Text>
+                  </View>
+                  {(() => {
+                    const meta = work()!.metadata || {};
+                    const cast = (meta.actors_zh || meta.actors || []).slice(0, 8);
+                    const images = meta.actor_images_zh || meta.actor_images || {};
+                    return cast.length ? (
+                      <View class="gap-2">
+                        <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>演员</Text>
+                        <View class="flex-row flex-wrap gap-3">
+                          <Each of={cast} key={(name: string) => name}>
+                            {(name) => (
+                              <View onPress={() => props.onPerson(name())} role="button" class="items-center gap-1.5 active:opacity-70" style={{ width: 66 }}>
+                                <View class="items-center justify-center rounded-full overflow-hidden" style={{ width: 52, height: 52, backgroundColor: "#2b241a", borderWidth: 1, borderColor: "#3a3125" }}>
+                                  {images[name()] ? <Image src={asset(images[name()])} style={{ width: 52, height: 52, objectFit: "cover" }} /> : <Text style={{ fontSize: 18, color: COLORS.amberSoft }}>{name().slice(0, 1)}</Text>}
+                                </View>
+                                <Text class="text-center line-clamp-1" style={{ fontSize: 9, color: COLORS.text, width: 66 }}>{name()}</Text>
+                              </View>
+                            )}
+                          </Each>
+                        </View>
+                      </View>
+                    ) : null;
+                  })()}
+                  {error() ? <Text style={{ fontSize: 10, color: COLORS.clay }}>{error()}</Text> : null}
+                  <View class="flex-row flex-wrap gap-2 pt-1">
+                    <Button label={adding() ? "加入中…" : "＋ 加入想看"} onPress={() => add("wish")} disabled={adding()} />
+                    <Button label="✓ 标记看过" tone="line" onPress={() => add("done")} disabled={adding()} />
+                  </View>
+                  <Text style={{ fontSize: 9, color: COLORS.faint }}>加入后会进入作品详情，可继续评分、评论和同步豆瓣。</Text>
                 </View>
-                <Text style={{ fontSize: 9, color: COLORS.faint }}>加入后会进入作品详情，可继续评分、评论和同步豆瓣。</Text>
               </View>
             </View>
           ) : null}
