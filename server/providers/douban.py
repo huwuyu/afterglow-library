@@ -148,6 +148,12 @@ def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[s
 
     title = str(s.get("title") or "").strip()
     original_title = str(s.get("original_title") or "").strip()
+    imdb_id = str(s.get("imdb_id") or "").strip()
+    if not imdb_id:
+        info = str(s.get("info") or "")
+        match = re.search(r"IMDb:\s*(tt\d+)", info, flags=re.IGNORECASE)
+        if match:
+            imdb_id = match.group(1)
     subtitle = str(s.get("card_subtitle") or "")
     subtitle_parts = [p.strip() for p in subtitle.split(" / ")] if " / " in subtitle else []
     year = s.get("year")
@@ -216,6 +222,7 @@ def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[s
         "title_zh": title,
         "title_en": original_title,
         "original_title": original_title,
+        "imdb_id": imdb_id,
         "year": year,
         "creator": creator,
         "creators": creators,
