@@ -97,7 +97,11 @@ export interface Episode {
   season: number;
   episode: number;
   title: string;
+  title_zh?: string;
+  title_en?: string;
   summary?: string;
+  summary_zh?: string;
+  summary_en?: string;
   air_date?: string;
   cover_url?: string;
   cast?: string[];

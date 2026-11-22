@@ -17,6 +17,7 @@ export function Library(props: {
   stats: Stats;
   posterScale: string;
   ratingSources: string[];
+  contentLanguage: string;
   onPosterScale: (scale: string) => void;
   onOpen: (id: number) => void;
   onImport: () => void;
@@ -225,7 +226,7 @@ export function Library(props: {
             }}
           >
             <Each of={filtered()} key={(work: Work) => work.id}>
-              {(work) => <WorkCard work={work()} onOpen={props.onOpen} sources={props.ratingSources} />}
+              {(work) => <WorkCard work={work()} onOpen={props.onOpen} sources={props.ratingSources} lang={props.contentLanguage} />}
             </Each>
           </View>
         ) : (

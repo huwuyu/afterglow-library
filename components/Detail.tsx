@@ -27,38 +27,42 @@ export function WorkDetail(props: {
     if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean);
     return v ? [String(v)] : [];
   };
+  const contentLang = props.contentLanguage === "en" ? "en" : "zh";
+  const L = (zh: string, en: string) => contentLang === "en" ? en : zh;
   const directors = asList(meta.directors).length ? asList(meta.directors) : (w.creators || []).length ? (w.creators || []) : asList(w.creator);
   const writers = asList(meta.writers);
   const actors = asList(meta.actors);
   const akas = Array.from(new Set([w.original_title || "", ...asList(meta.aka)].filter((x) => x && x !== w.title)));
   const infoRows: { label: string; value: string; people?: string[] }[] = w.media_type === "book" ? [
-    { label: "作者", value: (w.creators || []).join(" / ") || w.creator || "", people: (w.creators || []).length ? w.creators : asList(w.creator) },
-    { label: "出版社", value: asList(meta.publisher).join(" / ") },
-    { label: "出版年", value: asList(meta.pubdate).join(" / ") },
-    { label: "页数", value: asList(meta.pages).join(" / ") },
-    { label: "类型", value: (w.genres || []).join(" / ") },
-    { label: "又名", value: akas.join(" / ") },
+    { label: L("作者", "Author"), value: (w.creators || []).join(" / ") || w.creator || "", people: (w.creators || []).length ? w.creators : asList(w.creator) },
+    { label: L("出版社", "Publisher"), value: asList(meta.publisher).join(" / ") },
+    { label: L("出版年", "Published"), value: asList(meta.pubdate).join(" / ") },
+    { label: L("页数", "Pages"), value: asList(meta.pages).join(" / ") },
+    { label: L("类型", "Genres"), value: (w.genres || []).join(" / ") },
+    { label: L("又名", "Also known as"), value: akas.join(" / ") },
   ] : [
-    { label: "导演", value: directors.join(" / "), people: directors },
-    { label: "编剧", value: writers.join(" / "), people: writers },
-    { label: "主演", value: actors.slice(0, 8).join(" / "), people: actors.slice(0, 8) },
-    { label: "类型", value: (w.genres || []).join(" / ") },
-    { label: "制片国家/地区", value: (w.countries || []).join(" / ") },
-    { label: "语言", value: (w.languages || []).join(" / ") },
-    { label: "上映日期", value: asList(meta.release_dates || meta.pubdate).join(" / ") },
-    { label: "片长", value: w.runtime_minutes ? `${w.runtime_minutes} 分钟` : asList(meta.durations).join(" / ") },
-    { label: "又名", value: akas.join(" / ") },
+    { label: L("导演", "Director"), value: directors.join(" / "), people: directors },
+    { label: L("编剧", "Writers"), value: writers.join(" / "), people: writers },
+    { label: L("主演", "Cast"), value: actors.slice(0, 8).join(" / "), people: actors.slice(0, 8) },
+    { label: L("类型", "Genres"), value: (w.genres || []).join(" / ") },
+    { label: L("制片国家/地区", "Country"), value: (w.countries || []).join(" / ") },
+    { label: L("语言", "Language"), value: (w.languages || []).join(" / ") },
+    { label: L("上映日期", "Release"), value: asList(meta.release_dates || meta.pubdate).join(" / ") },
+    { label: L("片长", "Runtime"), value: w.runtime_minutes ? `${w.runtime_minutes} ${L("分钟", "min")}` : asList(meta.durations).join(" / ") },
+    { label: L("又名", "Also known as"), value: akas.join(" / ") },
   ];
   const visibleInfoRows = infoRows.filter((x) => x.value);
-  const contentLang = props.contentLanguage === "en" ? "en" : "zh";
   const summaryMain = contentLang === "en" ? (w.summary_en || w.summary_zh || w.summary) : (w.summary_zh || w.summary_en || w.summary);
   const displayTitle = contentLang === "en" ? (w.title_en || w.original_title || w.title) : (w.title_zh || w.title);
-  const summaryLabel = contentLang === "en" ? "ENGLISH · IMDb" : "中文 · 豆瓣";
+  const hasCJK = /[\u4e00-\u9fff]/.test(summaryMain || "");
+  const src = String(w.summary_source || "").toLowerCase();
+  const srcLabel = src === "douban" ? (contentLang === "en" ? "Douban" : "豆瓣") : src === "tmdb" ? "TMDB" : src === "imdb" ? "IMDb" : "";
+  const summaryLabel = `${contentLang === "en" ? "ENGLISH" : (hasCJK ? "中文" : "ENGLISH")}${srcLabel ? ` · ${srcLabel}` : ""}`;
   const ratingRows = props.ratingSources.map((key) => {
     if (key === "tmdb") return { key, label: "TMDB", value: w.tmdb_rating ? `${w.tmdb_rating.toFixed(1)}/10` : "" };
-    if (key === "douban") return { key, label: "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)}/10` : "" };
+    if (key === "douban") return { key, label: contentLang === "en" ? "Douban" : "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)}/10` : "" };
     if (key === "imdb") return { key, label: "IMDb", value: w.imdb_rating ? `${w.imdb_rating.toFixed(1)}/10` : "" };
-    if (key === "rt") return { key, label: "烂番茄", value: w.rt_rating ? `${Math.round(w.rt_rating)}%` : "" };
+    if (key === "rt") return { key, label: contentLang === "en" ? "RT" : "烂番茄", value: w.rt_rating ? `${Math.round(w.rt_rating)}%` : "" };
     return { key, label: key, value: "" };
   }).filter((x) => x.value);
   const refreshing = signal(false);
@@ -229,7 +233,7 @@ export function WorkDetail(props: {
                 </Each>
                 {ratingRows.length ? (
                   <View class="flex-row flex-wrap items-center gap-x-3 gap-y-1 pt-1">
-                    <Text style={{ fontSize: 9, color: COLORS.faint, width: 68, flexShrink: 0 }}>评分</Text>
+                    <Text style={{ fontSize: 9, color: COLORS.faint, width: 68, flexShrink: 0 }}>{L("评分", "Ratings")}</Text>
                     <Each of={ratingRows} key={(row: any) => row.key}>
                       {(row) => (
                         <View class="flex-row items-baseline gap-1">
@@ -261,7 +265,7 @@ export function WorkDetail(props: {
           <View class="gap-3">
             <View class="flex-row items-center justify-between">
               <Eyebrow color={COLORS.amber}>EPISODES · 分集</Eyebrow>
-              <Text style={{ fontSize: 9, color: COLORS.faint }}>{episodes().length} 集 · 点击查看本集简介与演员</Text>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>{episodes().length} {L("集", "episodes")} · {L("点击查看本集简介与演员", "select an episode for synopsis and cast")}</Text>
             </View>
             <Scroll horizontal scrollbar={false}>
               <View class="flex-row gap-2 pb-1">
@@ -280,7 +284,7 @@ export function WorkDetail(props: {
                       }}
                     >
                       <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1 }}>EP {String(e().episode).padStart(2, "0")}</Text>
-                      <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 14, color: COLORS.text }}>{e().title}</Text>
+                      <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 14, color: COLORS.text }}>{contentLang === "en" ? (e().title_en || e().title) : (e().title_zh || e().title)}</Text>
                       {e().air_date ? <Text style={{ fontSize: 8, color: COLORS.faint }}>{e().air_date}</Text> : null}
                     </View>
                   )}
@@ -290,12 +294,12 @@ export function WorkDetail(props: {
             {selectedEpisode() ? (
               <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 760 }}>
                 <View class="flex-row flex-wrap items-center justify-between gap-2">
-                  <Text style={{ fontFamily: "Songti SC", fontSize: 18, color: COLORS.text }}>第 {selectedEpisode()!.episode} 集 · {selectedEpisode()!.title}</Text>
+                  <Text style={{ fontFamily: "Songti SC", fontSize: 18, color: COLORS.text }}>{L(`第 ${selectedEpisode()!.episode} 集`, `Episode ${selectedEpisode()!.episode}`)} · {contentLang === "en" ? (selectedEpisode()!.title_en || selectedEpisode()!.title) : (selectedEpisode()!.title_zh || selectedEpisode()!.title)}</Text>
                   {selectedEpisode()!.air_date ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{selectedEpisode()!.air_date}</Text> : null}
                 </View>
-                <Text style={{ fontSize: 11, lineHeight: 20, color: "#b9ad9b" }}>{selectedEpisode()!.summary || "本集暂无简介。"}</Text>
+                <Text style={{ fontSize: 11, lineHeight: 20, color: "#b9ad9b" }}>{contentLang === "en" ? (selectedEpisode()!.summary_en || selectedEpisode()!.summary || "No synopsis for this episode.") : (selectedEpisode()!.summary_zh || selectedEpisode()!.summary || "本集暂无简介。")}</Text>
                 <View class="gap-2">
-                  <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>本集演员</Text>
+                  <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>{L("本集演员", "EPISODE CAST")}</Text>
                   {selectedEpisode()!.cast && selectedEpisode()!.cast!.length ? (
                     <View class="flex-row flex-wrap gap-2">
                       <Each of={selectedEpisode()!.cast!} key={(name: string) => name}>
@@ -307,7 +311,7 @@ export function WorkDetail(props: {
                       </Each>
                     </View>
                   ) : (
-                    <Text style={{ fontSize: 9, color: COLORS.faint }}>本集演员资料暂缺。</Text>
+                    <Text style={{ fontSize: 9, color: COLORS.faint }}>{L("本集演员资料暂缺。", "No episode cast available.")}</Text>
                   )}
                 </View>
               </View>
@@ -318,8 +322,8 @@ export function WorkDetail(props: {
         {cast().length ? (
           <View class="gap-3">
             <View class="flex-row items-center justify-between">
-              <Eyebrow color={COLORS.sage}>CAST · 演员</Eyebrow>
-              <Text style={{ fontSize: 9, color: COLORS.faint }}>点击演员查看介绍与作品</Text>
+              <Eyebrow color={COLORS.sage}>{contentLang === "en" ? "CAST · ACTORS" : "CAST · 演员"}</Eyebrow>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>{L("点击演员查看介绍与作品", "Select a cast member for bio and works")}</Text>
             </View>
             <Scroll horizontal scrollbar={false}>
               <View class="flex-row gap-5 pb-1">

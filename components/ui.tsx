@@ -313,14 +313,17 @@ export function HoverSummary(props: { summary?: string; children: any; testID?: 
   );
 }
 
-export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[] }) {
+export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[]; lang?: string }) {
+  const lang = props.lang === "en" ? "en" : "zh";
+  const title = lang === "en" ? (props.work.title_en || props.work.original_title || props.work.title) : (props.work.title_zh || props.work.title);
+  const summary = lang === "en" ? (props.work.summary_en || props.work.summary_zh || props.work.summary) : (props.work.summary_zh || props.work.summary_en || props.work.summary);
   return (
     <View
       onPress={() => props.onOpen(props.work.id)}
       role="button"
       class="gap-3 transition-all hover:-translate-y-1 active:scale-[0.99]"
     >
-      <HoverSummary testID={`hover-${props.work.id}`} summary={props.work.summary_zh || props.work.summary_en || props.work.summary}>
+      <HoverSummary testID={`hover-${props.work.id}`} summary={summary}>
         <Cover work={props.work} />
       </HoverSummary>
       <View class="gap-1 px-1">
@@ -328,7 +331,7 @@ export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sour
           class="line-clamp-2"
           style={{ fontFamily: "Songti SC", fontSize: 17, lineHeight: 23, color: COLORS.text, fontWeight: "600" }}
         >
-          {props.work.title}
+          {title}
         </Text>
         <Text class="truncate" style={{ fontSize: 10, color: COLORS.faint, letterSpacing: 0.3 }}>
           {[props.work.year, props.work.creator].filter(Boolean).join("  ·  ")}
@@ -336,7 +339,7 @@ export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sour
         <View class="flex-row items-center justify-between pt-1">
           <RatingLine work={props.work} compact sources={props.sources} />
           <Text style={{ fontSize: 9, color: mediaColor(props.work.media_type), letterSpacing: 1 }}>
-            {mediaLabel(props.work.media_type)}
+            {mediaLabel(props.work.media_type, lang)}
           </Text>
         </View>
       </View>

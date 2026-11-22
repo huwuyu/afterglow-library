@@ -160,7 +160,8 @@ export function parseSources(value: string | undefined, fallback = ["tmdb", "dou
   return fallback;
 }
 
-export function mediaLabel(type: string): string {
+export function mediaLabel(type: string, lang: string = "zh"): string {
+  if (lang === "en") return ({ movie: "Film", tv: "Series", music: "Music", book: "Book" } as Record<string, string>)[type] || type;
   return ({ movie: "电影", tv: "剧集", music: "音乐", book: "图书" } as Record<string, string>)[type] || type;
 }
 
