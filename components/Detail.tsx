@@ -179,7 +179,7 @@ export function WorkDetail(props: {
 
           <View class="flex-col md:flex-row gap-8 md:gap-12 items-start">
             <View class="gap-3" style={{ width: 330, flexShrink: 0, maxWidth: "100%", position: "relative" }}>
-              <Text style={{ fontFamily: "Songti SC", fontSize: 30, lineHeight: 38, color: COLORS.text, fontWeight: "600" }}>{displayTitle}</Text>
+              <Text style={{ fontFamily: "Songti SC", fontSize: 26, lineHeight: 34, color: COLORS.text, fontWeight: "600" }}>{displayTitle}</Text>
               <View
                 onMouseEnter={() => posterHover.set(true)}
                 onMouseLeave={() => posterHover.set(false)}
