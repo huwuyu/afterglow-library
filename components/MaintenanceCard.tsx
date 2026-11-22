@@ -10,6 +10,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
   const notice = signal("");
   let timer: any = null;
   let statusTimer: any = null;
+  let requestSeq = 0;
 
   const loadStats = async () => {
     try { stats.set(await summaryStats()); } catch {}
@@ -17,8 +18,10 @@ export function MaintenanceCard(props: { sources: string[] }) {
   void loadStats();
 
   const poll = async () => {
+    const mine = ++requestSeq;
     try {
       const st = (await summaryRefreshStatus()) as SummaryJob;
+      if (mine !== requestSeq) return;
       job.set(st);
       notice.set("");
       if (!st.running && timer) {
@@ -36,7 +39,10 @@ export function MaintenanceCard(props: { sources: string[] }) {
 
   const start = async () => {
     if (!props.sources.length) return;
+    ++requestSeq;
     busy.set(true);
+    notice.set("正在启动固化…");
+    job.set({ running: true, total: 0, done: 0, updated: 0, failed: 0, message: "正在启动固化…", started_at: null, finished_at: null });
     try {
       const st = (await startSummaryRefresh(400, false)) as SummaryJob;
       job.set(st);
@@ -51,6 +57,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
   };
 
   const stop = async () => {
+    ++requestSeq;
     busy.set(true);
     try {
       const st = (await stopSummaryRefresh()) as SummaryJob;
@@ -66,7 +73,6 @@ export function MaintenanceCard(props: { sources: string[] }) {
     }
   };
 
-  const j = job();
   const enabled = props.sources;
   return (
     <View class="gap-3 rounded-[18px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
@@ -97,25 +103,25 @@ export function MaintenanceCard(props: { sources: string[] }) {
       {enabled.length ? (
         <View class="flex-row flex-wrap items-center gap-2">
           <Button
-            label={j?.running ? "停止固化" : "批量固化已选来源"}
-            tone={j?.running ? "line" : "solid"}
+            label={job()?.running ? "停止固化" : "批量固化已选来源"}
+            tone={job()?.running ? "line" : "solid"}
             small
-            onPress={j?.running ? stop : start}
+            onPress={job()?.running ? stop : start}
             disabled={busy()}
           />
-          <Text style={{ fontSize: 9, color: notice() ? COLORS.clay : COLORS.faint }}>{j?.message || notice() || "尚未运行"}</Text>
+          <Text style={{ fontSize: 9, color: notice() ? COLORS.clay : COLORS.faint }}>{job()?.message || notice() || "尚未运行"}</Text>
         </View>
       ) : (
         <Text style={{ fontSize: 9, color: COLORS.clay }}>没有勾选固化来源，批量固化不会执行。</Text>
       )}
 
-      {j && j.total > 0 ? (
+      {job() && job()!.total > 0 ? (
         <View class="gap-2">
-          <ProgressBar value={j.total ? (j.done * 100) / j.total : 0} color={COLORS.sage} height={5} />
+          <ProgressBar value={job()!.total ? (job()!.done * 100) / job()!.total : 0} color={COLORS.sage} height={5} />
           <View class="flex-row flex-wrap gap-3">
-            <Text style={{ fontSize: 9, color: COLORS.muted }}>进度 {j.done}/{j.total}</Text>
-            <Text style={{ fontSize: 9, color: COLORS.sage }}>更新 {j.updated}</Text>
-            <Text style={{ fontSize: 9, color: COLORS.clay }}>失败 {j.failed}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.muted }}>进度 {job()!.done}/{job()!.total}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.sage }}>更新 {job()!.updated}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.clay }}>失败 {job()!.failed}</Text>
           </View>
         </View>
       ) : null}

@@ -583,6 +583,10 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             if episodes:
                 library.replace_episodes(conn, work_id, episodes)
         if persist:
+            now_check = datetime.utcnow().isoformat(timespec="seconds")
+            meta = dict(merged.get("metadata") or {})
+            meta["details_checked_at"] = now_check
+            merged["metadata"] = meta
             library.update_work(conn, work_id, merged)
             if merged.get("imdb_rating"):
                 conn.execute(

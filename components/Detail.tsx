@@ -109,7 +109,9 @@ export function WorkDetail(props: {
     const needEn = sources.includes("imdb") && !work.summary_en;
     const needActors = sources.includes("douban") && !hasActors;
     const needRt = sources.includes("rt") && !work.rt_rating;
-    if (!autoTried() && work.douban_id && (needZh || needEn || needActors || needRt)) {
+    const checkedAt = Date.parse(String(meta.details_checked_at || ""));
+    const recentlyChecked = Number.isFinite(checkedAt) && Date.now() - checkedAt < 10 * 60 * 1000;
+    if (!autoTried() && !recentlyChecked && work.douban_id && (needZh || needEn || needActors || needRt)) {
       autoTried.set(true);
       void loadFresh();
     }
