@@ -86,16 +86,6 @@ export function Discover(props: {
         </View>
 
         <View class="flex-1 gap-5 min-w-0 h-full">
-          <View class="flex-row items-end justify-between gap-4">
-            <View class="gap-1">
-              <Eyebrow color={COLORS.sage}>CURATED FOR YOU</Eyebrow>
-              <Text style={{ fontFamily: "Songti SC", fontSize: 24, color: COLORS.text }}>为你策展的 {props.recs.length} 件</Text>
-            </View>
-            <Text style={{ fontSize: 9, color: COLORS.faint, maxWidth: 260, textAlign: "right" }}>
-              本地算法 · 不使用你的数据训练模型 · 每次换一批会重新计算
-            </Text>
-          </View>
-
           {props.loading ? (
             <View class="items-center justify-center gap-3 rounded-[22px] border border-dashed border-[#3b3328] py-20">
               <Text style={{ fontSize: 11, color: COLORS.muted }}>正在从你的收藏里推算下一批…</Text>
