@@ -251,7 +251,7 @@ def _run(limit: int, force: bool) -> None:
                 })
                 if len(_state["items"]) > 30:
                     _state["items"] = _state["items"][-30:]
-            time.sleep(0.65)
+            time.sleep(1.2)
     except Exception as exc:
         with _lock:
             _state["message"] = f"任务异常：{exc}"

@@ -84,7 +84,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
         豆瓣中文简介与 IMDb 英文简介独立拉取，勾选几个就固化几个，不再互相兜底；未勾选的来源不会请求，也不会写入。
       </Text>
       <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
-        存储压力很小：一条简介约 200–500 字，10,000 条约 4–10 MB。演员资料按需缓存，不预先拉全量。
+        存储压力很小：一条简介约 200–500 字，10,000 条约 4–10 MB。演员资料按需缓存。豆瓣请求已放慢到约 1.4 秒一次，限流时会指数退避，宁可慢一点。
       </Text>
 
       {stats() ? (

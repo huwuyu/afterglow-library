@@ -32,7 +32,7 @@ TYPE_LABEL = {"movie": "电影", "tv": "剧集", "music": "音乐", "book": "图
 _last_request = 0.0
 
 
-def _throttle(min_gap: float = 0.45) -> None:
+def _throttle(min_gap: float = 1.4) -> None:
     global _last_request
     gap = time.monotonic() - _last_request
     if gap < min_gap:
@@ -249,7 +249,7 @@ def subject(media_type: str, douban_id: str) -> Optional[dict[str, Any]]:
         if "rate_limit" not in (last_error() or ""):
             break
         if attempt < 2:
-            time.sleep(2.5 * (attempt + 1))
+            time.sleep(8.0 * (attempt + 1))
     if not data or not data.get("title"):
         return None
     return normalize_subject(data, media_type)
@@ -321,7 +321,7 @@ def _search_html(q: str, media_type: str, limit: int) -> list[dict[str, Any]]:
     host = SEARCH_HOST.get(lookup_type)
     if not host:
         return []
-    _throttle(1.2)
+    _throttle(1.4)
     try:
         with client() as c:
             r = c.get(host, params={"search_text": q, "cat": SEARCH_CAT[lookup_type]})
@@ -509,7 +509,7 @@ def search_person(name: str) -> Optional[dict[str, Any]]:
 
 
 def personage_bio(douban_id: str) -> str:
-    _throttle(0.8)
+    _throttle(1.4)
     try:
         with client() as c:
             r = c.get(f"https://www.douban.com/personage/{douban_id}/")
