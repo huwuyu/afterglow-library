@@ -24,6 +24,7 @@ export function SettingsPage(props: {
   const tmdb = signal<any>(null);
   const tmdbValue = signal("");
   const tmdbBusy = signal(false);
+  const tmdbManage = signal(false);
   const tmdbMessage = signal("");
   const loadTmdb = async () => { try { tmdb.set(await tmdbStatus()); } catch {} };
   void loadTmdb();
@@ -33,6 +34,7 @@ export function SettingsPage(props: {
     try {
       tmdb.set(await saveTmdbCredential(tmdbValue().trim()));
       tmdbValue.set("");
+      tmdbManage.set(false);
       tmdbMessage.set("TMDB 凭证已保存。");
     } catch (e: any) {
       tmdbMessage.set(e?.message || "保存失败");
@@ -142,33 +144,53 @@ export function SettingsPage(props: {
         </View>
       </View>
 
-      <View class="gap-3 rounded-[20px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
-        <View class="flex-row flex-wrap items-center justify-between gap-3">
-          <View class="gap-1">
+      {tmdb()?.configured && !tmdbManage() ? (
+        <View class="flex-row flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#3a3125] p-5" style={{ backgroundColor: "#17140f" }}>
+          <View class="gap-1.5">
             <Eyebrow color={COLORS.sage}>TMDB</Eyebrow>
-            <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>TMDB 主资料</Text>
+            <View class="flex-row items-center gap-2">
+              <View style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: COLORS.sage }} />
+              <Text style={{ fontFamily: "Songti SC", fontSize: 22, color: COLORS.text }}>TMDB 已连接</Text>
+            </View>
+            <Text style={{ fontSize: 10, color: COLORS.muted }}>
+              主资料已启用 · {tmdb()?.masked || "凭证已保存"} · 只保存在本机 .secrets
+            </Text>
+            {tmdbMessage() ? <Text style={{ fontSize: 9, color: COLORS.sage }}>{tmdbMessage()}</Text> : null}
           </View>
-          <Text style={{ fontSize: 9, color: tmdb()?.configured ? COLORS.sage : COLORS.clay }}>
-            {tmdb()?.configured ? `已配置 · ${tmdb()?.masked || ""}` : "未配置"}
+          <View testID="manage-tmdb" onPress={() => tmdbManage.set(true)} role="button">
+            <Button label="管理" tone="line" small onPress={() => tmdbManage.set(true)} />
+          </View>
+        </View>
+      ) : (
+        <View class="gap-3 rounded-[20px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
+          <View class="flex-row flex-wrap items-center justify-between gap-3">
+            <View class="gap-1">
+              <Eyebrow color={COLORS.sage}>TMDB</Eyebrow>
+              <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>{tmdb()?.configured ? "更换 TMDB 凭证" : "TMDB 主资料"}</Text>
+            </View>
+            <Text style={{ fontSize: 9, color: tmdb()?.configured ? COLORS.sage : COLORS.clay }}>
+              {tmdb()?.configured ? `已配置 · ${tmdb()?.masked || ""}` : "未配置"}
+            </Text>
+          </View>
+          <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
+            填 TMDB v4 Read Access Token（推荐）或 v3 API Key，只保存在本机 .secrets，不写进数据库。
           </Text>
+          <View class="flex-row flex-wrap items-center gap-2">
+            <Input
+              value={tmdbValue()}
+              onChange={({ value }) => tmdbValue.set(value)}
+              placeholder="粘贴 TMDB Read Access Token"
+              style={{ flex: 1, minWidth: 260, borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, padding: 11, color: COLORS.text, fontSize: 11, backgroundColor: "#11100d" }}
+            />
+            <Button label={tmdbBusy() ? "验证中…" : "保存 TMDB 凭证"} tone="line" small onPress={saveTmdb} disabled={tmdbBusy()} />
+            {tmdb()?.configured ? <Button label="取消" tone="quiet" small onPress={() => tmdbManage.set(false)} /> : null}
+            {tmdb()?.configured ? (
+              <Button label="清除" tone="quiet" small onPress={async () => { try { tmdb.set(await clearTmdbCredential()); tmdbManage.set(true); tmdbMessage.set("已清除页面凭证，将回退 .env。"); } catch (e: any) { tmdbMessage.set(e?.message || "清除失败"); } }} />
+            ) : null}
+          </View>
+          {tmdbMessage() ? <Text style={{ fontSize: 9, color: tmdbMessage().includes("失败") ? COLORS.clay : COLORS.sage }}>{tmdbMessage()}</Text> : null}
         </View>
-        <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
-          填 TMDB v4 Read Access Token（推荐）或 v3 API Key，只保存在本机 .secrets，不写进数据库。
-        </Text>
-        <View class="flex-row flex-wrap items-center gap-2">
-          <Input
-            value={tmdbValue()}
-            onChange={({ value }) => tmdbValue.set(value)}
-            placeholder="粘贴 TMDB Read Access Token"
-            style={{ flex: 1, minWidth: 260, borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, padding: 11, color: COLORS.text, fontSize: 11, backgroundColor: "#11100d" }}
-          />
-          <Button label={tmdbBusy() ? "验证中…" : "保存 TMDB 凭证"} tone="line" small onPress={saveTmdb} disabled={tmdbBusy()} />
-          {tmdb()?.configured ? (
-            <Button label="清除" tone="quiet" small onPress={async () => { try { tmdb.set(await clearTmdbCredential()); tmdbMessage.set("已清除页面凭证，将回退 .env。"); } catch (e: any) { tmdbMessage.set(e?.message || "清除失败"); } }} />
-          ) : null}
-        </View>
-        {tmdbMessage() ? <Text style={{ fontSize: 9, color: tmdbMessage().includes("失败") ? COLORS.clay : COLORS.sage }}>{tmdbMessage()}</Text> : null}
-      </View>
+      )}
 
       <View class="gap-4 rounded-[20px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
         <View class="flex-row flex-wrap items-center justify-between gap-3">
