@@ -1,6 +1,6 @@
 import { Scroll, Text, View, computed, mount, signal } from "nsh";
 import { Head } from "nsh/web";
-import { importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
+import { addWork, importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
 import type { Bootstrap, ImportResult, PersonWork, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
 import { MobileNav, Sidebar } from "./components/Shell";
 import { Library } from "./components/Library";
@@ -117,7 +117,34 @@ function App() {
     view.set("external");
   };
 
-  const openExternalWork = (work: PersonWork) => {
+  const openExternalWork = async (work: PersonWork) => {
+    // A filmography item outside the library still opens the same detail
+    // surface. Add it to the wishlist first so rating and review are empty,
+    // never fake values.
+    try {
+      const res = await addWork({
+        media_type: work.media_type,
+        douban_id: work.douban_id || null,
+        imdb_id: work.imdb_id || null,
+        title: work.title,
+        year: work.year || null,
+        creator: work.creator || "",
+        summary: work.summary || "",
+        cover_url: work.cover_url || "",
+        genres: work.genres || [],
+        status: "wish",
+        enrich: false,
+        sync_remote: false,
+      });
+      if (res?.work?.id) {
+        await refresh();
+        notify("已加入图书馆，可填写评分和评论");
+        openWork(res.work.id);
+        return;
+      }
+    } catch (e: any) {
+      notify(e?.message || "加入失败");
+    }
     externalBack.set(view());
     selectedId.set(null);
     searchItem.set({ ...work, in_library: false, library_id: null } as any);
