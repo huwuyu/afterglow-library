@@ -35,7 +35,7 @@ def stats() -> dict[str, Any]:
                       SUM(CASE WHEN summary_zh <> '' THEN 1 ELSE 0 END) AS zh_done,
                       SUM(CASE WHEN summary_en <> '' THEN 1 ELSE 0 END) AS en_done,
                       SUM(CASE WHEN imdb_rating IS NOT NULL THEN 1 ELSE 0 END) AS imdb_done,
-                      SUM(CASE WHEN tmdb_rating IS NOT NULL AND media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_done,
+                      SUM(CASE WHEN tmdb_id IS NOT NULL AND tmdb_rating IS NOT NULL AND summary_zh <> '' AND summary_en <> '' AND media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_done,
                       SUM(CASE WHEN media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_total,
                       SUM(CASE WHEN json_valid(metadata_json) AND json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) > 0 THEN 1 ELSE 0 END) AS actors_done,
                       SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS unknown,
