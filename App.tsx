@@ -394,6 +394,7 @@ function App() {
                       selectedId.set(id);
                       view.set("detail");
                     }}
+                    onPerson={openPerson}
                   />
                 </If>
                 <If when={view() === "rec" && !!selectedRec()}>

@@ -9,9 +9,17 @@ from ..providers import douban, imdb, tmdb
 from . import library
 
 
-def _serialize(row: sqlite3.Row) -> dict[str, Any]:
+def _serialize(row: sqlite3.Row, conn: sqlite3.Connection) -> dict[str, Any]:
     d = dict(row)
-    d["works"] = json_load(d.pop("known_for_json", "[]"), [])
+    works = json_load(d.pop("known_for_json", "[]"), [])
+    for item in works:
+        if not item.get("work_id"):
+            item["work_id"] = library.find_existing(
+                conn, str(item.get("douban_id") or ""), str(item.get("imdb_id") or ""),
+                str(item.get("title") or ""), item.get("year"),
+                str(item.get("tmdb_id") or ""),
+            )
+    d["works"] = works
     d["image_url"] = library.image_url(d.get("image_url", ""))
     return d
 
@@ -43,7 +51,7 @@ def resolve_by_name(conn: sqlite3.Connection, name: str) -> Optional[dict[str, A
     if row:
         works = json_load(row["known_for_json"], [])
         if works:
-            return _serialize(row)
+            return _serialize(row, conn)
     found = tmdb.find_person(name)
     person_data = tmdb.person(found["id"]) if found and found.get("id") else None
     if person_data:
@@ -83,7 +91,7 @@ def resolve_by_name(conn: sqlite3.Connection, name: str) -> Optional[dict[str, A
 
 def get(conn: sqlite3.Connection, person_id: str) -> Optional[dict[str, Any]]:
     row = conn.execute("SELECT * FROM people WHERE id=?", (person_id,)).fetchone()
-    return _serialize(row) if row else None
+    return _serialize(row, conn) if row else None
 
 
 def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any], lang: str = "zh") -> list[dict[str, Any]]:

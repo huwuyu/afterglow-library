@@ -3,7 +3,7 @@ import { addWork, asset, previewWork } from "../lib/api";
 import type { SearchResult, Work } from "../lib/types";
 import { Button, COLORS, Cover, Eyebrow, RatingLine } from "./ui";
 
-export function ExternalDetail(props: { item: SearchResult; ratingSources: string[]; onBack: () => void; onAdded: (id: number) => void }) {
+export function ExternalDetail(props: { item: SearchResult; ratingSources: string[]; onBack: () => void; onAdded: (id: number) => void; onPerson: (name: string) => void }) {
   const work = signal<Work | null>(null);
   const loading = signal(true);
   const error = signal("");
@@ -54,7 +54,7 @@ export function ExternalDetail(props: { item: SearchResult; ratingSources: strin
           {loading() ? (
             <View class="items-center justify-center py-20 gap-2">
               <Text style={{ fontSize: 11, color: COLORS.muted }}>正在拉取作品简介…</Text>
-              <Text style={{ fontSize: 9, color: COLORS.faint }}>豆瓣优先，IMDb 补充</Text>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>TMDB 优先，豆瓣兜底</Text>
             </View>
           ) : work() ? (
             <View class="flex-col md:flex-row gap-8 items-start">
@@ -78,6 +78,28 @@ export function ExternalDetail(props: { item: SearchResult; ratingSources: strin
                     {(work()!.summary_zh || work()!.summary) || "暂无简介。"}
                   </Text>
                 </View>
+                {(() => {
+                  const meta = work()!.metadata || {};
+                  const cast = (meta.actors_zh || meta.actors || []).slice(0, 8);
+                  const images = meta.actor_images_zh || meta.actor_images || {};
+                  return cast.length ? (
+                    <View class="gap-2">
+                      <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>演员</Text>
+                      <View class="flex-row flex-wrap gap-3">
+                        <Each of={cast} key={(name: string) => name}>
+                          {(name) => (
+                            <View onPress={() => props.onPerson(name())} role="button" class="items-center gap-1.5 active:opacity-70" style={{ width: 66 }}>
+                              <View class="items-center justify-center rounded-full overflow-hidden" style={{ width: 52, height: 52, backgroundColor: "#2b241a", borderWidth: 1, borderColor: "#3a3125" }}>
+                                {images[name()] ? <Image src={asset(images[name()])} style={{ width: 52, height: 52, objectFit: "cover" }} /> : <Text style={{ fontSize: 18, color: COLORS.amberSoft }}>{name().slice(0, 1)}</Text>}
+                              </View>
+                              <Text class="text-center line-clamp-1" style={{ fontSize: 9, color: COLORS.text, width: 66 }}>{name()}</Text>
+                            </View>
+                          )}
+                        </Each>
+                      </View>
+                    </View>
+                  ) : null;
+                })()}
                 {error() ? <Text style={{ fontSize: 10, color: COLORS.clay }}>{error()}</Text> : null}
                 <View class="flex-row flex-wrap gap-2 pt-2">
                   <Button label={adding() ? "加入中…" : "＋ 加入想看"} onPress={() => add("wish")} disabled={adding()} />

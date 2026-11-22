@@ -106,13 +106,17 @@ def serialize(work: dict[str, Any]) -> dict[str, Any]:
 
 
 def find_existing(conn: sqlite3.Connection, douban_id: str = "", imdb_id: str = "",
-                  title: str = "", year: Optional[int] = None) -> Optional[int]:
+                  title: str = "", year: Optional[int] = None, tmdb_id: str = "") -> Optional[int]:
     if douban_id:
         row = conn.execute("SELECT id FROM works WHERE douban_id = ?", (douban_id,)).fetchone()
         if row:
             return row[0]
     if imdb_id:
         row = conn.execute("SELECT id FROM works WHERE imdb_id = ? ORDER BY id LIMIT 1", (imdb_id,)).fetchone()
+        if row:
+            return row[0]
+    if tmdb_id:
+        row = conn.execute("SELECT id FROM works WHERE tmdb_id = ? ORDER BY id LIMIT 1", (tmdb_id,)).fetchone()
         if row:
             return row[0]
     if title:

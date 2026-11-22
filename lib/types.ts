@@ -120,6 +120,7 @@ export interface PersonWork {
   cover_url?: string;
   douban_id?: string | null;
   imdb_id?: string | null;
+  tmdb_id?: string | null;
   douban_rating?: number | null;
   genres?: string[];
   type_label?: string;
