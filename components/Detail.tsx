@@ -94,7 +94,7 @@ export function WorkDetail(props: {
             <Button label="← 返回图书馆" tone="quiet" small onPress={props.onBack} />
             <View class="flex-row flex-wrap items-center gap-2">
               {w.douban_id ? (
-                <Button label={refreshing() ? "更新中…" : "刷新简介（自动保存）"} tone="line" small onPress={loadFresh} disabled={refreshing()} />
+                <Button label={refreshing() ? "更新中…" : "刷新资料（自动保存）"} tone="line" small onPress={loadFresh} disabled={refreshing()} />
               ) : null}
               {w.media_type === "movie" || w.media_type === "tv" ? (
                 <Button label="补全 IMDb" tone="line" small onPress={props.onEnrich} />
