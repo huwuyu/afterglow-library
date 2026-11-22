@@ -119,9 +119,9 @@ export function FloatingSearch(props: { onSearch: () => void }) {
       testID="top-search-open"
       onPress={props.onSearch}
       role="button"
-      class="flex-row items-center gap-2 rounded-full active:scale-95"
+      class="flex-row items-center gap-2 rounded-full active:scale-95 left-4 md:left-[262px]"
       style={{
-        position: "absolute", right: 24, top: "50%", transform: "translateY(-50%)",
+        position: "absolute", top: "50%", transform: "translateY(-50%)",
         zIndex: 45, paddingLeft: 15, paddingRight: 16, paddingVertical: 11,
         backgroundColor: "#17140f", borderWidth: 1, borderColor: "#4a3d2a",
         boxShadow: "0 10px 30px rgba(0,0,0,0.35)",
