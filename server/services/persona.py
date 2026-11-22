@@ -99,9 +99,9 @@ def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
         elif status == "doing":
             weight = 0.55
         elif status == "wish":
-            weight = 0.28
+            weight = 0.0
         elif status == "dropped":
-            weight = 0.08
+            weight = 0.0
         weight = max(0.08, weight)
         total_weight += weight
         media[w["media_type"]] += 1
@@ -113,26 +113,27 @@ def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
             reviews.append(e["review"].strip())
         if rating:
             rated_works.append(w)
-        for g in w.get("genres", []):
-            genres[g] += 1
-            vec = GENRE_VECTORS.get(g)
-            if vec:
-                for i in range(4):
-                    axes_sum[i] += vec[i] * weight
-        for c in w.get("countries", [])[:2]:
-            countries[c] += 1
-            vec = COUNTRY_VECTORS.get(c)
-            if vec:
-                for i in range(4):
-                    axes_sum[i] += vec[i] * weight * 0.45
-        for cr in (w.get("creators") or [w.get("creator", "")])[:2]:
-            if cr:
-                creators[cr] += 1
-        if w.get("year"):
-            decades[(int(w["year"]) // 10) * 10] += 1
-        mv = MEDIA_VECTORS.get(w["media_type"], (0, 0, 0, 0))
-        for i in range(4):
-            axes_sum[i] += mv[i] * weight * 0.55
+        if weight > 0:
+            for g in w.get("genres", []):
+                genres[g] += 1
+                vec = GENRE_VECTORS.get(g)
+                if vec:
+                    for i in range(4):
+                        axes_sum[i] += vec[i] * weight
+            for c in w.get("countries", [])[:2]:
+                countries[c] += 1
+                vec = COUNTRY_VECTORS.get(c)
+                if vec:
+                    for i in range(4):
+                        axes_sum[i] += vec[i] * weight * 0.45
+            for cr in (w.get("creators") or [w.get("creator", "")])[:2]:
+                if cr:
+                    creators[cr] += 1
+            if w.get("year"):
+                decades[(int(w["year"]) // 10) * 10] += 1
+            mv = MEDIA_VECTORS.get(w["media_type"], (0, 0, 0, 0))
+            for i in range(4):
+                axes_sum[i] += mv[i] * weight * 0.55
 
     scores = [50 + (axes_sum[i] / max(total_weight, 0.1)) * 2.15 for i in range(4)]
     # Keep the chart readable: a strong collection should reach the 70s/80s.
