@@ -73,7 +73,7 @@ def _warmup() -> None:
     try:
         with client() as c:
             c.headers["Referer"] = "https://www.douban.com/"
-            c.get("https://m.douban.com/")
+            c.get("https://movie.douban.com/")
     except Exception:
         pass
 
