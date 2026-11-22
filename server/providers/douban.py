@@ -237,18 +237,18 @@ def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[s
     }
 
 
-def subject(media_type: str, douban_id: str) -> Optional[dict[str, Any]]:
+def subject(media_type: str, douban_id: str, retry: bool = True) -> Optional[dict[str, Any]]:
     if media_type == "tv":
         media_type = "movie"
     # Rate limiting is temporary: back off and retry before giving up.
     data = None
-    for attempt in range(3):
+    for attempt in range(3 if retry else 1):
         data = _get_json(f"{API}/{media_type}/{douban_id}")
         if data and data.get("title"):
             break
         if "rate_limit" not in (last_error() or ""):
             break
-        if attempt < 2:
+        if retry and attempt < 2:
             time.sleep(8.0 * (attempt + 1))
     if not data or not data.get("title"):
         return None

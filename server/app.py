@@ -473,7 +473,7 @@ def rebuild_movie_series(conn: sqlite3.Connection) -> None:
 @app.get("/api/preview")
 def preview(media_type: str, douban_id: str = "", title: str = "", year: int = 0,
             enrich: int = 1) -> dict[str, Any]:
-    data = douban.subject(media_type, douban_id) if douban_id else None
+    data = douban.subject(media_type, douban_id, retry=False) if douban_id else None
     if not data:
         if not title:
             raise HTTPException(404, "无法读取豆瓣条目")
@@ -516,7 +516,10 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         if not sources:
             raise HTTPException(400, "没有启用任何固化来源")
         warnings: list[str] = []
-        fresh = douban.subject(work.get("media_type", "movie"), str(work.get("douban_id") or "")) if work.get("douban_id") and "douban" in sources else None
+        fresh = douban.subject(
+            work.get("media_type", "movie"), str(work.get("douban_id") or ""),
+            retry=not ({"imdb", "rt"} & sources),
+        ) if work.get("douban_id") and "douban" in sources else None
         if not fresh and "douban" in sources and work.get("douban_id"):
             warnings.append("豆瓣详情暂不可用")
         changed = bool(fresh)

@@ -90,7 +90,7 @@ def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any]) -> list[dict[s
     meta = work.get("metadata") or {}
     names = meta.get("actors") or []
     if not names and work.get("douban_id"):
-        fresh = douban.subject(work.get("media_type", "movie"), str(work["douban_id"]))
+        fresh = douban.subject(work.get("media_type", "movie"), str(work["douban_id"]), retry=False)
         if fresh:
             names = (fresh.get("metadata") or {}).get("actors") or []
             if names:

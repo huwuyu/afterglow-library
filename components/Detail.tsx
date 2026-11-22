@@ -63,8 +63,7 @@ export function WorkDetail(props: {
   const episodesLoading = signal(false);
   const autoTried = signal(false);
   const loadCast = async () => {
-    if (!w.douban_id) return;
-    if (!((w.metadata && w.metadata.actors) || []).length) return;
+    if (!w.douban_id && !w.imdb_id) return;
     castLoading.set(true);
     try {
       const res = await workCast(w.id);

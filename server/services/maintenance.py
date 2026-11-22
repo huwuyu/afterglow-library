@@ -106,7 +106,7 @@ def _run(limit: int, force: bool) -> None:
         douban_warning = ""
         if "douban" in probe_sources:
             check = auth.validate(auth.cookie())
-            if check.get("ok") and douban.subject("movie", "3001114"):
+            if check.get("ok") and douban.subject("movie", "3001114", retry=False):
                 douban_ready = True
             else:
                 err = douban.last_error()
@@ -214,7 +214,7 @@ def _run(limit: int, force: bool) -> None:
                 existing_meta = json_load(row["metadata_json"], {})
                 if not existing_meta.get("actors"):
                     imdb_id = row["imdb_id"] or ""
-                    if not imdb_id and "imdb" in sources:
+                    if not imdb_id and "imdb" in actor_sources:
                         found = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
                                              "year": row["year"], "media_type": row["media_type"]}, allow_headless=False)
                         imdb_id = (found or {}).get("imdb_id") or ""
