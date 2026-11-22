@@ -14,7 +14,7 @@ from ..providers import douban, imdb, rt, tmdb
 
 _state: dict[str, Any] = {
     "running": False, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0,
-    "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "items": [], "failed": 0,
+    "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "skipped": 0, "items": [], "failed": 0,
     "message": "尚未运行", "started_at": None, "finished_at": None,
 }
 _lock = threading.Lock()
@@ -59,7 +59,7 @@ def start(limit: int = 400, force: bool = False) -> dict[str, Any]:
             return dict(_state)
         _state.update({
             "running": True, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0,
-            "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "items": [],
+            "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "skipped": 0, "items": [],
             "failed": 0, "message": "正在准备…", "started_at": datetime.utcnow().isoformat(timespec="seconds"),
             "finished_at": None,
         })
@@ -280,9 +280,9 @@ def _run(limit: int, force: bool) -> None:
                 if changed:
                     _state["updated"] += 1
                 else:
-                    _state["failed"] += 1
+                    _state["skipped"] += 1
                 _state["items"].append({
-                    "title": row["title"], "ok": bool(changed),
+                    "title": row["title"], "ok": True, "skipped": not changed,
                     "summary": bool(summary_changed), "actors": bool(actors_done),
                     "rt": bool(rt_changed), "tmdb": bool(tmdb_changed),
                 })
@@ -297,6 +297,8 @@ def _run(limit: int, force: bool) -> None:
             _state["running"] = False
             _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
             suffix = f"；简介 {_state['summary_updated']} · 演员 {_state['actors_updated']} · 烂番茄 {_state['rt_updated']}"
+            if _state.get("skipped"):
+                suffix += f" · 跳过 {_state['skipped']}"
             if _state.get("warning"):
                 suffix += f"；{_state['warning']}"
             if _state.get("blocked"):

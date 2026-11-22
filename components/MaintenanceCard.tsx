@@ -96,7 +96,8 @@ export function MaintenanceCard(props: { sources: string[] }) {
             </Text>
             <Text style={{ fontSize: 9, color: COLORS.sage }}>简介 {job()!.summary_updated || 0}</Text>
             <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>演员 {job()!.actors_updated || 0}</Text>
-            <Text style={{ fontSize: 9, color: COLORS.clay }}>失败 {job()!.failed}</Text>
+            {job()!.failed ? <Text style={{ fontSize: 9, color: COLORS.clay }}>失败 {job()!.failed}</Text> : null}
+            {job()!.skipped ? <Text style={{ fontSize: 9, color: COLORS.faint }}>跳过 {job()!.skipped}</Text> : null}
           </View>
         </View>
       ) : null}
@@ -133,11 +134,11 @@ export function MaintenanceCard(props: { sources: string[] }) {
       {enabled.length ? (
         <View class="flex-row flex-wrap items-center gap-2">
           <Button
-            label={job()?.running ? "停止缓存" : (job()?.done && job()!.done < job()!.total ? "继续缓存" : "批量缓存已选来源")}
-            tone={job()?.running ? "line" : "solid"}
+            label={job()?.running ? "缓存中…" : (job()?.done && job()!.done < job()!.total ? "继续缓存" : "批量缓存已选来源")}
+            tone={job()?.running ? "quiet" : "solid"}
             small
-            onPress={job()?.running ? stop : start}
-            disabled={busy()}
+            onPress={() => { if (!job()?.running) void start(); }}
+            disabled={busy() || !!job()?.running}
           />
           <Text style={{ fontSize: 9, color: notice() ? COLORS.clay : COLORS.faint }}>{job()?.message || notice() || "尚未运行"}</Text>
         </View>
@@ -151,10 +152,10 @@ export function MaintenanceCard(props: { sources: string[] }) {
           <Each of={job()!.items!.slice(-6)} key={(item: any, i: number) => `${i}-${item.title}`}>
             {(item) => (
               <View class="flex-row items-center gap-2">
-                <Text style={{ fontSize: 9, color: item().ok ? COLORS.sage : COLORS.clay }}>{item().ok ? "✓" : "×"}</Text>
+                <Text style={{ fontSize: 9, color: item().skipped ? COLORS.faint : item().ok ? COLORS.sage : COLORS.clay }}>{item().skipped ? "·" : item().ok ? "✓" : "×"}</Text>
                 <Text class="line-clamp-1" style={{ fontSize: 9, color: COLORS.muted, flex: 1 }}>{item().title}</Text>
                 <Text style={{ fontSize: 8, color: COLORS.faint }}>
-                  {[item().tmdb ? "TMDB" : "", item().summary ? "简介" : "", item().actors ? "演员" : "", item().rt ? "番茄" : ""].filter(Boolean).join(" · ") || "无变化"}
+                  {item().skipped ? "跳过" : ([item().tmdb ? "TMDB" : "", item().summary ? "简介" : "", item().actors ? "演员" : "", item().rt ? "番茄" : ""].filter(Boolean).join(" · ") || "无变化")}
                 </Text>
               </View>
             )}
