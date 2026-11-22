@@ -22,7 +22,6 @@ export function WorkDetail(props: {
   persistSources: string[];
 }) {
   const w = props.work;
-  const color = mediaColor(w.media_type);
   const meta = w.metadata || {};
   const asList = (v: any): string[] => {
     if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean);
@@ -53,6 +52,7 @@ export function WorkDetail(props: {
   const visibleInfoRows = infoRows.filter((x) => x.value);
   const contentLang = props.contentLanguage === "en" ? "en" : "zh";
   const summaryMain = contentLang === "en" ? (w.summary_en || w.summary_zh || w.summary) : (w.summary_zh || w.summary_en || w.summary);
+  const displayTitle = contentLang === "en" ? (w.title_en || w.original_title || w.title) : (w.title_zh || w.title);
   const summaryLabel = contentLang === "en" ? "ENGLISH · IMDb" : "中文 · 豆瓣";
   const ratingRows = [
     { key: "douban", label: "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)}/10` : "" },
@@ -76,6 +76,7 @@ export function WorkDetail(props: {
   const castLoading = signal(false);
   const posters = signal<Record<string, string>>({});
   const posterLang = signal<"zh" | "en">("zh");
+  const posterZoom = signal(false);
   const episodes = signal<Episode[]>([]);
   const selectedEpisode = signal<Episode | null>(null);
   const episodesLoading = signal(false);
@@ -146,7 +147,15 @@ export function WorkDetail(props: {
     }
   });
   return (
-    <View class="flex-1">
+    <View class="flex-1" style={{ position: "relative" }}>
+      <If when={posterZoom()}>
+        <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, zIndex: 90, backgroundColor: "rgba(8,7,5,0.93)", alignItems: "center", justifyContent: "center" }} onPress={() => posterZoom.set(false)}>
+          <Image src={asset(posters()[posterLang()] || w.cover_url || "")} style={{ width: "78%", height: "86%", objectFit: "contain" }} />
+          <View style={{ position: "absolute", right: 20, top: 18, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: "rgba(30,26,20,0.9)" }}>
+            <Text style={{ fontSize: 10, color: COLORS.text }}>关闭</Text>
+          </View>
+        </View>
+      </If>
       <View style={{ position: "relative", overflow: "hidden" }}>
         {w.cover_url ? (
           <Image
@@ -169,32 +178,37 @@ export function WorkDetail(props: {
 
           <View class="flex-col md:flex-row gap-8 md:gap-12 items-start">
             <View style={{ width: 330, flexShrink: 0, maxWidth: "100%", position: "relative" }}>
-              <Cover work={{ ...w, cover_url: posters()[posterLang()] || w.cover_url }} ratio={0.68} rounded={22} />
-              {posters().zh && posters().en ? (
-                <View
-                  testID="poster-language"
-                  onPress={() => posterLang.set(posterLang() === "zh" ? "en" : "zh")}
-                  role="button"
-                  style={{ position: "absolute", right: 12, bottom: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: "rgba(15,14,12,0.86)", borderWidth: 1, borderColor: "#5a4a32" }}
-                >
-                  <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>{posterLang() === "zh" ? "中文海报" : "EN Poster"}</Text>
-                </View>
-              ) : null}
-              <View style={{ position: "absolute", left: 0, top: 0, right: 0, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 34, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundImage: "linear-gradient(to bottom, rgba(10,8,6,0.88), rgba(10,8,6,0))" }}>
-                <Text style={{ fontFamily: "Songti SC", fontSize: 27, lineHeight: 33, color: "#f3ead9", fontWeight: "600", textShadow: "0 2px 12px rgba(0,0,0,0.8)" }}>{w.title}</Text>
-                <Text style={{ fontSize: 9, color: "#cbbda7", letterSpacing: 1.6, paddingTop: 4 }}>{[w.year, mediaLabel(w.media_type)].filter(Boolean).join("  ·  ")}</Text>
+              <View
+                onPanEnd={(e: any) => {
+                  if (posters().zh && posters().en && Math.abs(Number(e?.translation?.x || 0)) > 36) {
+                    posterLang.set(posterLang() === "zh" ? "en" : "zh");
+                  }
+                }}
+                style={{ position: "relative" }}
+              >
+                <Cover work={{ ...w, cover_url: posters()[posterLang()] || w.cover_url }} ratio={0.68} rounded={22} />
+                <View testID="poster-zoom" onPress={() => posterZoom.set(true)} role="button" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 1 }} />
+                {posters().zh && posters().en ? (
+                  <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 2 }}>
+                    <View onPress={() => posterLang.set("zh")} role="button" style={{ position: "absolute", left: 8, top: "46%", width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(15,14,12,0.72)", alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ fontSize: 18, color: COLORS.text }}>‹</Text>
+                    </View>
+                    <View onPress={() => posterLang.set("en")} role="button" style={{ position: "absolute", right: 8, top: "46%", width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(15,14,12,0.72)", alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ fontSize: 18, color: COLORS.text }}>›</Text>
+                    </View>
+                    <View style={{ position: "absolute", left: 0, right: 0, bottom: 10, alignItems: "center" }}>
+                      <Text style={{ fontSize: 8, color: "#e8dcc9", backgroundColor: "rgba(15,14,12,0.7)", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
+                        {posterLang() === "zh" ? "中文海报 · 左右切换" : "EN Poster · slide"}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
               </View>
 
             </View>
 
             <View class="flex-1 gap-4 min-w-0 md:pl-2">
-              <View class="flex-row flex-wrap items-center gap-2">
-                <Eyebrow color={color}>{`${w.media_type.toUpperCase()} · ${w.douban_id ? "DOUBAN " + w.douban_id : "LOCAL ENTRY"}`}</Eyebrow>
-                {w.seasons_count ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.seasons_count} 季</Text> : null}
-                {w.episodes_count ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.episodes_count} 集</Text> : null}
-                {w.runtime_minutes ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.runtime_minutes} 分钟</Text> : null}
-              </View>
-              <Text style={{ fontSize: 11, color: COLORS.muted }}>{[(w.countries || []).join(" / "), mediaLabel(w.media_type)].filter(Boolean).join("  ·  ")}</Text>
+              <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{displayTitle}</Text>
               <View class="grid grid-cols-1 gap-y-2 rounded-[14px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 620 }}>
                 <Each of={visibleInfoRows} key={(row: any) => row.label}>
                   {(row) => (

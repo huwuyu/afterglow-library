@@ -235,7 +235,7 @@ def save_credits(conn: sqlite3.Connection, work_id: int, source: str, lang: str,
 def apply_tmdb(work: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
     """Merge TMDB as the primary metadata source."""
     out = dict(work)
-    for key in ("title", "original_title", "year", "creator", "creators", "genres", "countries",
+    for key in ("title", "title_zh", "title_en", "original_title", "year", "creator", "creators", "genres", "countries",
                 "languages", "summary", "summary_zh", "summary_en", "cover_url", "tmdb_id",
                 "tmdb_rating", "tmdb_votes", "tmdb_url", "runtime_minutes", "episodes_count",
                 "seasons_count", "imdb_id", "summary_source"):
@@ -313,14 +313,14 @@ def apply_imdb(conn: sqlite3.Connection, work_id: int, work: dict[str, Any]) -> 
 def insert_work(conn: sqlite3.Connection, w: dict[str, Any], entry: Optional[dict[str, Any]] = None) -> int:
     cur = conn.execute(
         """INSERT INTO works
-        (media_type,title,original_title,year,creator,creators_json,genres_json,countries_json,
+        (media_type,title,title_zh,title_en,original_title,year,creator,creators_json,genres_json,countries_json,
          languages_json,tags_json,summary,summary_zh,summary_en,rt_rating,rt_votes,rt_url,cover_url,
          douban_id,douban_url,douban_rating,douban_votes,imdb_id,imdb_rating,imdb_votes,
          tmdb_id,tmdb_rating,tmdb_votes,tmdb_url,runtime_minutes,episodes_count,seasons_count,series_id,series_order,source,
          summary_source,metadata_json)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
-            w.get("media_type", "movie"), w.get("title", ""), w.get("original_title", ""),
+            w.get("media_type", "movie"), w.get("title", ""), w.get("title_zh", ""), w.get("title_en", ""), w.get("original_title", ""),
             w.get("year"), w.get("creator", ""),
             json.dumps(w.get("creators", []), ensure_ascii=False),
             json.dumps(w.get("genres", []), ensure_ascii=False),
@@ -347,6 +347,8 @@ def insert_work(conn: sqlite3.Connection, w: dict[str, Any], entry: Optional[dic
 def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> None:
     conn.execute(
         """UPDATE works SET title=COALESCE(NULLIF(?,''),title),
+           title_zh=COALESCE(NULLIF(?,''),title_zh),
+           title_en=COALESCE(NULLIF(?,''),title_en),
            original_title=COALESCE(NULLIF(?,''),original_title),
            year=COALESCE(?,year), creator=COALESCE(NULLIF(?,''),creator),
            creators_json=?, genres_json=?, countries_json=?, languages_json=?, tags_json=?,
@@ -367,7 +369,7 @@ def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> No
            episodes_count=COALESCE(?,episodes_count), seasons_count=COALESCE(?,seasons_count),
            updated_at=? WHERE id=?""",
         (
-            w.get("title", ""), w.get("original_title", ""), w.get("year"), w.get("creator", ""),
+            w.get("title", ""), w.get("title_zh", ""), w.get("title_en", ""), w.get("original_title", ""), w.get("year"), w.get("creator", ""),
             json.dumps(w.get("creators", []), ensure_ascii=False),
             json.dumps(w.get("genres", []), ensure_ascii=False),
             json.dumps(w.get("countries", []), ensure_ascii=False),

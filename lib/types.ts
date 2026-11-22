@@ -22,6 +22,8 @@ export interface Work {
   media_type: MediaType;
   type_label?: string;
   title: string;
+  title_zh?: string;
+  title_en?: string;
   original_title?: string;
   year?: number | null;
   creator?: string;

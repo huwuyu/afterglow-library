@@ -213,6 +213,8 @@ def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[s
     return {
         "media_type": media_type,
         "title": title,
+        "title_zh": title,
+        "title_en": original_title,
         "original_title": original_title,
         "year": year,
         "creator": creator,

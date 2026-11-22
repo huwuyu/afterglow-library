@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS series (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     slug TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
+    title_zh TEXT DEFAULT '',
+    title_en TEXT DEFAULT '',
     original_title TEXT DEFAULT '',
     media_type TEXT NOT NULL DEFAULT 'movie',
     kind TEXT NOT NULL DEFAULT 'franchise',
@@ -37,6 +39,8 @@ CREATE TABLE IF NOT EXISTS works (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     media_type TEXT NOT NULL CHECK (media_type IN ('movie','tv','music','book')),
     title TEXT NOT NULL,
+    title_zh TEXT DEFAULT '',
+    title_en TEXT DEFAULT '',
     original_title TEXT DEFAULT '',
     year INTEGER,
     creator TEXT DEFAULT '',
@@ -288,6 +292,7 @@ def init_db(seed: bool = True) -> None:
         _migrate_source_tmdb(conn)
         _migrate_actor_sources_tmdb(conn)
         _migrate_actor_languages(conn)
+        _migrate_titles(conn)
         _migrate_source_tables(conn)
         _migrate_cover_ids(conn)
         _migrate_summaries(conn)
@@ -313,6 +318,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
         ("summary_zh", "TEXT DEFAULT ''"), ("summary_en", "TEXT DEFAULT ''"),
         ("rt_rating", "REAL"), ("rt_votes", "INTEGER"), ("rt_url", "TEXT DEFAULT ''"),
         ("tmdb_id", "TEXT"), ("tmdb_rating", "REAL"), ("tmdb_votes", "INTEGER"), ("tmdb_url", "TEXT DEFAULT ''"),
+        ("title_zh", "TEXT DEFAULT ''"), ("title_en", "TEXT DEFAULT ''"),
         ("cover_image_id", "INTEGER"),
     ):
         if name not in wcols:
@@ -504,6 +510,18 @@ def _migrate_source_tables(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE people SET bio_en=bio WHERE bio_en='' AND bio_zh=''")
     conn.execute("INSERT INTO settings(key,value) VALUES('source_tables_v2','1') "
                  "ON CONFLICT(key) DO UPDATE SET value='1'")
+
+def _migrate_titles(conn: sqlite3.Connection) -> None:
+    rows = conn.execute("SELECT id,title,title_zh,title_en,original_title FROM works").fetchall()
+    for row in rows:
+        title = row["title"] or ""
+        if not row["title_zh"] and title:
+            conn.execute("UPDATE works SET title_zh=? WHERE id=?", (title, row["id"]))
+        if not row["title_en"]:
+            en = row["original_title"] or title
+            if en:
+                conn.execute("UPDATE works SET title_en=? WHERE id=?", (en, row["id"]))
+
 
 def _migrate_cover_ids(conn: sqlite3.Connection) -> None:
     """Point works at the selected poster row instead of keeping an unrelated URL."""
