@@ -288,6 +288,8 @@ def upsert_entry(conn: sqlite3.Connection, work_id: int, entry: dict[str, Any]) 
         rating = entry.get("rating", existing["rating"])
         review = entry.get("review", existing["review"])
         favorite = int(bool(entry.get("favorite", existing["favorite"])))
+        if rating is not None and float(rating) >= 10:
+            favorite = 1
         progress = entry.get("progress", existing["progress"])
         started = entry.get("started_at", existing["started_at"])
         finished = entry.get("finished_at", existing["finished_at"])
@@ -307,11 +309,13 @@ def upsert_entry(conn: sqlite3.Connection, work_id: int, entry: dict[str, Any]) 
             finished = now
         if status == "doing" and not started:
             started = now
+        insert_rating = entry.get("rating")
         conn.execute(
             """INSERT INTO entries(work_id,status,rating,review,favorite,progress,started_at,finished_at,updated_at)
                VALUES (?,?,?,?,?,?,?,?,?)""",
-            (work_id, status, entry.get("rating"), entry.get("review", "") or "",
-             1 if entry.get("favorite") else 0, entry.get("progress") or 0, started, finished, now),
+            (work_id, status, insert_rating, entry.get("review", "") or "",
+             1 if entry.get("favorite") or (insert_rating is not None and float(insert_rating) >= 10) else 0,
+             entry.get("progress") or 0, started, finished, now),
         )
 
 

@@ -199,6 +199,7 @@ def init_db(seed: bool = True) -> None:
         conn.executescript(SCHEMA)
         _migrate(conn)
         _migrate_rating_scale(conn)
+        _migrate_favorite_10(conn)
         _migrate_summaries(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
     if seed and count == 0 and SEED_PATH.exists():
@@ -246,6 +247,16 @@ def _migrate_rating_scale(conn: sqlite3.Connection) -> None:
                 pass
     conn.execute("INSERT INTO settings(key,value) VALUES('rating_scale','10') "
                  "ON CONFLICT(key) DO UPDATE SET value='10'")
+
+
+def _migrate_favorite_10(conn: sqlite3.Connection) -> None:
+    """A 10/10 rating is a favorite; apply it once to existing entries."""
+    row = conn.execute("SELECT value FROM settings WHERE key='favorite_10'").fetchone()
+    if row and row[0] == "1":
+        return
+    conn.execute("UPDATE entries SET favorite=1 WHERE rating>=10 AND favorite=0")
+    conn.execute("INSERT INTO settings(key,value) VALUES('favorite_10','1') "
+                 "ON CONFLICT(key) DO UPDATE SET value='1'")
 
 
 def _migrate_summaries(conn: sqlite3.Connection) -> None:
