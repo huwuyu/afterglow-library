@@ -54,11 +54,13 @@ export function WorkDetail(props: {
   const summaryMain = contentLang === "en" ? (w.summary_en || w.summary_zh || w.summary) : (w.summary_zh || w.summary_en || w.summary);
   const displayTitle = contentLang === "en" ? (w.title_en || w.original_title || w.title) : (w.title_zh || w.title);
   const summaryLabel = contentLang === "en" ? "ENGLISH · IMDb" : "中文 · 豆瓣";
-  const ratingRows = [
-    { key: "douban", label: "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)}/10` : "" },
-    { key: "imdb", label: "IMDb", value: w.imdb_rating ? `${w.imdb_rating.toFixed(1)}/10` : "" },
-    { key: "rt", label: "烂番茄", value: w.rt_rating ? `${Math.round(w.rt_rating)}%` : "" },
-  ].filter((x) => x.value && props.ratingSources.includes(x.key));
+  const ratingRows = props.ratingSources.map((key) => {
+    if (key === "tmdb") return { key, label: "TMDB", value: w.tmdb_rating ? `${w.tmdb_rating.toFixed(1)}/10` : "" };
+    if (key === "douban") return { key, label: "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)}/10` : "" };
+    if (key === "imdb") return { key, label: "IMDb", value: w.imdb_rating ? `${w.imdb_rating.toFixed(1)}/10` : "" };
+    if (key === "rt") return { key, label: "烂番茄", value: w.rt_rating ? `${Math.round(w.rt_rating)}%` : "" };
+    return { key, label: key, value: "" };
+  }).filter((x) => x.value);
   const refreshing = signal(false);
   const metaNow = w.metadata || {};
   const initialNames = props.contentLanguage === "en"

@@ -15,6 +15,15 @@ import { PersonPage } from "./components/PersonPage";
 import { ExternalDetail } from "./components/ExternalDetail";
 import { COLORS, BrandMark } from "./components/ui";
 
+function ratingOrder(settings: any): string[] {
+  const selected = parseSources(settings?.rating_sources);
+  const order = settings?.content_language === "en"
+    ? ["imdb", "rt", "tmdb", "douban"]
+    : ["douban", "imdb", "rt", "tmdb"];
+  if ((settings?.show_ratings || "1") === "0") return [];
+  return order.filter((key) => selected.includes(key));
+}
+
 function App() {
   const data = signal<Bootstrap | null>(null);
   const error = signal("");
@@ -307,7 +316,7 @@ function App() {
             <View class="flex-1 flex-col min-w-0">
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
-                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
+                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={ratingOrder(model().settings)} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
                 </If>
                 <If when={view() === "series"}>
                   <SeriesPage series={model().series} onOpen={openWork} />
@@ -324,7 +333,7 @@ function App() {
                     onSave={requestRecSave}
                     onOpen={openRec}
                     onLibrary={() => go("library")}
-                    ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)}
+                    ratingSources={ratingOrder(model().settings)}
                   />
                     )}
                   </Each>
@@ -363,19 +372,19 @@ function App() {
                         syncDefault={(model().settings.sync_douban || "1") !== "0"}
                         showReviews={(model().settings.show_reviews || "1") !== "0"}
                         contentLanguage={model().settings.content_language === "en" ? "en" : "zh"}
-                        ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)}
+                        ratingSources={ratingOrder(model().settings)}
                         persistSources={parseSources(model().settings.persist_sources)}
                       />
                     )}
                   </Each>
                 </If>
                 <If when={view() === "person"}>
-                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} onOpenExternal={openExternalWork} />
+                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} ratingSources={ratingOrder(model().settings)} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} onOpenExternal={openExternalWork} />
                 </If>
                 <If when={view() === "external" && !!searchItem()}>
                   <ExternalDetail
                     item={searchItem()!}
-                    ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)}
+                    ratingSources={ratingOrder(model().settings)}
                     contentLanguage={model().settings.content_language === "en" ? "en" : "zh"}
                     onBack={() => go(externalBack())}
                     onAdded={(id: number) => {

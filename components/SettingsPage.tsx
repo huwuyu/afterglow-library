@@ -64,30 +64,13 @@ export function SettingsPage(props: {
     ratingSources.set(next);
     void saveSourceState(next, actorSources());
   };
-  const moveRatingSource = (key: string, direction: number) => {
-    const current = [...ratingSources()];
-    const index = current.indexOf(key);
-    if (index < 0) return;
-    const target = index + direction;
-    if (target < 0 || target >= current.length) return;
-    [current[index], current[target]] = [current[target], current[index]];
-    ratingSources.set(current);
-    void saveSourceState(current, actorSources());
-  };
-  const dragStart = signal(0);
-  const finishDrag = (key: string, dx: number) => {
-    if (Math.abs(dx) > 28 && ratingSources().includes(key)) moveRatingSource(key, dx > 0 ? 1 : -1);
-  };
   const RATING_META: Record<string, { label: string; color: string }> = {
     tmdb: { label: "TMDB", color: COLORS.sage },
     douban: { label: "豆瓣", color: COLORS.sage },
     imdb: { label: "IMDb", color: COLORS.amber },
     rt: { label: "烂番茄", color: COLORS.clay },
   };
-  const ratingDisplayOrder = [
-    ...ratingSources(),
-    ...Object.keys(RATING_META).filter((key) => !ratingSources().includes(key)),
-  ];
+
   const toggleActorSource = (key: string) => {
     const next = toggleIn(actorSources(), key);
     actorSources.set(next);
@@ -203,23 +186,9 @@ export function SettingsPage(props: {
         <View class="gap-2">
           <View class="flex-row flex-wrap items-center gap-2">
             <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>评分来源</Text>
-          <Text style={{ fontSize: 8, color: COLORS.faint }}>左右拖动 ↔ 排序</Text>
-            <Each of={ratingDisplayOrder} key={(key: string) => key}>
+            <Each of={["tmdb", "douban", "imdb", "rt"]} key={(key: string) => key}>
               {(key) => (
-                <View class="flex-row items-center gap-1" style={{ opacity: ratingSources().includes(key()) ? 1 : 0.45 }}>
-                  <Chip label={RATING_META[key()].label} active={ratingSources().includes(key())} onPress={() => toggleRatingSource(key())} color={RATING_META[key()].color} />
-                  {ratingSources().includes(key()) ? (
-                    <View
-                      role="button"
-                      onPressDown={(e: any) => dragStart.set(Number(e?.pagePosition?.x || 0))}
-                      onPressUp={(e: any) => finishDrag(key(), Number(e?.pagePosition?.x || 0) - dragStart())}
-                      onPanEnd={(e: any) => finishDrag(key(), Number(e?.translation?.x || 0))}
-                      style={{ paddingHorizontal: 5, paddingVertical: 2 }}
-                    >
-                      <Text style={{ fontSize: 11, color: COLORS.faint }}>↔</Text>
-                    </View>
-                  ) : null}
-                </View>
+                <Chip label={RATING_META[key()].label} active={ratingSources().includes(key())} onPress={() => toggleRatingSource(key())} color={RATING_META[key()].color} />
               )}
             </Each>
           </View>
