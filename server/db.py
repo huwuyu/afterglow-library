@@ -200,6 +200,7 @@ def init_db(seed: bool = True) -> None:
         _migrate(conn)
         _migrate_rating_scale(conn)
         _migrate_favorite_10(conn)
+        _migrate_source_actors(conn)
         _migrate_summaries(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
     if seed and count == 0 and SEED_PATH.exists():
@@ -256,6 +257,24 @@ def _migrate_favorite_10(conn: sqlite3.Connection) -> None:
         return
     conn.execute("UPDATE entries SET favorite=1 WHERE rating>=10 AND favorite=0")
     conn.execute("INSERT INTO settings(key,value) VALUES('favorite_10','1') "
+                 "ON CONFLICT(key) DO UPDATE SET value='1'")
+
+
+def _migrate_source_actors(conn: sqlite3.Connection) -> None:
+    marker = conn.execute("SELECT value FROM settings WHERE key='source_actors'").fetchone()
+    if marker and marker[0] == "1":
+        return
+    row = conn.execute("SELECT value FROM settings WHERE key='persist_sources'").fetchone()
+    if row:
+        try:
+            sources = json.loads(row[0])
+            if isinstance(sources, list) and "actors" not in sources:
+                sources.append("actors")
+                conn.execute("UPDATE settings SET value=? WHERE key='persist_sources'",
+                             (json.dumps(sources, ensure_ascii=False),))
+        except Exception:
+            pass
+    conn.execute("INSERT INTO settings(key,value) VALUES('source_actors','1') "
                  "ON CONFLICT(key) DO UPDATE SET value='1'")
 
 

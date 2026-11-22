@@ -218,6 +218,7 @@ export interface SummaryJob {
   summary_updated?: number;
   actors_updated?: number;
   rt_updated?: number;
+  items?: { title: string; ok: boolean; summary?: boolean; actors?: boolean; rt?: boolean }[];
   failed: number;
   message: string;
   started_at?: string | null;

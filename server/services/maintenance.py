@@ -13,7 +13,7 @@ from ..providers import douban, imdb, rt
 
 _state: dict[str, Any] = {
     "running": False, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0,
-    "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "failed": 0,
+    "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "items": [], "failed": 0,
     "message": "尚未运行", "started_at": None, "finished_at": None,
 }
 _lock = threading.Lock()
@@ -55,7 +55,7 @@ def start(limit: int = 400, force: bool = False) -> dict[str, Any]:
             return dict(_state)
         _state.update({
             "running": True, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0,
-            "summary_updated": 0, "actors_updated": 0, "rt_updated": 0,
+            "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "items": [],
             "failed": 0, "message": "正在准备…", "started_at": datetime.utcnow().isoformat(timespec="seconds"),
             "finished_at": None,
         })
@@ -85,6 +85,13 @@ def _run(limit: int, force: bool) -> None:
                 _state["running"] = False
                 _state["blocked"] = True
                 _state["message"] = "没有勾选任何固化来源，请先在评分显示与固化来源里选择"
+                _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
+            return
+        if "actors" in probe_sources and not ({"douban", "imdb"} & probe_sources):
+            with _lock:
+                _state["running"] = False
+                _state["blocked"] = True
+                _state["message"] = "演员资料需要同时勾选豆瓣或 IMDb 来源"
                 _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
             return
         douban_ready = False
@@ -120,14 +127,16 @@ def _run(limit: int, force: bool) -> None:
             if not force:
                 needs = []
                 if "douban" in sources:
-                    needs.append("(summary_zh IS NULL OR summary_zh='' OR NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0)")
+                    needs.append("(summary_zh IS NULL OR summary_zh='')")
                 if "imdb" in sources:
                     needs.append("(summary_en IS NULL OR summary_en='')")
                 if "rt" in sources:
                     needs.append("rt_rating IS NULL")
+                if "actors" in sources:
+                    needs.append("(NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0)")
                 where += " AND (" + " OR ".join(needs) + ")" if needs else " AND 0"
             rows = conn.execute(
-                f"SELECT id,title,original_title,year,media_type,douban_id,metadata_json,summary_en,rt_rating FROM works WHERE {where} LIMIT ?",
+                f"SELECT id,title,original_title,year,media_type,douban_id,imdb_id,metadata_json,summary_en,rt_rating FROM works WHERE {where} LIMIT ?",
                 (limit,),
             ).fetchall()
         with _lock:
@@ -139,10 +148,15 @@ def _run(limit: int, force: bool) -> None:
                     _state["message"] = "已手动停止"
                     break
             changed = False
+            summary_changed = False
+            rt_changed = False
+            actors_done = False
             data = douban.subject(row["media_type"], str(row["douban_id"])) if douban_ready else None
             if data:
                 summary = (data.get("summary") or "").strip()
                 incoming_meta = data.get("metadata") or {}
+                if "actors" not in sources:
+                    incoming_meta = {k: v for k, v in incoming_meta.items() if k not in ("actors", "actor_images", "actor_ids", "characters")}
                 if summary or incoming_meta.get("actors"):
                     meta = json_load(row["metadata_json"], {})
                     meta.update({k: v for k, v in incoming_meta.items() if v})
@@ -160,11 +174,13 @@ def _run(limit: int, force: bool) -> None:
                                 (json.dumps(meta, ensure_ascii=False), row["id"]),
                             )
                     changed = True
+                    summary_changed = bool(summary)
                     with _lock:
                         if summary:
                             _state["summary_updated"] += 1
                         if incoming_meta.get("actors"):
                             _state["actors_updated"] += 1
+                            actors_done = True
                         _state["message"] = f"资料：{row['title']}"
             if "imdb" in sources and not row["summary_en"]:
                 imdb_data = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
@@ -182,9 +198,33 @@ def _run(limit: int, force: bool) -> None:
                              imdb_data.get("imdb_rating"), row["id"]),
                         )
                     changed = True
+                    summary_changed = True
                     with _lock:
                         _state["summary_updated"] += 1
                         _state["message"] = f"IMDb 英文简介：{row['title']}"
+            if "actors" in sources and not actors_done:
+                existing_meta = json_load(row["metadata_json"], {})
+                if not existing_meta.get("actors"):
+                    imdb_id = row["imdb_id"] or ""
+                    if not imdb_id and "imdb" in sources:
+                        found = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
+                                             "year": row["year"], "media_type": row["media_type"]}, allow_headless=False)
+                        imdb_id = (found or {}).get("imdb_id") or ""
+                    extra = imdb.credits(imdb_id) if imdb_id else None
+                    if extra and extra.get("cast"):
+                        meta = dict(existing_meta)
+                        cast = extra["cast"]
+                        meta["actors"] = [c["name"] for c in cast if c.get("name")]
+                        meta["actor_images"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
+                        meta["actor_ids"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
+                        meta["characters"] = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
+                        with db() as conn:
+                            conn.execute("UPDATE works SET metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                                         (json.dumps(meta, ensure_ascii=False), row["id"]))
+                        changed = True
+                        with _lock:
+                            _state["actors_updated"] += 1
+                            _state["message"] = f"IMDb 演员：{row['title']}"
             if "rt" in sources and not row["rt_rating"]:
                 rt_data = rt.find(row["title"], row["original_title"], row["year"], row["media_type"])
                 if rt_data:
@@ -194,6 +234,7 @@ def _run(limit: int, force: bool) -> None:
                             (rt_data.get("rt_rating"), rt_data.get("rt_votes"), rt_data.get("rt_url"), row["id"]),
                         )
                     changed = True
+                    rt_changed = True
                     with _lock:
                         _state["rt_updated"] += 1
                         _state["message"] = f"烂番茄评分：{row['title']}"
@@ -203,6 +244,13 @@ def _run(limit: int, force: bool) -> None:
                     _state["updated"] += 1
                 else:
                     _state["failed"] += 1
+                _state["items"].append({
+                    "title": row["title"], "ok": bool(changed),
+                    "summary": bool(summary_changed), "actors": bool(actors_done),
+                    "rt": bool(rt_changed),
+                })
+                if len(_state["items"]) > 30:
+                    _state["items"] = _state["items"][-30:]
             time.sleep(0.65)
     except Exception as exc:
         with _lock:

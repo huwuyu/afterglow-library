@@ -107,7 +107,7 @@ export function WorkDetail(props: {
     const sources = props.persistSources;
     const needZh = sources.includes("douban") && !work.summary_zh;
     const needEn = sources.includes("imdb") && !work.summary_en;
-    const needActors = sources.includes("douban") && !hasActors;
+    const needActors = sources.includes("actors") && !hasActors;
     const needRt = sources.includes("rt") && !work.rt_rating;
     const checkedAt = Date.parse(String(meta.details_checked_at || ""));
     const recentlyChecked = Number.isFinite(checkedAt) && Date.now() - checkedAt < 10 * 60 * 1000;

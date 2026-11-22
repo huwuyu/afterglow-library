@@ -392,6 +392,6 @@ def settings(conn: sqlite3.Connection) -> dict[str, str]:
     data.setdefault("persona_note", "")
     data.setdefault("poster_scale", "standard")
     data.setdefault("rating_sources", '["douban","imdb","rt"]')
-    data.setdefault("persist_sources", '["douban","imdb","rt"]')
+    data.setdefault("persist_sources", '["douban","imdb","rt","actors"]')
     data.setdefault("sync_douban", "1")
     return data

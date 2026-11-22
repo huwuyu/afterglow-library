@@ -123,7 +123,7 @@ export async function saveSettings(payload: any): Promise<any> {
   return request("/api/settings", { method: "PATCH", body: JSON.stringify(payload) });
 }
 
-export function parseSources(value: string | undefined, fallback = ["douban", "imdb", "rt"]): string[] {
+export function parseSources(value: string | undefined, fallback = ["douban", "imdb", "rt", "actors"]): string[] {
   if (!value) return fallback;
   try {
     const parsed = JSON.parse(value);

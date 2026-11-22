@@ -104,7 +104,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
               <Text style={{ fontSize: 9, color: COLORS.faint }}>共 {stats().total || 0}</Text>
             </View>
           </View>
-          {enabled.includes("douban") || enabled.includes("imdb") ? (
+          {enabled.includes("actors") ? (
             <View class="gap-1.5 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
               <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>演员资料</Text>
               <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>已补全 {stats().actors_done || 0} / 待 {stats().actors_pending || 0}</Text>
@@ -127,6 +127,23 @@ export function MaintenanceCard(props: { sources: string[] }) {
       ) : (
         <Text style={{ fontSize: 9, color: COLORS.clay }}>没有勾选固化来源，批量固化不会执行。</Text>
       )}
+
+      {job()?.items?.length ? (
+        <View class="gap-1.5 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
+          <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>最近处理</Text>
+          <Each of={job()!.items!.slice(-6)} key={(item: any, i: number) => `${i}-${item.title}`}>
+            {(item) => (
+              <View class="flex-row items-center gap-2">
+                <Text style={{ fontSize: 9, color: item().ok ? COLORS.sage : COLORS.clay }}>{item().ok ? "✓" : "×"}</Text>
+                <Text class="line-clamp-1" style={{ fontSize: 9, color: COLORS.muted, flex: 1 }}>{item().title}</Text>
+                <Text style={{ fontSize: 8, color: COLORS.faint }}>
+                  {[item().summary ? "简介" : "", item().actors ? "演员" : "", item().rt ? "番茄" : ""].filter(Boolean).join(" · ") || "无变化"}
+                </Text>
+              </View>
+            )}
+          </Each>
+        </View>
+      ) : null}
 
       {job() && job()!.total > 0 ? (
         <View class="gap-2">

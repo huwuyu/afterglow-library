@@ -99,6 +99,7 @@ export function SettingsPage(props: {
           <Chip label="豆瓣中文简介" active={persistSources().includes("douban")} onPress={() => togglePersist("douban")} color={COLORS.sage} />
           <Chip label="IMDb 英文简介" active={persistSources().includes("imdb")} onPress={() => togglePersist("imdb")} color={COLORS.amber} />
           <Chip label="烂番茄评分" active={persistSources().includes("rt")} onPress={() => togglePersist("rt")} color={COLORS.clay} />
+          <Chip label="演员资料" active={persistSources().includes("actors")} onPress={() => togglePersist("actors")} color={COLORS.amberSoft} />
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
           <Text style={{ fontSize: 9, color: COLORS.faint, width: 56 }}>豆瓣同步</Text>
