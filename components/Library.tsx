@@ -136,9 +136,9 @@ export function Library(props: {
 
           <View class="flex-row items-center gap-2">
             <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 0.6 }}>海报</Text>
-            <Chip label="小" active={props.posterScale === "compact"} onPress={() => props.onPosterScale("compact")} />
-            <Chip label="中" active={props.posterScale === "standard"} onPress={() => props.onPosterScale("standard")} />
-            <Chip label="大" active={props.posterScale === "large"} onPress={() => props.onPosterScale("large")} />
+            <Chip label="小" active={props.posterScale === "tiny"} onPress={() => props.onPosterScale("tiny")} />
+            <Chip label="中" active={props.posterScale === "compact"} onPress={() => props.onPosterScale("compact")} />
+            <Chip label="大" active={props.posterScale === "standard"} onPress={() => props.onPosterScale("standard")} />
           </View>
         </View>
 
@@ -219,9 +219,9 @@ export function Library(props: {
           <View
             class="grid gap-x-5 gap-y-8"
             classList={{
+              "grid-cols-5 md:grid-cols-8 xl:grid-cols-10": props.posterScale === "tiny",
               "grid-cols-4 md:grid-cols-6 xl:grid-cols-8": props.posterScale === "compact",
-              "grid-cols-3 md:grid-cols-4 xl:grid-cols-6": props.posterScale !== "compact" && props.posterScale !== "large",
-              "grid-cols-2 md:grid-cols-3 xl:grid-cols-4": props.posterScale === "large",
+              "grid-cols-3 md:grid-cols-4 xl:grid-cols-6": props.posterScale !== "tiny" && props.posterScale !== "compact",
             }}
           >
             <Each of={filtered()} key={(work: Work) => work.id}>
