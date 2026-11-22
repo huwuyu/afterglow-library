@@ -95,11 +95,11 @@ export function Discover(props: {
               <Each of={props.recs} key={(rec: Recommendation) => rec.candidate_id}>
                 {(rec) => (
                 <View
-                  class="gap-3 rounded-[18px] border border-[#30291f] p-4"
+                  class="gap-3 rounded-[20px] border border-[#30291f] p-5"
                   style={{ backgroundColor: "#17140f" }}
                 >
                   <View class="flex-row items-start gap-4">
-                    <View style={{ width: 76, flexShrink: 0 }}>
+                    <View style={{ width: 96, flexShrink: 0 }}>
                       <HoverSummary testID={`hover-rec-${rec().work.douban_id || rec().work.title}`} summary={rec().work.summary}>
                         <Cover work={{ ...rec().work, entry: null } as any} ratio={0.7} rounded={10} />
                       </HoverSummary>
@@ -109,14 +109,14 @@ export function Discover(props: {
                         <Text style={{ fontSize: 8, color: COLORS.sage, letterSpacing: 1 }}>{mediaLabel(rec().work.media_type)}</Text>
                         <Text style={{ fontSize: 10, color: COLORS.amber, fontWeight: "700" }}>{Math.round(rec().score)}% 匹配</Text>
                       </View>
-                      <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 19, color: COLORS.text, fontWeight: "600" }}>{rec().work.title}</Text>
+                      <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 21, color: COLORS.text, fontWeight: "600" }}>{rec().work.title}</Text>
                       <Text style={{ fontSize: 9, color: COLORS.faint }}>{[rec().work.year, rec().work.creator].filter(Boolean).join(" · ")}</Text>
                       <View class="flex-row items-center gap-2">
                         <RatingLine work={{ ...rec().work, entry: null } as any} compact sources={props.ratingSources} />
                       </View>
                     </View>
                   </View>
-                  <Text class="line-clamp-3" style={{ fontSize: 10, lineHeight: 18, color: "#a79b8a" }}>{rec().reason}</Text>
+                  <Text class="line-clamp-3" style={{ fontSize: 11, lineHeight: 19, color: "#a79b8a" }}>{rec().reason}</Text>
                   <View class="flex-row items-center gap-2">
                     <View
                       onPress={() => props.onSave(rec(), "wish")}
