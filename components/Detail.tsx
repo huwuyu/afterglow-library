@@ -1,4 +1,4 @@
-import { Image, Text, View, effect, signal } from "nsh";
+import { Image, Scroll, Text, View, effect, signal } from "nsh";
 import { Input } from "nsh/base";
 import { asset, mediaLabel, statusLabel, workCast } from "../lib/api";
 import type { Candidate, CastMember, Series, Work } from "../lib/types";
@@ -174,28 +174,30 @@ export function WorkDetail(props: {
               <Eyebrow color={COLORS.sage}>CAST · 演员</Eyebrow>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>点击演员查看介绍与作品</Text>
             </View>
-            <View class="flex-row flex-wrap gap-2">
-              <Each of={cast()} key={(a: CastMember) => a.name}>
-                {(a) => (
-                  <View
-                    testID={`cast-${a().name}`}
-                    onPress={() => props.onPerson(a().name)}
-                    role="button"
-                    class="flex-row items-center gap-2 rounded-full border border-[#3a3125] py-1.5 pl-1.5 pr-3 active:bg-[#211b14]"
-                    style={{ backgroundColor: "#15120e" }}
-                  >
-                    <View class="items-center justify-center rounded-full overflow-hidden" style={{ width: 28, height: 28, backgroundColor: "#2b241a" }}>
-                      {a().image_url ? (
-                        <Image src={asset(a().image_url || "")} style={{ width: 28, height: 28, objectFit: "cover" }} />
-                      ) : (
-                        <Text style={{ fontFamily: "Songti SC", fontSize: 12, color: COLORS.amberSoft }}>{a().name.slice(0, 1)}</Text>
-                      )}
+            <Scroll horizontal scrollbar={false}>
+              <View class="flex-row gap-5 pb-1">
+                <Each of={cast()} key={(a: CastMember) => a.name}>
+                  {(a) => (
+                    <View
+                      testID={`cast-${a().name}`}
+                      onPress={() => props.onPerson(a().name)}
+                      role="button"
+                      class="items-center gap-2 active:opacity-70"
+                      style={{ width: 84, flexShrink: 0 }}
+                    >
+                      <View class="items-center justify-center rounded-full overflow-hidden" style={{ width: 72, height: 72, backgroundColor: "#2b241a", borderWidth: 1, borderColor: "#3a3125" }}>
+                        {a().image_url ? (
+                          <Image src={asset(a().image_url || "")} style={{ width: 72, height: 72, objectFit: "cover" }} />
+                        ) : (
+                          <Text style={{ fontFamily: "Songti SC", fontSize: 26, color: COLORS.amberSoft }}>{a().name.slice(0, 1)}</Text>
+                        )}
+                      </View>
+                      <Text class="text-center line-clamp-1" style={{ fontSize: 11, color: COLORS.text, width: 84 }}>{a().name}</Text>
                     </View>
-                    <Text style={{ fontSize: 10, color: COLORS.text }}>{a().name}</Text>
-                  </View>
-                )}
-              </Each>
-            </View>
+                  )}
+                </Each>
+              </View>
+            </Scroll>
           </View>
         ) : castLoading() ? (
           <Text style={{ fontSize: 9, color: COLORS.faint }}>正在读取演员资料…</Text>
