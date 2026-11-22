@@ -59,6 +59,10 @@ export async function workEpisodes(workId: number): Promise<any> {
   return request(`/api/works/${workId}/episodes`);
 }
 
+export async function workPosters(workId: number): Promise<any> {
+  return request(`/api/works/${workId}/posters`);
+}
+
 export async function workCast(workId: number, lang = "zh"): Promise<any> {
   return request(`/api/works/${workId}/cast?lang=${lang}`);
 }

@@ -532,9 +532,19 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         if not sources:
             raise HTTPException(400, "没有启用任何固化来源")
         warnings: list[str] = []
+        original_cover = work.get("cover_url", "")
         tmdb_data = tmdb.full(work.get("title", ""), work.get("original_title", ""),
                               work.get("year"), work.get("media_type", "movie")) if "tmdb" in sources and tmdb.configured() else None
         merged = library.apply_tmdb(work, tmdb_data) if tmdb_data else dict(work)
+        if original_cover:
+            merged["cover_url"] = original_cover
+        if tmdb_data and tmdb_data.get("tmdb_id"):
+            poster_map = tmdb.posters(int(tmdb_data["tmdb_id"]), work.get("media_type", "movie"))
+            for lang, url in poster_map.items():
+                if url:
+                    library.add_poster(conn, work_id, "tmdb", "zh" if lang == "zh" else ("en" if lang == "en" else ""), url)
+            if not merged.get("cover_url"):
+                merged["cover_url"] = poster_map.get("zh") or poster_map.get("en") or poster_map.get("neutral") or ""
         changed = bool(tmdb_data)
         fresh = douban.subject(
             work.get("media_type", "movie"), str(work.get("douban_id") or ""),
@@ -684,6 +694,31 @@ def work_episodes(work_id: int) -> dict[str, Any]:
                 library.replace_episodes(conn, work_id, episodes)
                 episodes = library.get_episodes(conn, work_id)
         return {"episodes": episodes}
+
+
+@app.get("/api/works/{work_id}/sources")
+def work_source_list(work_id: int) -> dict[str, Any]:
+    with db() as conn:
+        if not library.get_work(conn, work_id):
+            raise HTTPException(404, "作品不存在")
+        return {"sources": library.work_sources(conn, work_id)}
+
+
+@app.get("/api/works/{work_id}/source/{source}")
+def work_source_bundle(work_id: int, source: str, lang: str = "") -> dict[str, Any]:
+    with db() as conn:
+        if not library.get_work(conn, work_id):
+            raise HTTPException(404, "作品不存在")
+        return library.source_bundle(conn, work_id, source, "en" if lang == "en" else ("zh" if lang == "zh" else ""))
+
+
+@app.get("/api/works/{work_id}/posters")
+def work_posters(work_id: int) -> dict[str, Any]:
+    with db() as conn:
+        work = library.get_work(conn, work_id)
+        if not work:
+            raise HTTPException(404, "作品不存在")
+        return {"posters": library.get_posters(conn, work_id)}
 
 
 @app.get("/api/works/{work_id}/cast")

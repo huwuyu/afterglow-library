@@ -126,6 +126,58 @@ def find_existing(conn: sqlite3.Connection, douban_id: str = "", imdb_id: str = 
 
 
 
+
+def get_posters(conn: sqlite3.Connection, work_id: int) -> dict[str, str]:
+    rows = conn.execute(
+        """SELECT url,lang,source,is_primary FROM work_images
+           WHERE work_id=? AND kind='poster' ORDER BY is_primary DESC, id DESC""",
+        (work_id,),
+    ).fetchall()
+    out: dict[str, str] = {}
+    for row in rows:
+        lang = (row["lang"] or "").split("-")[0] or "neutral"
+        if lang not in out:
+            out[lang] = image_url(row["url"])
+    return out
+
+
+def add_poster(conn: sqlite3.Connection, work_id: int, source: str, lang: str,
+               url: str, primary: bool = False) -> None:
+    if not url:
+        return
+    conn.execute(
+        """INSERT OR IGNORE INTO work_images(work_id,source,kind,lang,url,is_primary)
+           VALUES(?,?,'poster',?,?,?)""",
+        (work_id, source, lang, url, 1 if primary else 0),
+    )
+
+
+def work_sources(conn: sqlite3.Connection, work_id: int) -> list[dict[str, Any]]:
+    rows = conn.execute("SELECT * FROM work_sources WHERE work_id=? ORDER BY source", (work_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def source_bundle(conn: sqlite3.Connection, work_id: int, source: str, lang: str = "") -> dict[str, Any]:
+    src = conn.execute("SELECT * FROM work_sources WHERE work_id=? AND source=?", (work_id, source)).fetchone()
+    summaries = conn.execute("SELECT lang,text,updated_at FROM work_summaries WHERE work_id=? AND source=? ORDER BY lang", (work_id, source)).fetchall()
+    ratings = conn.execute("SELECT * FROM work_ratings WHERE work_id=? AND source=?", (work_id, source)).fetchall()
+    credits = conn.execute(
+        """SELECT person_id,role,lang,name,character,ord,image_url FROM work_credits
+           WHERE work_id=? AND source=? AND (?='' OR lang=?) ORDER BY role, ord""",
+        (work_id, source, lang, lang),
+    ).fetchall()
+    images = conn.execute(
+        "SELECT kind,lang,url,width,height,is_primary FROM work_images WHERE work_id=? AND source=? ORDER BY kind,is_primary DESC,id DESC",
+        (work_id, source),
+    ).fetchall()
+    return {
+        "source": dict(src) if src else {"work_id": work_id, "source": source, "status": "missing"},
+        "summaries": [dict(r) for r in summaries],
+        "ratings": [dict(r) for r in ratings],
+        "credits": [dict(r) for r in credits],
+        "images": [{**dict(r), "url": image_url(r["url"])} for r in images],
+    }
+
 def apply_tmdb(work: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
     """Merge TMDB as the primary metadata source."""
     out = dict(work)

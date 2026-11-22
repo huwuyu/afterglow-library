@@ -107,6 +107,86 @@ CREATE TABLE IF NOT EXISTS episodes (
     PRIMARY KEY (work_id, season, episode)
 );
 
+
+CREATE TABLE IF NOT EXISTS work_sources (
+    work_id INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    source_id TEXT,
+    url TEXT DEFAULT '',
+    status TEXT DEFAULT 'ok',
+    synced_at TEXT,
+    error_message TEXT DEFAULT '',
+    payload_json TEXT DEFAULT '{}',
+    PRIMARY KEY (work_id, source)
+);
+
+CREATE TABLE IF NOT EXISTS work_summaries (
+    work_id INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    text TEXT DEFAULT '',
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (work_id, source, lang)
+);
+
+CREATE TABLE IF NOT EXISTS work_ratings (
+    work_id INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    score REAL,
+    scale REAL DEFAULT 10,
+    votes INTEGER,
+    url TEXT DEFAULT '',
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (work_id, source)
+);
+
+CREATE TABLE IF NOT EXISTS work_credits (
+    work_id INTEGER NOT NULL,
+    person_id TEXT DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'cast',
+    source TEXT NOT NULL,
+    lang TEXT DEFAULT '',
+    name TEXT NOT NULL,
+    character TEXT DEFAULT '',
+    ord INTEGER DEFAULT 0,
+    image_url TEXT DEFAULT '',
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_work_credits_work ON work_credits(work_id, role, source, lang);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_work_credits_unique ON work_credits(work_id, role, source, lang, name, character);
+
+CREATE TABLE IF NOT EXISTS work_images (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    work_id INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'poster',
+    lang TEXT DEFAULT '',
+    url TEXT NOT NULL,
+    width INTEGER,
+    height INTEGER,
+    is_primary INTEGER DEFAULT 0,
+    ord INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(work_id, source, kind, lang, url)
+);
+
+CREATE INDEX IF NOT EXISTS idx_work_images_work ON work_images(work_id, kind, lang);
+
+CREATE TABLE IF NOT EXISTS episode_credits (
+    work_id INTEGER NOT NULL,
+    source TEXT NOT NULL,
+    season INTEGER NOT NULL DEFAULT 1,
+    episode INTEGER NOT NULL,
+    person_id TEXT DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'cast',
+    lang TEXT DEFAULT '',
+    name TEXT NOT NULL,
+    character TEXT DEFAULT '',
+    ord INTEGER DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS people (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -207,6 +287,7 @@ def init_db(seed: bool = True) -> None:
         _migrate_source_actors(conn)
         _migrate_source_tmdb(conn)
         _migrate_actor_languages(conn)
+        _migrate_source_tables(conn)
         _migrate_summaries(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
     if seed and count == 0 and SEED_PATH.exists():
@@ -233,6 +314,21 @@ def _migrate(conn: sqlite3.Connection) -> None:
     ):
         if name not in wcols:
             conn.execute(f"ALTER TABLE works ADD COLUMN {name} {sqltype}")
+    ecols = {row["name"] for row in conn.execute("PRAGMA table_info(episodes)").fetchall()}
+    for name, sqltype in (
+        ("source", "TEXT DEFAULT 'douban'"), ("title_zh", "TEXT DEFAULT ''"), ("title_en", "TEXT DEFAULT ''"),
+        ("summary_zh", "TEXT DEFAULT ''"), ("summary_en", "TEXT DEFAULT ''"), ("still_url", "TEXT DEFAULT ''"),
+        ("tmdb_id", "TEXT"),
+    ):
+        if name not in ecols:
+            conn.execute(f"ALTER TABLE episodes ADD COLUMN {name} {sqltype}")
+    pcols = {row["name"] for row in conn.execute("PRAGMA table_info(people)").fetchall()}
+    for name, sqltype in (
+        ("tmdb_id", "TEXT"), ("name_zh", "TEXT DEFAULT ''"), ("name_en", "TEXT DEFAULT ''"),
+        ("bio_zh", "TEXT DEFAULT ''"), ("bio_en", "TEXT DEFAULT ''"),
+    ):
+        if name not in pcols:
+            conn.execute(f"ALTER TABLE people ADD COLUMN {name} {sqltype}")
 
 
 def _migrate_rating_scale(conn: sqlite3.Connection) -> None:
@@ -320,6 +416,73 @@ def _migrate_actor_languages(conn: sqlite3.Connection) -> None:
         conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
                      (json.dumps(meta, ensure_ascii=False), row["id"]))
 
+
+
+def _migrate_source_tables(conn: sqlite3.Connection) -> None:
+    marker = conn.execute("SELECT value FROM settings WHERE key='source_tables_v2'").fetchone()
+    if marker and marker[0] == "1":
+        return
+    for row in conn.execute("SELECT * FROM works").fetchall():
+        w = dict(row)
+        wid = w["id"]
+        if w.get("tmdb_id"):
+            conn.execute("INSERT OR IGNORE INTO work_sources(work_id,source,source_id,url,status,synced_at) VALUES(?,?,?,?,?,?)",
+                         (wid, "tmdb", str(w["tmdb_id"]), w.get("tmdb_url", ""), "ok", w.get("updated_at")))
+        if w.get("douban_id"):
+            conn.execute("INSERT OR IGNORE INTO work_sources(work_id,source,source_id,url,status,synced_at) VALUES(?,?,?,?,?,?)",
+                         (wid, "douban", str(w["douban_id"]), w.get("douban_url", ""), "ok", w.get("updated_at")))
+        if w.get("imdb_id"):
+            conn.execute("INSERT OR IGNORE INTO work_sources(work_id,source,source_id,url,status,synced_at) VALUES(?,?,?,?,?,?)",
+                         (wid, "imdb", str(w["imdb_id"]), f"https://www.imdb.com/title/{w['imdb_id']}/", "ok", w.get("updated_at")))
+        if w.get("rt_rating") is not None or w.get("rt_url"):
+            conn.execute("INSERT OR IGNORE INTO work_sources(work_id,source,source_id,url,status,synced_at) VALUES(?,?,?,?,?,?)",
+                         (wid, "rt", "", w.get("rt_url", ""), "ok", w.get("updated_at")))
+        if w.get("summary_zh"):
+            src = "tmdb" if w.get("summary_source") == "tmdb" else ("douban" if w.get("douban_id") else ("imdb" if w.get("imdb_id") else "legacy"))
+            conn.execute("INSERT OR IGNORE INTO work_summaries(work_id,source,lang,text,updated_at) VALUES(?,?,?,?,?)",
+                         (wid, src, "zh", w["summary_zh"], w.get("updated_at")))
+        if w.get("summary_en"):
+            src = "tmdb" if w.get("summary_source") == "tmdb" else ("imdb" if w.get("imdb_id") else "legacy")
+            conn.execute("INSERT OR IGNORE INTO work_summaries(work_id,source,lang,text,updated_at) VALUES(?,?,?,?,?)",
+                         (wid, src, "en", w["summary_en"], w.get("updated_at")))
+        for src, score, votes, scale, url in (
+            ("tmdb", w.get("tmdb_rating"), w.get("tmdb_votes"), 10, w.get("tmdb_url", "")),
+            ("douban", w.get("douban_rating"), w.get("douban_votes"), 10, w.get("douban_url", "")),
+            ("imdb", w.get("imdb_rating"), w.get("imdb_votes"), 10, f"https://www.imdb.com/title/{w['imdb_id']}/" if w.get("imdb_id") else ""),
+            ("rt", w.get("rt_rating"), w.get("rt_votes"), 100, w.get("rt_url", "")),
+        ):
+            if score is not None:
+                conn.execute("INSERT OR IGNORE INTO work_ratings(work_id,source,score,scale,votes,url) VALUES(?,?,?,?,?,?)",
+                             (wid, src, float(score), scale, votes, url))
+        try:
+            meta = json.loads(w.get("metadata_json") or "{}")
+        except Exception:
+            meta = {}
+        for person, source, lang in (
+            *[(x, "douban", "zh") for x in (meta.get("actors_zh") or [])],
+            *[(x, "tmdb" if w.get("tmdb_id") else "imdb", "en") for x in (meta.get("actors_en") or [])],
+        ):
+            if person:
+                image = (meta.get("actor_images_zh") if lang == "zh" else meta.get("actor_images_en")) or {}
+                conn.execute("INSERT OR IGNORE INTO work_credits(work_id,role,source,lang,name,image_url) VALUES(?,?,?,?,?,?)",
+                             (wid, "cast", source, lang, str(person), image.get(person, "")))
+        for role, key in (("director", "directors"), ("writer", "writers")):
+            for person in meta.get(key) or []:
+                conn.execute("INSERT OR IGNORE INTO work_credits(work_id,role,source,lang,name) VALUES(?,?,?,?,?)",
+                             (wid, role, "tmdb" if w.get("tmdb_id") else "douban", "zh" if any("\u4e00" <= ch <= "\u9fff" for ch in str(person)) else "en", str(person)))
+        if w.get("cover_url"):
+            conn.execute("INSERT OR IGNORE INTO work_images(work_id,source,kind,lang,url,is_primary) VALUES(?,?,?,?,?,1)",
+                         (wid, "douban" if w.get("douban_id") else "legacy", "poster", "zh", w["cover_url"]))
+    # Migrate existing episode language fields.
+    conn.execute("UPDATE episodes SET source='douban' WHERE source IS NULL OR source=''")
+    conn.execute("UPDATE episodes SET title_zh=title WHERE title_zh='' AND title<>''")
+    conn.execute("UPDATE episodes SET summary_zh=summary WHERE summary_zh='' AND summary<>''")
+    conn.execute("UPDATE people SET name_zh=name WHERE name_zh='' AND name GLOB '*[^ -~]*'")
+    conn.execute("UPDATE people SET name_en=name WHERE name_en='' AND name_zh=''")
+    conn.execute("UPDATE people SET bio_zh=bio WHERE bio_zh='' AND bio GLOB '*[^ -~]*'")
+    conn.execute("UPDATE people SET bio_en=bio WHERE bio_en='' AND bio_zh=''")
+    conn.execute("INSERT INTO settings(key,value) VALUES('source_tables_v2','1') "
+                 "ON CONFLICT(key) DO UPDATE SET value='1'")
 
 def _migrate_summaries(conn: sqlite3.Connection) -> None:
     rows = conn.execute("SELECT id,summary,summary_source,summary_zh,summary_en FROM works").fetchall()

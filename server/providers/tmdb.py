@@ -10,6 +10,7 @@ from .. import tmdb_auth
 
 API = "https://api.themoviedb.org/3"
 IMAGE = "https://image.tmdb.org/t/p/w500"
+IMAGE_LARGE = "https://image.tmdb.org/t/p/w780"
 
 
 def configured() -> bool:
@@ -180,6 +181,21 @@ def full(title: str, original_title: str = "", year: Optional[int] = None,
         "type_label": "剧集" if media_type == "tv" else "电影",
         "tmdb_source": "api",
     }
+
+
+def posters(tmdb_id: int, media_type: str = "movie") -> dict[str, str]:
+    kind = "tv" if media_type == "tv" else "movie"
+    data = _get(f"/{kind}/{tmdb_id}/images", {"include_image_language": "zh,en,null"})
+    out: dict[str, str] = {}
+    for item in (data or {}).get("posters", []):
+        if not item.get("file_path"):
+            continue
+        lang = item.get("iso_639_1") or "neutral"
+        url = IMAGE_LARGE + item["file_path"]
+        if lang not in out or (item.get("vote_average") or 0) > (item.get("_score") or 0):
+            out[lang] = url
+            item["_score"] = item.get("vote_average") or 0
+    return out
 
 
 def find_person(name: str) -> Optional[dict[str, Any]]:

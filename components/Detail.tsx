@@ -1,6 +1,6 @@
 import { Image, Scroll, Text, View, effect, signal } from "nsh";
 import { Input } from "nsh/base";
-import { asset, mediaLabel, statusLabel, workCast, workEpisodes } from "../lib/api";
+import { asset, mediaLabel, statusLabel, workCast, workEpisodes, workPosters } from "../lib/api";
 import type { Candidate, CastMember, Episode, Series, Work } from "../lib/types";
 import { Button, COLORS, Cover, Eyebrow, Stars, StatusPill, mediaColor } from "./ui";
 
@@ -62,6 +62,8 @@ export function WorkDetail(props: {
   const refreshing = signal(false);
   const cast = signal<CastMember[]>([]);
   const castLoading = signal(false);
+  const posters = signal<Record<string, string>>({});
+  const posterLang = signal<"zh" | "en">("zh");
   const episodes = signal<Episode[]>([]);
   const selectedEpisode = signal<Episode | null>(null);
   const episodesLoading = signal(false);
@@ -79,6 +81,16 @@ export function WorkDetail(props: {
     }
   };
   void loadCast();
+
+  const loadPosters = async () => {
+    try {
+      const res = await workPosters(w.id);
+      const data = res.posters || {};
+      posters.set(data);
+      if (!data.zh && data.en) posterLang.set("en");
+    } catch {}
+  };
+  void loadPosters();
 
   const loadEpisodes = async () => {
     if (w.media_type !== "tv") return;
@@ -147,7 +159,17 @@ export function WorkDetail(props: {
 
           <View class="flex-col md:flex-row gap-8 md:gap-12 items-start">
             <View style={{ width: 330, flexShrink: 0, maxWidth: "100%", position: "relative" }}>
-              <Cover work={w} ratio={0.68} rounded={22} />
+              <Cover work={{ ...w, cover_url: posters()[posterLang()] || w.cover_url }} ratio={0.68} rounded={22} />
+              {posters().zh && posters().en ? (
+                <View
+                  testID="poster-language"
+                  onPress={() => posterLang.set(posterLang() === "zh" ? "en" : "zh")}
+                  role="button"
+                  style={{ position: "absolute", right: 12, bottom: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: "rgba(15,14,12,0.86)", borderWidth: 1, borderColor: "#5a4a32" }}
+                >
+                  <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>{posterLang() === "zh" ? "中文海报" : "EN Poster"}</Text>
+                </View>
+              ) : null}
               <View style={{ position: "absolute", left: 0, top: 0, right: 0, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 34, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundImage: "linear-gradient(to bottom, rgba(10,8,6,0.88), rgba(10,8,6,0))" }}>
                 <Text style={{ fontFamily: "Songti SC", fontSize: 27, lineHeight: 33, color: "#f3ead9", fontWeight: "600", textShadow: "0 2px 12px rgba(0,0,0,0.8)" }}>{w.title}</Text>
                 <Text style={{ fontSize: 9, color: "#cbbda7", letterSpacing: 1.6, paddingTop: 4 }}>{[w.year, mediaLabel(w.media_type)].filter(Boolean).join("  ·  ")}</Text>
