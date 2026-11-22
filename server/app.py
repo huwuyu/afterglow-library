@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 from . import auth
 from .db import APP_ROOT, DB_PATH, IMAGE_CACHE_DIR, db, init_db, json_load, work_from_row
 from .models import EntryPatch, ImportRequest, RecommendationSave, SettingPatch, SyncResolve, WorkCreate
-from .providers import douban, douban_write, imdb, rt, tmdb
+from .providers import douban, douban_write, imdb, tmdb
 from .services import douban_sync, library, maintenance, people, persona, recommend
 
 APP_NAME = "拾光 Afterglow"
@@ -527,9 +527,9 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                     "message": "图书直接使用豆瓣数据，不做缓存", "work": work}
         st = library.settings(conn)
         try:
-            sources = set(json.loads(st.get("persist_sources") or '["tmdb","douban","imdb","rt"]'))
+            sources = set(json.loads(st.get("persist_sources") or '["tmdb","douban","imdb"]'))
         except Exception:
-            sources = {"tmdb", "douban", "imdb", "rt"}
+            sources = {"tmdb", "douban", "imdb"}
         if not sources:
             raise HTTPException(400, "没有启用任何缓存来源")
         warnings: list[str] = []
@@ -610,15 +610,6 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                 library.save_rating(conn, work_id, "imdb", imdb_data.get("imdb_rating"), imdb_data.get("imdb_votes"), 10,
                                     f"https://www.imdb.com/title/{merged.get('imdb_id')}/" if merged.get("imdb_id") else "")
                 merged["imdb_votes"] = imdb_data.get("imdb_votes") or merged.get("imdb_votes")
-                changed = True
-        if work.get("media_type") in ("movie", "tv") and "rt" in sources:
-            rt_data = rt.find(work.get("title", ""), work.get("original_title", ""), work.get("year"), work.get("media_type", "movie"))
-            if rt_data:
-                merged["rt_rating"] = rt_data.get("rt_rating")
-                merged["rt_votes"] = rt_data.get("rt_votes")
-                merged["rt_url"] = rt_data.get("rt_url")
-                library.save_source(conn, work_id, "rt", "", rt_data.get("rt_url", ""), "ok", rt_data)
-                library.save_rating(conn, work_id, "rt", rt_data.get("rt_rating"), rt_data.get("rt_votes"), 100, rt_data.get("rt_url", ""))
                 changed = True
         if not changed:
             return {"ok": False, "persisted": False, "changed": False,

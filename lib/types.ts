@@ -41,9 +41,6 @@ export interface Work {
   imdb_id?: string | null;
   imdb_rating?: number | null;
   imdb_votes?: number | null;
-  rt_rating?: number | null;
-  rt_votes?: number | null;
-  rt_url?: string;
   tmdb_id?: string | null;
   tmdb_rating?: number | null;
   tmdb_votes?: number | null;
@@ -231,9 +228,8 @@ export interface SummaryJob {
   updated: number;
   summary_updated?: number;
   actors_updated?: number;
-  rt_updated?: number;
   skipped?: number;
-  items?: { title: string; ok: boolean; skipped?: boolean; summary?: boolean; actors?: boolean; rt?: boolean; tmdb?: boolean }[];
+  items?: { title: string; ok: boolean; skipped?: boolean; summary?: boolean; actors?: boolean; tmdb?: boolean }[];
   failed: number;
   message: string;
   started_at?: string | null;

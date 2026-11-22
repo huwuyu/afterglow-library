@@ -10,11 +10,11 @@ from typing import Any
 from ..db import db, json_load
 from . import library
 from .. import auth
-from ..providers import douban, imdb, rt, tmdb
+from ..providers import douban, imdb, tmdb
 
 _state: dict[str, Any] = {
     "running": False, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0,
-    "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "skipped": 0, "items": [], "failed": 0,
+    "summary_updated": 0, "actors_updated": 0, "skipped": 0, "items": [], "failed": 0,
     "message": "尚未运行", "started_at": None, "finished_at": None,
 }
 _lock = threading.Lock()
@@ -34,18 +34,16 @@ def stats() -> dict[str, Any]:
                       SUM(CASE WHEN summary_source='imdb' THEN 1 ELSE 0 END) AS imdb,
                       SUM(CASE WHEN summary_zh <> '' THEN 1 ELSE 0 END) AS zh_done,
                       SUM(CASE WHEN summary_en <> '' THEN 1 ELSE 0 END) AS en_done,
-                      SUM(CASE WHEN rt_rating IS NOT NULL THEN 1 ELSE 0 END) AS rt_done,
                       SUM(CASE WHEN tmdb_rating IS NOT NULL AND media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_done,
                       SUM(CASE WHEN media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_total,
                       SUM(CASE WHEN json_valid(metadata_json) AND json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) > 0 THEN 1 ELSE 0 END) AS actors_done,
                       SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS unknown,
-                      SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL OR summary_en = '' OR summary_en IS NULL OR rt_rating IS NULL THEN 1 ELSE 0 END) AS pending
+                      SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL OR summary_en = '' OR summary_en IS NULL THEN 1 ELSE 0 END) AS pending
                FROM works WHERE media_type IN ('movie','tv') AND douban_id IS NOT NULL AND douban_id <> ''"""
         ).fetchone()
-    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "rt_done", "tmdb_done", "tmdb_total", "actors_done", "unknown", "pending")}
+    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "tmdb_done", "tmdb_total", "actors_done", "unknown", "pending")}
     data["zh_pending"] = max(0, data["total"] - data["zh_done"])
     data["en_pending"] = max(0, data["total"] - data["en_done"])
-    data["rt_pending"] = max(0, data["total"] - data["rt_done"])
     data["tmdb_pending"] = max(0, data["tmdb_total"] - data["tmdb_done"])
     data["actors_pending"] = max(0, data["total"] - data["actors_done"])
     data["solidified"] = data["douban"] + data["imdb"]
@@ -59,7 +57,7 @@ def start(limit: int = 400, force: bool = False) -> dict[str, Any]:
             return dict(_state)
         _state.update({
             "running": True, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0,
-            "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "skipped": 0, "items": [],
+            "summary_updated": 0, "actors_updated": 0, "skipped": 0, "items": [],
             "failed": 0, "message": "正在准备…", "started_at": datetime.utcnow().isoformat(timespec="seconds"),
             "finished_at": None,
         })
@@ -81,9 +79,9 @@ def _run(limit: int, force: bool) -> None:
         with db() as conn:
             raw_sources = conn.execute("SELECT value FROM settings WHERE key='persist_sources'").fetchone()
         try:
-            probe_sources = set(json.loads(raw_sources[0])) if raw_sources else {"douban", "imdb", "rt"}
+            probe_sources = set(json.loads(raw_sources[0])) if raw_sources else {"douban", "imdb"}
         except Exception:
-            probe_sources = {"douban", "imdb", "rt"}
+            probe_sources = {"douban", "imdb"}
         with db() as conn:
             raw_actor_sources = conn.execute("SELECT value FROM settings WHERE key='actor_sources'").fetchone()
         try:
@@ -132,9 +130,9 @@ def _run(limit: int, force: bool) -> None:
         with db() as conn:
             raw_sources = conn.execute("SELECT value FROM settings WHERE key='persist_sources'").fetchone()
             try:
-                sources = set(json.loads(raw_sources[0])) if raw_sources else {"douban", "imdb", "rt"}
+                sources = set(json.loads(raw_sources[0])) if raw_sources else {"douban", "imdb"}
             except Exception:
-                sources = {"douban", "imdb", "rt"}
+                sources = {"douban", "imdb"}
             where = "media_type IN ('movie','tv') AND douban_id IS NOT NULL AND douban_id <> ''"
             if not force:
                 needs = []
@@ -145,15 +143,13 @@ def _run(limit: int, force: bool) -> None:
                     needs.append(f"((summary_zh IS NULL OR summary_zh='') AND {not_checked('douban')})")
                 if "imdb" in sources:
                     needs.append(f"(imdb_rating IS NULL AND {not_checked('imdb')})")
-                if "rt" in sources:
-                    needs.append(f"(rt_rating IS NULL AND {not_checked('rt')})")
                 if "tmdb" in sources:
                     needs.append(f"(media_type IN ('movie','tv') AND (tmdb_id IS NULL OR tmdb_rating IS NULL OR summary_zh='' OR summary_en='') AND {not_checked('tmdb')})")
                 if "actors" in sources:
                     needs.append(f"((NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0) AND {not_checked('actors')})")
                 where += " AND (" + " OR ".join(needs) + ")" if needs else " AND 0"
             rows = conn.execute(
-                f"SELECT id,title,original_title,year,media_type,douban_id,imdb_id,imdb_rating,metadata_json,summary_en,rt_rating FROM works WHERE {where} LIMIT ?",
+                f"SELECT id,title,original_title,year,media_type,douban_id,imdb_id,imdb_rating,metadata_json,summary_en FROM works WHERE {where} LIMIT ?",
                 (limit,),
             ).fetchall()
         with _lock:
@@ -166,7 +162,6 @@ def _run(limit: int, force: bool) -> None:
                     break
             changed = False
             summary_changed = False
-            rt_changed = False
             tmdb_changed = False
             actors_done = False
             tmdb_data = None
@@ -256,22 +251,6 @@ def _run(limit: int, force: bool) -> None:
                 else:
                     with db() as conn:
                         library.save_source(conn, row["id"], "imdb", "", "", "not_found")
-            if "rt" in sources and not row["rt_rating"]:
-                rt_data = rt.find(row["title"], row["original_title"], row["year"], row["media_type"])
-                if rt_data:
-                    with db() as conn:
-                        conn.execute(
-                            "UPDATE works SET rt_rating=?, rt_votes=?, rt_url=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                            (rt_data.get("rt_rating"), rt_data.get("rt_votes"), rt_data.get("rt_url"), row["id"]),
-                        )
-                    changed = True
-                    rt_changed = True
-                    with _lock:
-                        _state["rt_updated"] += 1
-                        _state["message"] = f"烂番茄评分：{row['title']}"
-                else:
-                    with db() as conn:
-                        library.save_source(conn, row["id"], "rt", "", "", "not_found")
             if "actors" in sources:
                 with db() as conn:
                     library.save_source(conn, row["id"], "actors", "", "", "ok" if actors_done else "not_found")
@@ -284,7 +263,7 @@ def _run(limit: int, force: bool) -> None:
                 _state["items"].append({
                     "title": row["title"], "ok": True, "skipped": not changed,
                     "summary": bool(summary_changed), "actors": bool(actors_done),
-                    "rt": bool(rt_changed), "tmdb": bool(tmdb_changed),
+                    "tmdb": bool(tmdb_changed),
                 })
                 if len(_state["items"]) > 30:
                     _state["items"] = _state["items"][-30:]
@@ -296,7 +275,7 @@ def _run(limit: int, force: bool) -> None:
         with _lock:
             _state["running"] = False
             _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
-            suffix = f"；简介 {_state['summary_updated']} · 演员 {_state['actors_updated']} · 烂番茄 {_state['rt_updated']}"
+            suffix = f"；简介 {_state['summary_updated']} · 演员 {_state['actors_updated']}"
             if _state.get("skipped"):
                 suffix += f" · 跳过 {_state['skipped']}"
             if _state.get("warning"):

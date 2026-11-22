@@ -52,9 +52,6 @@ CREATE TABLE IF NOT EXISTS works (
     summary TEXT DEFAULT '',
     summary_zh TEXT DEFAULT '',
     summary_en TEXT DEFAULT '',
-    rt_rating REAL,
-    rt_votes INTEGER,
-    rt_url TEXT DEFAULT '',
     cover_url TEXT DEFAULT '',
     douban_id TEXT,
     douban_url TEXT DEFAULT '',
@@ -297,6 +294,7 @@ def init_db(seed: bool = True) -> None:
         _migrate_source_tables(conn)
         _migrate_cover_ids(conn)
         _migrate_summaries(conn)
+        _migrate_drop_rt_columns(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
     if seed and count == 0 and SEED_PATH.exists():
         load_seed()
@@ -317,7 +315,6 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE works ADD COLUMN summary_synced_at TEXT")
     for name, sqltype in (
         ("summary_zh", "TEXT DEFAULT ''"), ("summary_en", "TEXT DEFAULT ''"),
-        ("rt_rating", "REAL"), ("rt_votes", "INTEGER"), ("rt_url", "TEXT DEFAULT ''"),
         ("tmdb_id", "TEXT"), ("tmdb_rating", "REAL"), ("tmdb_votes", "INTEGER"), ("tmdb_url", "TEXT DEFAULT ''"),
         ("title_zh", "TEXT DEFAULT ''"), ("title_en", "TEXT DEFAULT ''"),
         ("cover_image_id", "INTEGER"),
@@ -479,9 +476,6 @@ def _migrate_source_tables(conn: sqlite3.Connection) -> None:
         if w.get("imdb_id"):
             conn.execute("INSERT OR IGNORE INTO work_sources(work_id,source,source_id,url,status,synced_at) VALUES(?,?,?,?,?,?)",
                          (wid, "imdb", str(w["imdb_id"]), f"https://www.imdb.com/title/{w['imdb_id']}/", "ok", w.get("updated_at")))
-        if w.get("rt_rating") is not None or w.get("rt_url"):
-            conn.execute("INSERT OR IGNORE INTO work_sources(work_id,source,source_id,url,status,synced_at) VALUES(?,?,?,?,?,?)",
-                         (wid, "rt", "", w.get("rt_url", ""), "ok", w.get("updated_at")))
         if w.get("summary_zh"):
             src = "tmdb" if w.get("summary_source") == "tmdb" else ("douban" if w.get("douban_id") else ("imdb" if w.get("imdb_id") else "legacy"))
             conn.execute("INSERT OR IGNORE INTO work_summaries(work_id,source,lang,text,updated_at) VALUES(?,?,?,?,?)",
@@ -494,7 +488,6 @@ def _migrate_source_tables(conn: sqlite3.Connection) -> None:
             ("tmdb", w.get("tmdb_rating"), w.get("tmdb_votes"), 10, w.get("tmdb_url", "")),
             ("douban", w.get("douban_rating"), w.get("douban_votes"), 10, w.get("douban_url", "")),
             ("imdb", w.get("imdb_rating"), w.get("imdb_votes"), 10, f"https://www.imdb.com/title/{w['imdb_id']}/" if w.get("imdb_id") else ""),
-            ("rt", w.get("rt_rating"), w.get("rt_votes"), 100, w.get("rt_url", "")),
         ):
             if score is not None:
                 conn.execute("INSERT OR IGNORE INTO work_ratings(work_id,source,score,scale,votes,url) VALUES(?,?,?,?,?,?)",
@@ -528,6 +521,29 @@ def _migrate_source_tables(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE people SET bio_en=bio WHERE bio_en='' AND bio_zh=''")
     conn.execute("INSERT INTO settings(key,value) VALUES('source_tables_v2','1') "
                  "ON CONFLICT(key) DO UPDATE SET value='1'")
+
+def _migrate_drop_rt_columns(conn: sqlite3.Connection) -> None:
+    marker = conn.execute("SELECT value FROM settings WHERE key='source_rt_dropped'").fetchone()
+    if marker and marker[0] == "1":
+        return
+    conn.execute("DELETE FROM work_ratings WHERE source='rt'")
+    conn.execute("DELETE FROM work_sources WHERE source='rt'")
+    for key in ("rating_sources", "persist_sources"):
+        row = conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        if row:
+            try:
+                sources = [s for s in json.loads(row[0]) if s != "rt"]
+                conn.execute("UPDATE settings SET value=? WHERE key=?",
+                             (json.dumps(sources, ensure_ascii=False), key))
+            except Exception:
+                pass
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(works)").fetchall()}
+    for name in ("rt_rating", "rt_votes", "rt_url"):
+        if name in cols:
+            conn.execute(f"ALTER TABLE works DROP COLUMN {name}")
+    conn.execute("INSERT INTO settings(key,value) VALUES('source_rt_dropped','1') "
+                 "ON CONFLICT(key) DO UPDATE SET value='1'")
+
 
 def _migrate_titles(conn: sqlite3.Connection) -> None:
     rows = conn.execute("SELECT id,title,title_zh,title_en,original_title FROM works").fetchall()

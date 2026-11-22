@@ -198,7 +198,6 @@ export function RatingLine(props: { work: Work; compact?: boolean; sources?: str
     if (key === "tmdb" && work.tmdb_rating) return { key, label: "TMDB", value: work.tmdb_rating.toFixed(1), color: COLORS.sage };
     if (key === "douban" && work.douban_rating) return { key, label: "豆瓣", value: work.douban_rating.toFixed(1), color: COLORS.sage };
     if (key === "imdb" && work.imdb_rating) return { key, label: "IMDb", value: work.imdb_rating.toFixed(1), color: COLORS.amber };
-    if (key === "rt" && work.rt_rating) return { key, label: "RT", value: `${Math.round(work.rt_rating)}%`, color: COLORS.clay };
     return null;
   }).filter(Boolean) as { key: string; label: string; value: string; color: string }[];
   return (
