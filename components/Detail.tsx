@@ -77,6 +77,7 @@ export function WorkDetail(props: {
   const posters = signal<Record<string, string>>({});
   const posterLang = signal<"zh" | "en">("zh");
   const posterZoom = signal(false);
+  const posterHover = signal(false);
   const episodes = signal<Episode[]>([]);
   const selectedEpisode = signal<Episode | null>(null);
   const episodesLoading = signal(false);
@@ -179,6 +180,8 @@ export function WorkDetail(props: {
           <View class="flex-col md:flex-row gap-8 md:gap-12 items-start">
             <View style={{ width: 330, flexShrink: 0, maxWidth: "100%", position: "relative" }}>
               <View
+                onMouseEnter={() => posterHover.set(true)}
+                onMouseLeave={() => posterHover.set(false)}
                 onPanEnd={(e: any) => {
                   if (posters().zh && posters().en && Math.abs(Number(e?.translation?.x || 0)) > 36) {
                     posterLang.set(posterLang() === "zh" ? "en" : "zh");
@@ -188,7 +191,7 @@ export function WorkDetail(props: {
               >
                 <Cover work={{ ...w, cover_url: posters()[posterLang()] || w.cover_url }} ratio={0.68} rounded={22} />
                 <View testID="poster-zoom" onPress={() => posterZoom.set(true)} role="button" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 1 }} />
-                {posters().zh && posters().en ? (
+                {posters().zh && posters().en && posterHover() ? (
                   <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 2 }}>
                     <View onPress={() => posterLang.set("zh")} role="button" style={{ position: "absolute", left: 8, top: "46%", width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(15,14,12,0.72)", alignItems: "center", justifyContent: "center" }}>
                       <Text style={{ fontSize: 18, color: COLORS.text }}>‹</Text>
