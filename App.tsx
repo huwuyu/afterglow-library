@@ -312,6 +312,14 @@ function App() {
       notify(e?.message || "海报设置保存失败");
     }
   };
+  const setPersonPosterScale = async (scale: string) => {
+    try {
+      await saveSettings({ person_poster_scale: scale });
+      await refresh();
+    } catch (e: any) {
+      notify(e?.message || "演员页海报设置保存失败");
+    }
+  };
 
   const doSaveSettings = async (patch: any) => {
     const res = await saveSettings(patch);
@@ -404,7 +412,7 @@ function App() {
                   </Each>
                 </If>
                 <If when={view() === "person"}>
-                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} ratingSources={ratingOrder(model().settings)} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} onOpenExternal={openExternalWork} />
+                  <PersonPage name={personName()} posterScale={model().settings.person_poster_scale || "compact"} ratingSources={ratingOrder(model().settings)} onPosterScale={setPersonPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} onOpenExternal={openExternalWork} />
                 </If>
                 <If when={view() === "external" && !!searchItem()}>
                   <ExternalDetail
