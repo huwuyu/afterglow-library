@@ -68,7 +68,6 @@ export function SettingsPage(props: {
     tmdb: { label: "TMDB", color: COLORS.sage },
     douban: { label: "豆瓣", color: COLORS.sage },
     imdb: { label: "IMDb", color: COLORS.amber },
-    rt: { label: "烂番茄", color: COLORS.clay },
   };
 
   const toggleActorSource = (key: string) => {
@@ -186,7 +185,7 @@ export function SettingsPage(props: {
         <View class="gap-2">
           <View class="flex-row flex-wrap items-center gap-2">
             <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>评分来源</Text>
-            <Each of={["tmdb", "douban", "imdb", "rt"]} key={(key: string) => key}>
+            <Each of={["tmdb", "douban", "imdb"]} key={(key: string) => key}>
               {(key) => (
                 <Chip label={RATING_META[key()].label} active={ratingSources().includes(key())} onPress={() => toggleRatingSource(key())} color={RATING_META[key()].color} />
               )}

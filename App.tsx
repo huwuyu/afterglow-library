@@ -18,8 +18,8 @@ import { COLORS, BrandMark } from "./components/ui";
 function ratingOrder(settings: any): string[] {
   const selected = parseSources(settings?.rating_sources);
   const order = settings?.content_language === "en"
-    ? ["imdb", "rt", "tmdb", "douban"]
-    : ["douban", "imdb", "rt", "tmdb"];
+    ? ["imdb", "tmdb", "douban"]
+    : ["douban", "imdb", "tmdb"];
   if ((settings?.show_ratings || "1") === "0") return [];
   return order.filter((key) => selected.includes(key));
 }

@@ -62,7 +62,6 @@ export function WorkDetail(props: {
     if (key === "tmdb") return { key, label: "TMDB", value: w.tmdb_rating ? `${w.tmdb_rating.toFixed(1)}/10` : "" };
     if (key === "douban") return { key, label: contentLang === "en" ? "Douban" : "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)}/10` : "" };
     if (key === "imdb") return { key, label: "IMDb", value: w.imdb_rating ? `${w.imdb_rating.toFixed(1)}/10` : "" };
-    if (key === "rt") return { key, label: contentLang === "en" ? "RT" : "烂番茄", value: w.rt_rating ? `${Math.round(w.rt_rating)}%` : "" };
     return { key, label: key, value: "" };
   }).filter((x) => x.value);
   const refreshing = signal(false);

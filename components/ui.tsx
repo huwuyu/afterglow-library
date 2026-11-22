@@ -193,7 +193,7 @@ export function Stars(props: { value: number | null; size?: number; onPick?: (v:
 
 export function RatingLine(props: { work: Work; compact?: boolean; sources?: string[] }) {
   const work = props.work;
-  const sources = props.sources || ["tmdb", "douban", "imdb", "rt"];
+  const sources = props.sources || ["tmdb", "douban", "imdb"];
   const rows = sources.map((key) => {
     if (key === "tmdb" && work.tmdb_rating) return { key, label: "TMDB", value: work.tmdb_rating.toFixed(1), color: COLORS.sage };
     if (key === "douban" && work.douban_rating) return { key, label: "豆瓣", value: work.douban_rating.toFixed(1), color: COLORS.sage };

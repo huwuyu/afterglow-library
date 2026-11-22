@@ -116,9 +116,6 @@ export function MaintenanceCard(props: { sources: string[] }) {
               {enabled.includes("imdb") ? (
                 <Text style={{ fontSize: 9, color: COLORS.amber }}>IMDb {stats().en_done || 0} / 待 {stats().en_pending || 0}</Text>
               ) : null}
-              {enabled.includes("rt") ? (
-                <Text style={{ fontSize: 9, color: COLORS.clay }}>烂番茄 {stats().rt_done || 0} / 待 {stats().rt_pending || 0}</Text>
-              ) : null}
               <Text style={{ fontSize: 9, color: COLORS.faint }}>共 {stats().total || 0}</Text>
             </View>
           </View>
@@ -155,7 +152,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
                 <Text style={{ fontSize: 9, color: item().skipped ? COLORS.faint : item().ok ? COLORS.sage : COLORS.clay }}>{item().skipped ? "·" : item().ok ? "✓" : "×"}</Text>
                 <Text class="line-clamp-1" style={{ fontSize: 9, color: COLORS.muted, flex: 1 }}>{item().title}</Text>
                 <Text style={{ fontSize: 8, color: COLORS.faint }}>
-                  {item().skipped ? "跳过" : ([item().tmdb ? "TMDB" : "", item().summary ? "简介" : "", item().actors ? "演员" : "", item().rt ? "番茄" : ""].filter(Boolean).join(" · ") || "无变化")}
+                  {item().skipped ? "跳过" : ([item().tmdb ? "TMDB" : "", item().summary ? "简介" : "", item().actors ? "演员" : ""].filter(Boolean).join(" · ") || "无变化")}
                 </Text>
               </View>
             )}

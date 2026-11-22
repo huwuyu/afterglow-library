@@ -291,6 +291,7 @@ def init_db(seed: bool = True) -> None:
         _migrate_source_actors(conn)
         _migrate_source_tmdb(conn)
         _migrate_actor_sources_tmdb(conn)
+        _migrate_remove_rt(conn)
         _migrate_actor_languages(conn)
         _migrate_titles(conn)
         _migrate_source_tables(conn)
@@ -422,6 +423,23 @@ def _migrate_actor_sources_tmdb(conn: sqlite3.Connection) -> None:
         except Exception:
             pass
     conn.execute("INSERT INTO settings(key,value) VALUES('actor_source_tmdb','1') "
+                 "ON CONFLICT(key) DO UPDATE SET value='1'")
+
+
+def _migrate_remove_rt(conn: sqlite3.Connection) -> None:
+    marker = conn.execute("SELECT value FROM settings WHERE key='source_rt_removed'").fetchone()
+    if marker and marker[0] == "1":
+        return
+    for key in ("rating_sources", "persist_sources"):
+        row = conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        if row:
+            try:
+                sources = [s for s in json.loads(row[0]) if s != "rt"]
+                conn.execute("UPDATE settings SET value=? WHERE key=?",
+                             (json.dumps(sources, ensure_ascii=False), key))
+            except Exception:
+                pass
+    conn.execute("INSERT INTO settings(key,value) VALUES('source_rt_removed','1') "
                  "ON CONFLICT(key) DO UPDATE SET value='1'")
 
 
