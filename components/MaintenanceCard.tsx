@@ -24,9 +24,11 @@ export function MaintenanceCard(props: { sources: string[] }) {
       if (mine !== requestSeq) return;
       job.set(st);
       notice.set("");
-      if (!st.running && timer) {
-        clearInterval(timer);
-        timer = null;
+      if (!st.running) {
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
         void loadStats();
       }
     } catch (e: any) {
@@ -96,6 +98,9 @@ export function MaintenanceCard(props: { sources: string[] }) {
           {enabled.includes("rt") ? (
             <Text style={{ fontSize: 9, color: COLORS.clay }}>烂番茄 {stats().rt_done || 0} / 待 {stats().rt_pending || 0}</Text>
           ) : null}
+          {enabled.includes("douban") || enabled.includes("imdb") ? (
+            <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>演员 {stats().actors_done || 0} / 待 {stats().actors_pending || 0}</Text>
+          ) : null}
           <Text style={{ fontSize: 9, color: COLORS.faint }}>共 {stats().total || 0}</Text>
         </View>
       ) : null}
@@ -119,7 +124,9 @@ export function MaintenanceCard(props: { sources: string[] }) {
         <View class="gap-2">
           <ProgressBar value={job()!.total ? (job()!.done * 100) / job()!.total : 0} color={COLORS.sage} height={5} />
           <View class="flex-row flex-wrap gap-3">
-            <Text style={{ fontSize: 9, color: COLORS.muted }}>进度 {job()!.done}/{job()!.total}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.muted }}>
+              {job()!.running ? "进度" : job()!.done < job()!.total ? "已结束" : "完成"} {job()!.done}/{job()!.total}
+            </Text>
             <Text style={{ fontSize: 9, color: COLORS.sage }}>更新 {job()!.updated}</Text>
             <Text style={{ fontSize: 9, color: COLORS.clay }}>失败 {job()!.failed}</Text>
           </View>

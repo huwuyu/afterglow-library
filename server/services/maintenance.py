@@ -33,14 +33,16 @@ def stats() -> dict[str, Any]:
                       SUM(CASE WHEN summary_zh <> '' THEN 1 ELSE 0 END) AS zh_done,
                       SUM(CASE WHEN summary_en <> '' THEN 1 ELSE 0 END) AS en_done,
                       SUM(CASE WHEN rt_rating IS NOT NULL THEN 1 ELSE 0 END) AS rt_done,
+                      SUM(CASE WHEN json_valid(metadata_json) AND json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) > 0 THEN 1 ELSE 0 END) AS actors_done,
                       SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS unknown,
                       SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL OR summary_en = '' OR summary_en IS NULL OR rt_rating IS NULL THEN 1 ELSE 0 END) AS pending
                FROM works WHERE douban_id IS NOT NULL AND douban_id <> ''"""
         ).fetchone()
-    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "rt_done", "unknown", "pending")}
+    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "rt_done", "actors_done", "unknown", "pending")}
     data["zh_pending"] = max(0, data["total"] - data["zh_done"])
     data["en_pending"] = max(0, data["total"] - data["en_done"])
     data["rt_pending"] = max(0, data["total"] - data["rt_done"])
+    data["actors_pending"] = max(0, data["total"] - data["actors_done"])
     data["solidified"] = data["douban"] + data["imdb"]
     return data
 
@@ -116,7 +118,7 @@ def _run(limit: int, force: bool) -> None:
             if not force:
                 needs = []
                 if "douban" in sources:
-                    needs.append("(summary_zh IS NULL OR summary_zh='')")
+                    needs.append("(summary_zh IS NULL OR summary_zh='' OR NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0)")
                 if "imdb" in sources:
                     needs.append("(summary_en IS NULL OR summary_en='')")
                 if "rt" in sources:
@@ -129,7 +131,6 @@ def _run(limit: int, force: bool) -> None:
         with _lock:
             _state["total"] = len(rows)
             _state["message"] = (douban_warning + "；" if douban_warning else "") + f"共 {len(rows)} 条待固化"
-        failures_in_a_row = 0
         for row in rows:
             with _lock:
                 if _state.get("cancel"):
@@ -139,19 +140,26 @@ def _run(limit: int, force: bool) -> None:
             data = douban.subject(row["media_type"], str(row["douban_id"])) if douban_ready else None
             if data:
                 summary = (data.get("summary") or "").strip()
-                if summary:
+                incoming_meta = data.get("metadata") or {}
+                if summary or incoming_meta.get("actors"):
                     meta = json_load(row["metadata_json"], {})
-                    meta.update({k: v for k, v in (data.get("metadata") or {}).items() if v})
+                    meta.update({k: v for k, v in incoming_meta.items() if v})
                     with db() as conn:
-                        conn.execute(
-                            """UPDATE works SET summary=?, summary_zh=?, summary_source='douban', summary_synced_at=?,
-                               metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?""",
-                            (summary, summary, datetime.utcnow().isoformat(timespec="seconds"),
-                             json.dumps(meta, ensure_ascii=False), row["id"]),
-                        )
+                        if summary:
+                            conn.execute(
+                                """UPDATE works SET summary=?, summary_zh=?, summary_source='douban', summary_synced_at=?,
+                                   metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?""",
+                                (summary, summary, datetime.utcnow().isoformat(timespec="seconds"),
+                                 json.dumps(meta, ensure_ascii=False), row["id"]),
+                            )
+                        else:
+                            conn.execute(
+                                "UPDATE works SET metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                                (json.dumps(meta, ensure_ascii=False), row["id"]),
+                            )
                     changed = True
                     with _lock:
-                        _state["message"] = f"豆瓣简介：{row['title']}"
+                        _state["message"] = f"资料：{row['title']}"
             if "imdb" in sources and not row["summary_en"]:
                 imdb_data = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
                                          "year": row["year"], "douban_id": row["douban_id"],
@@ -187,11 +195,6 @@ def _run(limit: int, force: bool) -> None:
                     _state["updated"] += 1
                 else:
                     _state["failed"] += 1
-                    failures_in_a_row += 1
-            if failures_in_a_row >= 5:
-                with _lock:
-                    _state["message"] = "连续 5 条失败，可能是豆瓣限流或登录失效；任务已停止"
-                break
             time.sleep(0.65)
     except Exception as exc:
         with _lock:
@@ -205,6 +208,8 @@ def _run(limit: int, force: bool) -> None:
                 pass
             elif _state.get("cancel"):
                 _state["message"] = f"已停止：更新 {_state['updated']}，失败 {_state['failed']}{suffix}"
+            elif _state["done"] < _state["total"]:
+                _state["message"] = f"已结束：处理 {_state['done']}/{_state['total']}，更新 {_state['updated']}，失败 {_state['failed']}{suffix}"
             elif _state["failed"] == 0:
                 _state["message"] = f"完成：更新 {_state['updated']}{suffix}"
             else:
