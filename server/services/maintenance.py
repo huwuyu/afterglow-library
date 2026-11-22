@@ -231,7 +231,7 @@ def _run(limit: int, force: bool) -> None:
             elif douban_ready and need_douban:
                 with db() as conn:
                     library.save_source(conn, row["id"], "douban", str(row["douban_id"] or ""), "", "not_found")
-            if "imdb" in sources and not row["imdb_rating"]:
+            if "imdb" in sources and (not row["imdb_rating"] or not row["summary_en"]):
                 imdb_data = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
                                          "year": row["year"], "douban_id": row["douban_id"],
                                          "media_type": row["media_type"]}, allow_headless=False)
@@ -240,9 +240,12 @@ def _run(limit: int, force: bool) -> None:
                         conn.execute(
                             """UPDATE works SET imdb_id=COALESCE(NULLIF(?,''),imdb_id),
                                imdb_rating=COALESCE(?,imdb_rating), imdb_votes=COALESCE(?,imdb_votes),
+                               summary_en=CASE WHEN summary_en='' THEN ? ELSE summary_en END,
+                               summary=CASE WHEN summary='' THEN ? ELSE summary END,
                                updated_at=CURRENT_TIMESTAMP WHERE id=?""",
                             (imdb_data.get("imdb_id"), imdb_data.get("imdb_rating"),
-                             imdb_data.get("imdb_votes"), row["id"]),
+                             imdb_data.get("imdb_votes"), imdb_data.get("imdb_plot") or "",
+                             imdb_data.get("imdb_plot") or "", row["id"]),
                         )
                         library.save_rating(conn, row["id"], "imdb", imdb_data.get("imdb_rating"),
                                             imdb_data.get("imdb_votes"), 10,
