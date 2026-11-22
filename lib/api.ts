@@ -4,7 +4,11 @@ export { API_BASE };
 
 export function asset(url: string): string {
   if (!url) return "";
-  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
+  if (url.startsWith("http://") || url.startsWith("https://")) {
+    if (url.includes("image.tmdb.org")) return API_BASE + "/api/image?url=" + encodeURIComponent(url);
+    return url;
+  }
+  if (url.startsWith("data:")) return url;
   return API_BASE + url;
 }
 

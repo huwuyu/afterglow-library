@@ -155,7 +155,7 @@ def _run(limit: int, force: bool) -> None:
                     needs.append("(" + " OR ".join(actor_needs) + ")")
                 where += " AND (" + " OR ".join(needs) + ")" if needs else " AND 0"
             rows = conn.execute(
-                f"SELECT id,title,original_title,year,media_type,douban_id,imdb_id,metadata_json,summary_en,rt_rating FROM works WHERE {where} LIMIT ?",
+                f"SELECT id,title,original_title,year,media_type,douban_id,imdb_id,imdb_rating,metadata_json,summary_en,rt_rating FROM works WHERE {where} LIMIT ?",
                 (limit,),
             ).fetchall()
         with _lock:
@@ -225,58 +225,25 @@ def _run(limit: int, force: bool) -> None:
                             _state["actors_updated"] += 1
                             actors_done = True
                         _state["message"] = f"资料：{row['title']}"
-            if "imdb" in sources and not row["summary_en"]:
+            if "imdb" in sources and not row["imdb_rating"]:
                 imdb_data = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
                                          "year": row["year"], "douban_id": row["douban_id"],
                                          "media_type": row["media_type"]}, allow_headless=False)
-                if imdb_data and imdb_data.get("imdb_plot"):
+                if imdb_data and imdb_data.get("imdb_rating") is not None:
                     with db() as conn:
                         conn.execute(
-                            """UPDATE works SET summary_en=?, summary=CASE WHEN summary='' THEN ? ELSE summary END,
-                               summary_source=CASE WHEN summary='' THEN 'imdb' ELSE summary_source END,
-                               summary_synced_at=?, imdb_id=COALESCE(NULLIF(?,''),imdb_id),
-                               imdb_rating=COALESCE(?,imdb_rating), updated_at=CURRENT_TIMESTAMP WHERE id=?""",
-                            (imdb_data.get("imdb_plot"), imdb_data.get("imdb_plot"),
-                             datetime.utcnow().isoformat(timespec="seconds"), imdb_data.get("imdb_id"),
-                             imdb_data.get("imdb_rating"), row["id"]),
+                            """UPDATE works SET imdb_id=COALESCE(NULLIF(?,''),imdb_id),
+                               imdb_rating=COALESCE(?,imdb_rating), imdb_votes=COALESCE(?,imdb_votes),
+                               updated_at=CURRENT_TIMESTAMP WHERE id=?""",
+                            (imdb_data.get("imdb_id"), imdb_data.get("imdb_rating"),
+                             imdb_data.get("imdb_votes"), row["id"]),
                         )
+                        library.save_rating(conn, row["id"], "imdb", imdb_data.get("imdb_rating"),
+                                            imdb_data.get("imdb_votes"), 10,
+                                            f"https://www.imdb.com/title/{imdb_data.get('imdb_id')}/" if imdb_data.get("imdb_id") else "")
                     changed = True
-                    summary_changed = True
                     with _lock:
-                        _state["summary_updated"] += 1
-                        _state["message"] = f"IMDb 英文简介：{row['title']}"
-            if "actors" in sources and "imdb" in actor_sources:
-                existing_meta = json_load(row["metadata_json"], {})
-                if not existing_meta.get("actors_en"):
-                    imdb_id = row["imdb_id"] or ""
-                    if not imdb_id and "imdb" in actor_sources:
-                        found = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
-                                             "year": row["year"], "media_type": row["media_type"]}, allow_headless=False)
-                        imdb_id = (found or {}).get("imdb_id") or ""
-                    extra = imdb.credits(imdb_id) if imdb_id else None
-                    if extra and extra.get("cast"):
-                        meta = dict(existing_meta)
-                        cast = extra["cast"]
-                        names = [c["name"] for c in cast if c.get("name")]
-                        images = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
-                        ids = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
-                        chars = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
-                        meta["actors_en"] = names
-                        meta["actor_images_en"] = images
-                        meta["actor_ids_en"] = ids
-                        meta["characters_en"] = chars
-                        if not meta.get("actors"):
-                            meta["actors"] = names
-                            meta["actor_images"] = images
-                            meta["actor_ids"] = ids
-                            meta["characters"] = chars
-                        with db() as conn:
-                            conn.execute("UPDATE works SET metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                                         (json.dumps(meta, ensure_ascii=False), row["id"]))
-                        changed = True
-                        with _lock:
-                            _state["actors_updated"] += 1
-                            _state["message"] = f"IMDb 演员：{row['title']}"
+                        _state["message"] = f"IMDb 评分：{row['title']}"
             if "rt" in sources and not row["rt_rating"]:
                 rt_data = rt.find(row["title"], row["original_title"], row["year"], row["media_type"])
                 if rt_data:

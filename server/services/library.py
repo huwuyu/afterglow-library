@@ -530,7 +530,7 @@ def settings(conn: sqlite3.Connection) -> dict[str, str]:
     data.setdefault("poster_scale", "standard")
     data.setdefault("rating_sources", '["tmdb","douban","imdb","rt"]')
     data.setdefault("persist_sources", '["tmdb","douban","imdb","rt","actors"]')
-    data.setdefault("actor_sources", '["douban","imdb"]')
+    data.setdefault("actor_sources", '["tmdb","douban"]')
     data.setdefault("show_ratings", "1")
     data.setdefault("show_reviews", "1")
     data.setdefault("content_language", "zh")

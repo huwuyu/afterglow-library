@@ -503,10 +503,8 @@ def preview(media_type: str, douban_id: str = "", title: str = "", year: int = 0
             data["imdb_rating"] = imdb_data.get("imdb_rating")
             data["imdb_votes"] = imdb_data.get("imdb_votes")
             data["runtime_minutes"] = data.get("runtime_minutes") or imdb_data.get("imdb_runtime_minutes")
-            if imdb_data.get("imdb_plot"):
-                data["summary_en"] = imdb_data["imdb_plot"]
-            data["summary"] = data.get("summary") or data.get("summary_en") or ""
-            data["cover_url"] = data.get("cover_url") or imdb_data.get("imdb_cover") or ""
+            if not data.get("cover_url"):
+                data["cover_url"] = data.get("cover_url") or ""
     data["cover_url"] = library.image_url(data.get("cover_url", ""))
     data["type_label"] = library.media_label(data.get("media_type", media_type))
     with db() as conn:
@@ -601,7 +599,7 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             fcast = [{"name": n, "image_url": (fmeta.get("actor_images") or {}).get(n, ""),
                       "character": (fmeta.get("characters") or {}).get(n, "")} for n in (fmeta.get("actors") or [])]
             library.save_credits(conn, work_id, "douban", "zh", fcast, fmeta.get("directors") or [], fmeta.get("writers") or [])
-        if work.get("media_type") in ("movie", "tv") and "imdb" in sources and (not merged.get("imdb_rating") or not merged.get("summary_en")):
+        if work.get("media_type") in ("movie", "tv") and "imdb" in sources and not merged.get("imdb_rating"):
             imdb_data = imdb.enrich(merged, allow_headless=True)
             if imdb_data:
                 merged["imdb_id"] = imdb_data.get("imdb_id") or merged.get("imdb_id")
@@ -611,45 +609,6 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                 library.save_rating(conn, work_id, "imdb", imdb_data.get("imdb_rating"), imdb_data.get("imdb_votes"), 10,
                                     f"https://www.imdb.com/title/{merged.get('imdb_id')}/" if merged.get("imdb_id") else "")
                 merged["imdb_votes"] = imdb_data.get("imdb_votes") or merged.get("imdb_votes")
-                if imdb_data.get("imdb_plot"):
-                    merged["summary_en"] = imdb_data["imdb_plot"]
-                changed = True
-                if not merged.get("summary"):
-                    merged["summary"] = merged.get("summary_en") or ""
-                    if merged["summary"]:
-                        merged["summary_source"] = "imdb"
-        if work.get("media_type") in ("movie", "tv") and "imdb" in sources and merged.get("imdb_id"):
-            imdb_extra = imdb.credits(str(merged["imdb_id"]))
-            if imdb_extra:
-                meta = dict(merged.get("metadata") or {})
-                cast = imdb_extra.get("cast") or []
-                if cast:
-                    names = [c["name"] for c in cast if c.get("name")]
-                    images = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
-                    ids = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
-                    chars = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
-                    meta["actors_en"] = names
-                    meta["actor_images_en"] = images
-                    meta["actor_ids_en"] = ids
-                    meta["characters_en"] = chars
-                    if not meta.get("actors"):
-                        meta["actors"] = names
-                        meta["actor_images"] = images
-                        meta["actor_ids"] = ids
-                        meta["characters"] = chars
-                if imdb_extra.get("directors") and not meta.get("directors"):
-                    meta["directors"] = imdb_extra["directors"]
-                if imdb_extra.get("writers") and not meta.get("writers"):
-                    meta["writers"] = imdb_extra["writers"]
-                if imdb_extra.get("release_dates") and not meta.get("release_dates"):
-                    meta["release_dates"] = imdb_extra["release_dates"]
-                if imdb_extra.get("aka") and not meta.get("aka"):
-                    meta["aka"] = imdb_extra["aka"]
-                merged["metadata"] = meta
-                if not merged.get("countries") and imdb_extra.get("countries"):
-                    merged["countries"] = imdb_extra["countries"]
-                if not merged.get("languages") and imdb_extra.get("languages"):
-                    merged["languages"] = imdb_extra["languages"]
                 changed = True
         if work.get("media_type") in ("movie", "tv") and "rt" in sources:
             rt_data = rt.find(work.get("title", ""), work.get("original_title", ""), work.get("year"), work.get("media_type", "movie"))

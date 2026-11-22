@@ -16,7 +16,7 @@ export function SettingsPage(props: {
   const saving = signal(false);
   const message = signal("");
   const ratingSources = signal<string[]>(parseSources(props.data.settings.rating_sources));
-  const actorSources = signal<string[]>(parseSources(props.data.settings.actor_sources, ["douban", "imdb"]));
+  const actorSources = signal<string[]>(parseSources(props.data.settings.actor_sources, ["tmdb", "douban"]));
   const showRatings = signal<boolean>((props.data.settings.show_ratings || "1") !== "0");
   const showReviews = signal<boolean>((props.data.settings.show_reviews || "1") !== "0");
   const contentLanguage = signal<string>(props.data.settings.content_language === "en" ? "en" : "zh");
@@ -195,9 +195,9 @@ export function SettingsPage(props: {
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
           <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>演员资料来源</Text>
+          <Chip label="TMDB" active={actorSources().includes("tmdb")} onPress={() => toggleActorSource("tmdb")} color={COLORS.amber} />
           <Chip label="豆瓣" active={actorSources().includes("douban")} onPress={() => toggleActorSource("douban")} color={COLORS.sage} />
-          <Chip label="IMDb" active={actorSources().includes("imdb")} onPress={() => toggleActorSource("imdb")} color={COLORS.amber} />
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>豆瓣优先中文名，IMDb 提供英文名与头像。</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>TMDB 提供演员与头像；中文演员名优先豆瓣。</Text>
         </View>
         {message() ? <Text style={{ fontSize: 9, color: message().includes("失败") ? COLORS.clay : COLORS.sage }}>{message()}</Text> : null}
       </View>

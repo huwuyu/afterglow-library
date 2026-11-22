@@ -5,7 +5,7 @@ import sqlite3
 from typing import Any, Optional
 
 from ..db import json_load
-from ..providers import douban, imdb
+from ..providers import douban, imdb, tmdb
 from . import library
 
 
@@ -46,18 +46,18 @@ def resolve_by_name(conn: sqlite3.Connection, name: str) -> Optional[dict[str, A
             return _serialize(row)
     data = douban.search_person(name)
     if not data:
-        found = imdb.find_person(name)
-        person_data = imdb.person(found["imdb_id"]) if found else None
+        found = tmdb.find_person(name)
+        person_data = tmdb.person(found["id"]) if found and found.get("id") else None
         if not person_data:
             return None
-        pid = "imdb:" + person_data["imdb_id"]
+        pid = "tmdb:" + str(person_data["tmdb_id"])
         conn.execute(
-            """INSERT INTO people(id,name,douban_id,imdb_id,image_url,bio,source,known_for_json,updated_at)
-               VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+            """INSERT INTO people(id,name,tmdb_id,image_url,bio,source,known_for_json,updated_at)
+               VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
                ON CONFLICT(id) DO UPDATE SET name=excluded.name,image_url=excluded.image_url,
                bio=excluded.bio,known_for_json=excluded.known_for_json,updated_at=CURRENT_TIMESTAMP""",
-            (pid, person_data["name"], "", person_data["imdb_id"], person_data["image_url"],
-             person_data["bio"], "imdb", json.dumps(person_data["works"], ensure_ascii=False)),
+            (pid, person_data["name"], str(person_data["tmdb_id"]), person_data["image_url"],
+             person_data["bio"], "tmdb", json.dumps(person_data["works"], ensure_ascii=False)),
         )
         return get(conn, pid)
     works = []
@@ -97,32 +97,6 @@ def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any], lang: str = "z
                 meta.update(fresh.get("metadata") or {})
                 conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
                              (json.dumps(meta, ensure_ascii=False), work["id"]))
-    if not names and work.get("imdb_id"):
-        data = imdb.credits(str(work["imdb_id"]))
-        if data:
-            cast = data.get("cast") or []
-            names = [c.get("name") for c in cast if c.get("name")]
-            meta["actors"] = names
-            meta["actors_en"] = names
-            meta["actor_images"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
-            meta["actor_images_en"] = meta["actor_images"]
-            meta["actor_ids"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
-            conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
-                         (json.dumps(meta, ensure_ascii=False), work["id"]))
-    if lang == "en":
-        localized = meta.get("actors_en") or []
-        images = meta.get("actor_images_en") or {}
-        if not localized:
-            localized = [n for n in names if not any("\u4e00" <= ch <= "\u9fff" for ch in str(n))]
-            images = meta.get("actor_images") or {}
-    else:
-        localized = meta.get("actors_zh") or []
-        images = meta.get("actor_images_zh") or {}
-        if not localized:
-            localized = [n for n in names if any("\u4e00" <= ch <= "\u9fff" for ch in str(n))] or names
-            images = meta.get("actor_images") or {}
-    if localized:
-        names = localized
     out = []
     for name in names[:8]:
         image = images.get(name, "") or (meta.get("actor_images") or {}).get(name, "")

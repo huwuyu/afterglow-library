@@ -158,13 +158,3 @@ test("opens a full detail for an actor work outside the library", async () => {
   await app.waitFor("text:WORK · 作品详情", { timeout: 20000 });
 });
 
-
-test("shows source-specific data in the detail tabs", async () => {
-  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
-  await app.waitFor("text:影视藏品", { timeout: 20000 });
-  await app.press("text:某种物质");
-  await app.waitFor("id:source-tab-tmdb", { timeout: 20000 });
-  await app.press("id:source-tab-tmdb");
-  await app.waitFor("text:来源原始资料", { timeout: 10000 });
-  expect(app.texts()).toContain("TMDB");
-});

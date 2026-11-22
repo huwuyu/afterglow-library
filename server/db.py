@@ -286,6 +286,7 @@ def init_db(seed: bool = True) -> None:
         _migrate_favorite_10(conn)
         _migrate_source_actors(conn)
         _migrate_source_tmdb(conn)
+        _migrate_actor_sources_tmdb(conn)
         _migrate_actor_languages(conn)
         _migrate_source_tables(conn)
         _migrate_cover_ids(conn)
@@ -398,6 +399,24 @@ def _migrate_source_tmdb(conn: sqlite3.Connection) -> None:
             except Exception:
                 pass
     conn.execute("INSERT INTO settings(key,value) VALUES('source_tmdb','1') ON CONFLICT(key) DO UPDATE SET value='1'")
+
+
+def _migrate_actor_sources_tmdb(conn: sqlite3.Connection) -> None:
+    marker = conn.execute("SELECT value FROM settings WHERE key='actor_source_tmdb'").fetchone()
+    if marker and marker[0] == "1":
+        return
+    row = conn.execute("SELECT value FROM settings WHERE key='actor_sources'").fetchone()
+    if row:
+        try:
+            sources = [s for s in json.loads(row[0]) if s != "imdb"]
+            if "tmdb" not in sources:
+                sources.insert(0, "tmdb")
+            conn.execute("UPDATE settings SET value=? WHERE key='actor_sources'",
+                         (json.dumps(sources, ensure_ascii=False),))
+        except Exception:
+            pass
+    conn.execute("INSERT INTO settings(key,value) VALUES('actor_source_tmdb','1') "
+                 "ON CONFLICT(key) DO UPDATE SET value='1'")
 
 
 def _migrate_actor_languages(conn: sqlite3.Connection) -> None:
