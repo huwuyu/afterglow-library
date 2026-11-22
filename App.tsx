@@ -1,5 +1,5 @@
 import { Scroll, Text, View, computed, mount, signal } from "nsh";
-import { importDouban, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync } from "./lib/api";
+import { importDouban, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
 import type { Bootstrap, ImportResult, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
 import { MobileNav, Sidebar, TopBar } from "./components/Shell";
 import { Library } from "./components/Library";
@@ -210,6 +210,7 @@ function App() {
       const res = await syncDoubanApi();
       syncResult.set(res as SyncResult);
       await refresh();
+      void startSummaryRefresh(400, false).catch(() => {});
       notify(`同步完成：新增 ${res.added} · 采纳 ${res.pulled} · 冲突 ${res.conflicts?.length ?? 0}`);
     } catch (e: any) {
       notify(e?.message || "豆瓣同步失败");
@@ -252,6 +253,7 @@ function App() {
     const res = await importDouban(userId, types, 300);
     await refresh();
     recsLoaded.set(false);
+    void startSummaryRefresh(400, false).catch(() => {});
     return res as ImportResult;
   };
 

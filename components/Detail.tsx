@@ -21,6 +21,7 @@ export function WorkDetail(props: {
   const refreshing = signal(false);
   const cast = signal<CastMember[]>([]);
   const castLoading = signal(false);
+  const autoTried = signal(false);
   const loadCast = async () => {
     if (!w.douban_id) return;
     castLoading.set(true);
@@ -43,6 +44,14 @@ export function WorkDetail(props: {
       refreshing.set(false);
     }
   };
+
+  effect(() => {
+    const work = props.work;
+    if (!autoTried() && work.douban_id && (!work.summary || !work.summary_source)) {
+      autoTried.set(true);
+      void loadFresh();
+    }
+  });
   return (
     <View class="flex-1">
       <View style={{ position: "relative", overflow: "hidden" }}>
