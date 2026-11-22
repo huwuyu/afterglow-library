@@ -1,7 +1,7 @@
 import { Text, View } from "nsh";
 import type { Persona, Recommendation } from "../lib/types";
 import { asset, mediaLabel } from "../lib/api";
-import { Button, COLORS, Cover, Eyebrow, ProgressBar, SectionTitle } from "./ui";
+import { Button, COLORS, Cover, Eyebrow, HoverSummary, ProgressBar, SectionTitle } from "./ui";
 
 export function Discover(props: {
   profile: Persona;
@@ -97,7 +97,9 @@ export function Discover(props: {
                 >
                   <View class="flex-row items-start gap-4">
                     <View style={{ width: 76, flexShrink: 0 }}>
-                      <Cover work={{ ...rec().work, entry: null } as any} ratio={0.7} rounded={10} />
+                      <HoverSummary testID={`hover-rec-${rec().work.douban_id || rec().work.title}`} summary={rec().work.summary}>
+                        <Cover work={{ ...rec().work, entry: null } as any} ratio={0.7} rounded={10} />
+                      </HoverSummary>
                     </View>
                     <View class="gap-1.5 flex-1 min-w-0">
                       <View class="flex-row items-center justify-between gap-2">

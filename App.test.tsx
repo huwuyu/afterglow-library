@@ -137,3 +137,22 @@ test("returns from an actor to the work without a blank page", async () => {
   await app.waitFor("text:你的批注", { timeout: 10000 });
   expect(app.texts()).toContain("漫长的季节");
 });
+
+
+test("shows a summary after hovering a cover for three seconds", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000, platform: "web" });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.hover("id:hover-115");
+  await app.waitFor("text:PREVIEW · 简介", { timeout: 6000 });
+});
+
+test("opens a full detail for an actor work outside the library", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.press("text:漫长的季节");
+  await app.waitFor("text:CAST · 演员", { timeout: 20000 });
+  await app.press("id:cast-范伟");
+  await app.waitFor("text:PERSON · 豆瓣人物", { timeout: 20000 });
+  await app.press("text:大宋提刑官");
+  await app.waitFor("text:WORK · 作品详情", { timeout: 20000 });
+});

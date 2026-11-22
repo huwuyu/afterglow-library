@@ -115,6 +115,7 @@ export interface PersonWork {
   douban_rating?: number | null;
   genres?: string[];
   type_label?: string;
+  summary?: string;
   work_id?: number | null;
 }
 

@@ -2,7 +2,7 @@ import { Scroll, Text, View, computed, mount, signal } from "nsh";
 import { Head } from "nsh/web";
 import { installWebIcon } from "./lib/webIcon";
 import { importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
-import type { Bootstrap, ImportResult, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
+import type { Bootstrap, ImportResult, PersonWork, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
 import { MobileNav, Sidebar, TopBar } from "./components/Shell";
 import { Library } from "./components/Library";
 import { SeriesPage } from "./components/Series";
@@ -25,6 +25,7 @@ function App() {
   const ratingRec = signal<Recommendation | null>(null);
   const personName = signal("");
   const searchItem = signal<SearchResult | null>(null);
+  const externalBack = signal<any>("library");
   const syncResult = signal<SyncResult | null>(null);
   const syncing = signal(false);
   const returnView = signal<any>("library");
@@ -105,7 +106,15 @@ function App() {
       return;
     }
     selectedId.set(null);
+    externalBack.set(view());
     searchItem.set(item);
+    view.set("external");
+  };
+
+  const openExternalWork = (work: PersonWork) => {
+    externalBack.set(view());
+    selectedId.set(null);
+    searchItem.set({ ...work, in_library: false, library_id: null } as any);
     view.set("external");
   };
 
@@ -360,14 +369,21 @@ function App() {
                   </Each>
                 </If>
                 <If when={view() === "person"}>
-                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} ratingSources={parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} />
+                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} ratingSources={parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} onOpenExternal={openExternalWork} />
                 </If>
                 <If when={view() === "external" && !!searchItem()}>
                   <ExternalDetail
                     item={searchItem()!}
                     ratingSources={parseSources(model().settings.rating_sources)}
-                    onBack={() => go("library")}
-                    onAdded={(id: number) => { searchItem.set(null); void refresh(); openWork(id); }}
+                    onBack={() => go(externalBack())}
+                    onAdded={(id: number) => {
+                      const back = externalBack();
+                      searchItem.set(null);
+                      void refresh();
+                      returnView.set(back);
+                      selectedId.set(id);
+                      view.set("detail");
+                    }}
                   />
                 </If>
                 <If when={view() === "rec" && !!selectedRec()}>

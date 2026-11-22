@@ -1,4 +1,4 @@
-import { Image, Text, View } from "nsh";
+import { Image, Text, View, signal } from "nsh";
 import { asset, mediaLabel, statusLabel } from "../lib/api";
 import type { MediaType, Work } from "../lib/types";
 
@@ -279,6 +279,41 @@ export function Cover(props: { work: Work; ratio?: number; rounded?: number; sho
   );
 }
 
+
+export function HoverSummary(props: { summary?: string; children: any; testID?: string }) {
+  const show = signal(false);
+  let timer: any = null;
+  const enter = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => show.set(true), 3000);
+  };
+  const leave = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    show.set(false);
+  };
+  return (
+    <View testID={props.testID} onMouseEnter={enter} onMouseLeave={leave} style={{ position: "relative" }}>
+      {props.children}
+      <If when={show()}>
+        <View
+          style={{
+            position: "absolute", left: 0, bottom: 0, width: 280, padding: 12,
+            backgroundColor: "rgba(15,14,12,0.94)", borderRadius: 12,
+            borderWidth: 1, borderColor: "#4a3d2a",
+            pointerEvents: "none",
+          }}
+        >
+          <Text style={{ fontSize: 8, color: COLORS.amber, letterSpacing: 1.6, paddingBottom: 4 }}>PREVIEW · 简介</Text>
+          <Text class="line-clamp-6" style={{ fontSize: 10, lineHeight: 17, color: "#d5c8b5" }}>
+            {props.summary || "暂无简介"}
+          </Text>
+        </View>
+      </If>
+    </View>
+  );
+}
+
 export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[] }) {
   return (
     <View
@@ -286,7 +321,9 @@ export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sour
       role="button"
       class="gap-3 transition-all hover:-translate-y-1 active:scale-[0.99]"
     >
-      <Cover work={props.work} />
+      <HoverSummary testID={`hover-${props.work.id}`} summary={props.work.summary_zh || props.work.summary_en || props.work.summary}>
+        <Cover work={props.work} />
+      </HoverSummary>
       <View class="gap-1 px-1">
         <Text
           class="line-clamp-2"

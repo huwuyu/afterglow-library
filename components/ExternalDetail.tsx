@@ -62,7 +62,7 @@ export function ExternalDetail(props: { item: SearchResult; ratingSources: strin
                 <Cover work={work()!} ratio={0.68} rounded={18} />
               </View>
               <View class="flex-1 gap-4 min-w-0">
-                <Eyebrow color={COLORS.amber}>WORK PREVIEW · 未加入馆藏</Eyebrow>
+                <Eyebrow color={COLORS.amber}>WORK · 作品详情</Eyebrow>
                 <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{work()!.title}</Text>
                 {work()!.original_title ? <Text style={{ fontFamily: "Iowan Old Style", fontSize: 15, color: COLORS.faint, fontStyle: "italic" }}>{work()!.original_title}</Text> : null}
                 <Text style={{ fontSize: 12, color: COLORS.muted }}>{[work()!.year, work()!.creator, (work()!.countries || []).join(" / ")].filter(Boolean).join("  ·  ")}</Text>

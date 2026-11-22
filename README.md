@@ -166,7 +166,7 @@ FastAPI (127.0.0.1:8001)
 ```bash
 cd afterglow
 # 前端：nsh 原生 headless 引擎（不启动 Chrome/Firefox）
-nsh test App.test.tsx   # 7 tests
+nsh test App.test.tsx   # 13 tests
 
 # 类型检查
 nsh check .
@@ -176,7 +176,7 @@ curl -s http://127.0.0.1:8001/api/health
 curl -s http://127.0.0.1:8001/api/bootstrap | python3 -m json.tool | head
 ```
 
-`nsh test` 覆盖首屏、详情页、系列页、发现页、豆瓣设置页、图书馆双区、搜索结果实时预览、「看过」评分弹窗和演员页。
+`nsh test` 覆盖首屏、详情页、系列页、发现页、豆瓣设置页、图书馆双区、搜索结果详情、「看过」评分弹窗、演员页、悬停预览和演员外部作品详情。
 
 ## 项目结构
 

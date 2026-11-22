@@ -1,7 +1,7 @@
-import { Image, Scroll, Text, View, computed, signal } from "nsh";
-import { addWork, asset, previewWork, resolvePerson } from "../lib/api";
-import type { Person, PersonWork, Work } from "../lib/types";
-import { Button, Chip, COLORS, Cover, Eyebrow, RatingLine } from "./ui";
+import { Image, Text, View, computed, signal } from "nsh";
+import { asset, resolvePerson } from "../lib/api";
+import type { Person, PersonWork } from "../lib/types";
+import { Button, Chip, COLORS, Cover, Eyebrow, HoverSummary, RatingLine } from "./ui";
 
 const DECADES = [
   { key: "all", label: "全部年代" },
@@ -20,12 +20,11 @@ export function PersonPage(props: {
   onPosterScale: (v: string) => void;
   onBack: () => void;
   onOpenWork: (id: number) => void;
+  onOpenExternal: (work: PersonWork) => void;
 }) {
   const person = signal<Person | null>(null);
   const loading = signal(true);
   const error = signal("");
-  const preview = signal<Work | null>(null);
-  const adding = signal(false);
   const typeFilter = signal("all");
   const decadeFilter = signal("all");
   const filteredWorks = computed(() => {
@@ -74,36 +73,9 @@ export function PersonPage(props: {
   };
   void load();
 
-  const openWork = async (w: PersonWork) => {
-    if (w.work_id) {
-      props.onOpenWork(w.work_id);
-      return;
-    }
-    try {
-      const res = await previewWork(w.media_type, w.douban_id || "", w.title, w.year || 0);
-      preview.set(res.work);
-    } catch (e: any) {
-      error.set(e?.message || "无法打开作品");
-    }
-  };
-
-  const add = async () => {
-    const w = preview();
-    if (!w) return;
-    adding.set(true);
-    try {
-      const res = await addWork({
-        media_type: w.media_type, douban_id: w.douban_id || null, imdb_id: w.imdb_id || null,
-        title: w.title, year: w.year, creator: w.creator, summary: w.summary,
-        cover_url: w.cover_url, genres: w.genres || [], status: "wish", enrich: true,
-      });
-      preview.set(null);
-      if (res.work?.id) props.onOpenWork(res.work.id);
-    } catch (e: any) {
-      error.set(e?.message || "加入失败");
-    } finally {
-      adding.set(false);
-    }
+  const openWork = (w: PersonWork) => {
+    if (w.work_id) props.onOpenWork(w.work_id);
+    else props.onOpenExternal(w);
   };
 
   return (
@@ -190,12 +162,14 @@ export function PersonPage(props: {
                 <Each of={filteredWorks()} key={(w: PersonWork) => (w.douban_id || w.title) + w.media_type}>
                   {(w) => (
                     <View testID={`person-work-${w().douban_id || w().title}`} onPress={() => openWork(w())} role="button" class="gap-2 active:opacity-75">
-                      <Cover work={{ ...w(), entry: null } as any} ratio={0.68} rounded={12} />
+                      <HoverSummary testID={`hover-person-${w().douban_id || w().title}`} summary={w().summary || ""}>
+                        <Cover work={{ ...w(), entry: null } as any} ratio={0.68} rounded={12} />
+                      </HoverSummary>
                       <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 14, color: COLORS.text }}>{w().title}</Text>
                       <Text class="truncate" style={{ fontSize: 9, color: COLORS.faint }}>{[w().year, w().type_label || (w().media_type === "tv" ? "剧集" : w().media_type === "book" ? "图书" : "电影")].filter(Boolean).join("  ·  ")}</Text>
                       <View class="flex-row items-center justify-between">
                         <RatingLine work={{ ...w(), entry: null } as any} compact sources={props.ratingSources} />
-                        {w().work_id ? <Text style={{ fontSize: 8, color: COLORS.sage }}>已在馆藏</Text> : <Text style={{ fontSize: 8, color: COLORS.amber }}>预览</Text>}
+                        {w().work_id ? <Text style={{ fontSize: 8, color: COLORS.sage }}>已在馆藏</Text> : <Text style={{ fontSize: 8, color: COLORS.amber }}>详情</Text>}
                       </View>
                     </View>
                   )}
@@ -216,36 +190,6 @@ export function PersonPage(props: {
         </View>
       )}
 
-      <If when={preview()}>
-        <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, zIndex: 70 }}>
-          <View onPress={() => preview.set(null)} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, backgroundColor: "rgba(8,7,5,0.82)" }} />
-          <View class="items-center" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, paddingTop: 80, paddingHorizontal: 18 }}>
-            <View class="w-full gap-4 rounded-[22px] border border-[#5b4a32] p-5" style={{ maxWidth: 760, backgroundColor: "#18140f", boxShadow: "0 30px 90px rgba(0,0,0,0.65)" }}>
-              <View class="flex-row items-center justify-between">
-                <Eyebrow color={COLORS.amber}>WORK PREVIEW</Eyebrow>
-                <View onPress={() => preview.set(null)} role="button"><Text style={{ fontSize: 10, color: COLORS.muted }}>关闭</Text></View>
-              </View>
-              <Scroll style={{ maxHeight: 520 }} scrollbar={false}>
-                <View class="gap-4">
-                  <View class="flex-row gap-4 items-start">
-                    <View style={{ width: 100, flexShrink: 0 }}><Cover work={preview()!} ratio={0.68} rounded={9} /></View>
-                    <View class="flex-1 gap-2 min-w-0">
-                      <Text style={{ fontFamily: "Songti SC", fontSize: 28, color: COLORS.text }}>{preview()!.title}</Text>
-                      <Text style={{ fontSize: 10, color: COLORS.muted }}>{[preview()!.year, preview()!.creator].filter(Boolean).join(" · ")}</Text>
-                      <RatingLine work={preview()!} />
-                    </View>
-                  </View>
-                  <Text style={{ fontSize: 12, lineHeight: 22, color: "#c3b7a5" }}>{preview()!.summary || "暂无简介。"}</Text>
-                  <View class="flex-row gap-2">
-                    <Button label={adding() ? "加入中…" : "＋ 加入想看"} onPress={add} disabled={adding()} />
-                    <Button label="关闭" tone="line" onPress={() => preview.set(null)} />
-                  </View>
-                </View>
-              </Scroll>
-            </View>
-          </View>
-        </View>
-      </If>
     </View>
   );
 }
