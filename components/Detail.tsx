@@ -80,9 +80,16 @@ export function WorkDetail(props: {
   );
   const castLoading = signal(false);
   const posters = signal<Record<string, string>>({});
-  const posterLang = signal<"zh" | "en">("zh");
+  const posterLang = signal<"zh" | "en">(props.contentLanguage === "en" ? "en" : "zh");
   const posterZoom = signal(false);
   const posterHover = signal(false);
+  const lastContentLang = signal(props.contentLanguage);
+  effect(() => {
+    if (props.contentLanguage !== lastContentLang()) {
+      lastContentLang.set(props.contentLanguage);
+      posterLang.set(props.contentLanguage === "en" ? "en" : "zh");
+    }
+  });
   const posterFor = (lang: "zh" | "en") => lang === "zh"
     ? (posters().zh || w.cover_url || "")
     : (posters().en || posters().neutral || posters().zh || w.cover_url || "");
@@ -184,6 +191,7 @@ export function WorkDetail(props: {
           <View class="flex-col md:flex-row gap-8 md:gap-12 items-start">
             <View class="gap-3" style={{ width: 330, flexShrink: 0, maxWidth: "100%", position: "relative" }}>
               <View
+                testID="poster-frame"
                 onMouseEnter={() => posterHover.set(true)}
                 onMouseLeave={() => posterHover.set(false)}
                 onPanEnd={(e: any) => {

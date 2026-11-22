@@ -1,4 +1,4 @@
-import { Text, View, openUrl, signal } from "nsh";
+import { Text, View, effect, openUrl, signal } from "nsh";
 import { Input } from "nsh/base";
 import { API_BASE, clearTmdbCredential, parseSources, saveTmdbCredential, tmdbStatus } from "../lib/api";
 import type { Bootstrap, Settings } from "../lib/types";
@@ -20,6 +20,9 @@ export function SettingsPage(props: {
   const showRatings = signal<boolean>((props.data.settings.show_ratings || "1") !== "0");
   const showReviews = signal<boolean>((props.data.settings.show_reviews || "1") !== "0");
   const contentLanguage = signal<string>(props.data.settings.content_language === "en" ? "en" : "zh");
+  effect(() => {
+    contentLanguage.set(props.data.settings.content_language === "en" ? "en" : "zh");
+  });
   const syncDouban = signal<boolean>((props.data.settings.sync_douban || "1") !== "0");
   const tmdb = signal<any>(null);
   const tmdbValue = signal("");
