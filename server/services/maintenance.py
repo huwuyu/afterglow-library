@@ -8,10 +8,11 @@ from datetime import datetime
 from typing import Any
 
 from ..db import db, json_load
+from .. import auth
 from ..providers import douban, imdb, rt
 
 _state: dict[str, Any] = {
-    "running": False, "total": 0, "done": 0, "updated": 0, "failed": 0,
+    "running": False, "cancel": False, "blocked": False, "total": 0, "done": 0, "updated": 0, "failed": 0,
     "message": "尚未运行", "started_at": None, "finished_at": None,
 }
 _lock = threading.Lock()
@@ -44,7 +45,7 @@ def start(limit: int = 400, force: bool = False) -> dict[str, Any]:
         if _state.get("running"):
             return dict(_state)
         _state.update({
-            "running": True, "total": 0, "done": 0, "updated": 0,
+            "running": True, "cancel": False, "blocked": False, "total": 0, "done": 0, "updated": 0,
             "failed": 0, "message": "正在准备…", "started_at": datetime.utcnow().isoformat(timespec="seconds"),
             "finished_at": None,
         })
@@ -53,8 +54,33 @@ def start(limit: int = 400, force: bool = False) -> dict[str, Any]:
     return status()
 
 
+def stop() -> dict[str, Any]:
+    with _lock:
+        _state["cancel"] = True
+        if _state.get("running"):
+            _state["message"] = "正在停止…"
+    return status()
+
+
 def _run(limit: int, force: bool) -> None:
     try:
+        check = auth.validate(auth.cookie())
+        if not check.get("ok"):
+            with _lock:
+                _state["running"] = False
+                _state["blocked"] = True
+                _state["message"] = "豆瓣登录态已失效，请到设置里重新连接后再固化"
+                _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
+            return
+        # Preflight: a profile check can pass while the rexxar API is rejecting
+        # the session (`invalid_request`), so probe a known subject first.
+        if not douban.subject("movie", "3001114"):
+            with _lock:
+                _state["running"] = False
+                _state["blocked"] = True
+                _state["message"] = "豆瓣详情接口返回无效请求，通常是登录态过期或被限流；请重新连接豆瓣或稍后再试"
+                _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
+            return
         with db() as conn:
             raw_sources = conn.execute("SELECT value FROM settings WHERE key='persist_sources'").fetchone()
             try:
@@ -71,7 +97,12 @@ def _run(limit: int, force: bool) -> None:
         with _lock:
             _state["total"] = len(rows)
             _state["message"] = f"共 {len(rows)} 条待固化"
+        failures_in_a_row = 0
         for row in rows:
+            with _lock:
+                if _state.get("cancel"):
+                    _state["message"] = "已手动停止"
+                    break
             changed = False
             data = douban.subject(row["media_type"], str(row["douban_id"])) if "douban" in sources else None
             if data:
@@ -124,6 +155,11 @@ def _run(limit: int, force: bool) -> None:
                     _state["updated"] += 1
                 else:
                     _state["failed"] += 1
+                    failures_in_a_row += 1
+            if failures_in_a_row >= 5:
+                with _lock:
+                    _state["message"] = "连续 5 条失败，可能是豆瓣限流或登录失效；任务已停止"
+                break
             time.sleep(0.65)
     except Exception as exc:
         with _lock:
@@ -132,4 +168,11 @@ def _run(limit: int, force: bool) -> None:
         with _lock:
             _state["running"] = False
             _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
-            _state["message"] = f"完成：更新 {_state['updated']}，失败 {_state['failed']}"
+            if _state.get("blocked"):
+                pass
+            elif _state.get("cancel"):
+                _state["message"] = f"已停止：更新 {_state['updated']}，失败 {_state['failed']}"
+            elif _state["failed"] == 0:
+                _state["message"] = f"完成：更新 {_state['updated']}"
+            else:
+                _state["message"] = f"结束：更新 {_state['updated']}，失败 {_state['failed']}"

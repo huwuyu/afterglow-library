@@ -1,5 +1,5 @@
 import { Text, View, signal } from "nsh";
-import { startSummaryRefresh, summaryRefreshStatus, summaryStats } from "../lib/api";
+import { startSummaryRefresh, stopSummaryRefresh, summaryRefreshStatus, summaryStats } from "../lib/api";
 import type { SummaryJob } from "../lib/types";
 import { Button, COLORS, Eyebrow, ProgressBar } from "./ui";
 
@@ -22,9 +22,12 @@ export function MaintenanceCard() {
         clearInterval(timer);
         timer = null;
         void loadStats();
+  void poll();
       }
     } catch {}
   };
+
+  void poll();
 
   const start = async () => {
     busy.set(true);
@@ -33,6 +36,20 @@ export function MaintenanceCard() {
       job.set(st);
       if (timer) clearInterval(timer);
       timer = setInterval(() => { void poll(); }, 1800);
+    } finally {
+      busy.set(false);
+    }
+  };
+
+  const stop = async () => {
+    busy.set(true);
+    try {
+      const st = (await stopSummaryRefresh()) as SummaryJob;
+      job.set(st);
+      if (timer) clearInterval(timer);
+      timer = null;
+      void loadStats();
+  void poll();
     } finally {
       busy.set(false);
     }
@@ -58,7 +75,13 @@ export function MaintenanceCard() {
         </View>
       ) : null}
       <View class="flex-row flex-wrap items-center gap-2">
-        <Button label={j?.running ? "固化中…" : "批量固化豆瓣简介"} small onPress={start} disabled={busy() || !!j?.running} />
+        <Button
+          label={j?.running ? "停止固化" : "批量固化豆瓣简介"}
+          tone={j?.running ? "line" : "solid"}
+          small
+          onPress={j?.running ? stop : start}
+          disabled={busy()}
+        />
         <Text style={{ fontSize: 9, color: COLORS.faint }}>{j?.message || "尚未运行"}</Text>
       </View>
       {j && j.total > 0 ? (

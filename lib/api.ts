@@ -68,6 +68,10 @@ export async function startSummaryRefresh(limit = 400, force = false): Promise<a
   return request(`/api/works/refresh-summaries?limit=${limit}&force=${force ? 1 : 0}`, { method: "POST" });
 }
 
+export async function stopSummaryRefresh(): Promise<any> {
+  return request("/api/works/refresh-summaries/stop", { method: "POST" });
+}
+
 export async function summaryRefreshStatus(): Promise<any> {
   return request("/api/works/refresh-summaries/status");
 }

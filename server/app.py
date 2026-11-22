@@ -625,6 +625,11 @@ def refresh_summaries(limit: int = 400, force: int = 0) -> dict[str, Any]:
     return maintenance.start(min(max(limit, 1), 1000), bool(force))
 
 
+@app.post("/api/works/refresh-summaries/stop")
+def stop_summaries() -> dict[str, Any]:
+    return maintenance.stop()
+
+
 @app.get("/api/works/refresh-summaries/status")
 def refresh_summaries_status() -> dict[str, Any]:
     return maintenance.status()
