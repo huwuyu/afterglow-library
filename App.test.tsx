@@ -60,7 +60,7 @@ test("switches the library between film and books", async () => {
 test("opens a live work preview from search", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
   await app.waitFor("text:影视藏品", { timeout: 20000 });
-  await app.press("text:搜索豆瓣作品");
+  await app.press("id:top-search-open");
   await app.waitFor("text:找一部作品", { timeout: 5000 });
   await app.type("id:search-input", "沙丘");
   await app.press("text:搜索");
@@ -80,4 +80,14 @@ test("asks for a rating after marking a recommendation watched", async () => {
   await app.waitFor("text:看完了，给它留句话？", { timeout: 5000 });
   expect(app.texts()).toContain("跳过，直接标记已看");
   await app.press("关闭");
+});
+
+
+test("clears the browser-like top search", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.type("id:top-search", "沙丘");
+  expect(app.value("id:top-search")).toBe("沙丘");
+  await app.press("id:top-search-clear");
+  expect(app.value("id:top-search")).toBe("");
 });

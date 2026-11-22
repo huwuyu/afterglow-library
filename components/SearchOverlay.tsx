@@ -11,11 +11,12 @@ const TYPES = [
 ];
 
 export function SearchOverlay(props: {
+  query: string;
+  onQueryChange: (value: string) => void;
   onClose: () => void;
   onAdded: (id: number) => void;
   notify: (message: string) => void;
 }) {
-  const q = signal("");
   const type = signal("movie");
   const results = signal<SearchResult[]>([]);
   const loading = signal(false);
@@ -27,12 +28,12 @@ export function SearchOverlay(props: {
   const previewError = signal("");
 
   const run = async () => {
-    if (!q().trim()) return;
+    if (!props.query.trim()) return;
     loading.set(true);
     error.set("");
     searched.set(true);
     try {
-      const data = await searchWorks(q().trim(), type());
+      const data = await searchWorks(props.query.trim(), type());
       results.set(data.results || []);
     } catch (e: any) {
       error.set(e?.message || "搜索失败");
@@ -55,6 +56,8 @@ export function SearchOverlay(props: {
       previewLoading.set(false);
     }
   };
+
+  if (props.query.trim()) void run();
 
   const add = async (item: any, status = "wish") => {
     if (item.in_library) return;
@@ -106,8 +109,8 @@ export function SearchOverlay(props: {
           <View class="flex-row items-center gap-2">
             <Input
               testID="search-input"
-              value={q()}
-              onChange={({ value }) => q.set(value)}
+              value={props.query}
+              onChange={({ value }) => props.onQueryChange(value)}
               onSubmit={() => run()}
               autoFocus
               returnKeyType="search"
@@ -124,6 +127,15 @@ export function SearchOverlay(props: {
                 backgroundColor: "#100e0b",
               }}
             />
+            {props.query ? (
+              <View
+                onPress={() => { props.onQueryChange(""); results.set([]); searched.set(false); preview.set(null); }}
+                role="button"
+                class="rounded-full border border-[#3d3427] px-3 py-2"
+              >
+                <Text style={{ fontSize: 9, color: COLORS.muted }}>清除</Text>
+              </View>
+            ) : null}
             <Button label={loading() ? "搜索中…" : "搜索"} onPress={run} disabled={loading()} />
           </View>
 

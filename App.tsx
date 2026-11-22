@@ -23,6 +23,7 @@ function App() {
   const syncing = signal(false);
   const returnView = signal<any>("library");
   const searchOpen = signal(false);
+  const searchQ = signal("");
   const recs = signal<Recommendation[]>([]);
   const recsLoaded = signal(false);
   const recsLoading = signal(false);
@@ -257,7 +258,7 @@ function App() {
           <View class="flex-1 flex-row">
             <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} connected={model().auth.logged_in} />
             <View class="flex-1 flex-col min-w-0">
-              <TopBar view={view()} onSearch={() => searchOpen.set(true)} onImport={() => go("import")} onHome={() => go("library")} connected={model().auth.logged_in} />
+              <TopBar view={view()} query={searchQ()} onQueryChange={searchQ.set} onSearch={() => searchOpen.set(true)} onClear={() => searchQ.set("")} onImport={() => go("import")} onHome={() => go("library")} connected={model().auth.logged_in} />
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
                   <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("import")} />
@@ -332,6 +333,8 @@ function App() {
             </View>
             <If when={searchOpen()}>
               <SearchOverlay
+                query={searchQ()}
+                onQueryChange={searchQ.set}
                 onClose={() => searchOpen.set(false)}
                 onAdded={() => { void refresh(); }}
                 notify={notify}
