@@ -114,7 +114,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
                 <Text style={{ fontSize: 9, color: COLORS.sage }}>豆瓣 {stats().zh_done || 0} / 待 {stats().zh_pending || 0}</Text>
               ) : null}
               {enabled.includes("imdb") ? (
-                <Text style={{ fontSize: 9, color: COLORS.amber }}>IMDb {stats().en_done || 0} / 待 {stats().en_pending || 0}</Text>
+                <Text style={{ fontSize: 9, color: COLORS.amber }}>IMDb {stats().imdb_done || 0} / 待 {stats().imdb_pending || 0}</Text>
               ) : null}
               <Text style={{ fontSize: 9, color: COLORS.faint }}>共 {stats().total || 0}</Text>
             </View>

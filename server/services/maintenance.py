@@ -34,6 +34,7 @@ def stats() -> dict[str, Any]:
                       SUM(CASE WHEN summary_source='imdb' THEN 1 ELSE 0 END) AS imdb,
                       SUM(CASE WHEN summary_zh <> '' THEN 1 ELSE 0 END) AS zh_done,
                       SUM(CASE WHEN summary_en <> '' THEN 1 ELSE 0 END) AS en_done,
+                      SUM(CASE WHEN imdb_rating IS NOT NULL THEN 1 ELSE 0 END) AS imdb_done,
                       SUM(CASE WHEN tmdb_rating IS NOT NULL AND media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_done,
                       SUM(CASE WHEN media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_total,
                       SUM(CASE WHEN json_valid(metadata_json) AND json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) > 0 THEN 1 ELSE 0 END) AS actors_done,
@@ -41,9 +42,10 @@ def stats() -> dict[str, Any]:
                       SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL OR summary_en = '' OR summary_en IS NULL THEN 1 ELSE 0 END) AS pending
                FROM works WHERE media_type IN ('movie','tv') AND douban_id IS NOT NULL AND douban_id <> ''"""
         ).fetchone()
-    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "tmdb_done", "tmdb_total", "actors_done", "unknown", "pending")}
+    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "imdb_done", "tmdb_done", "tmdb_total", "actors_done", "unknown", "pending")}
     data["zh_pending"] = max(0, data["total"] - data["zh_done"])
     data["en_pending"] = max(0, data["total"] - data["en_done"])
+    data["imdb_pending"] = max(0, data["total"] - data["imdb_done"])
     data["tmdb_pending"] = max(0, data["tmdb_total"] - data["tmdb_done"])
     data["actors_pending"] = max(0, data["total"] - data["actors_done"])
     data["solidified"] = data["douban"] + data["imdb"]
