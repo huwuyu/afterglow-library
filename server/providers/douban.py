@@ -47,15 +47,32 @@ def client() -> httpx.Client:
     return httpx.Client(headers=merged, timeout=25, follow_redirects=True)
 
 
+_LAST_ERROR = ""
+
+
+def last_error() -> str:
+    return _LAST_ERROR
+
+
 def _get_json(url: str, params: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
+    global _LAST_ERROR
+    _LAST_ERROR = ""
     _throttle()
     try:
         with client() as c:
             r = c.get(url, params=params)
             if r.status_code != 200:
+                try:
+                    payload = r.json()
+                    _LAST_ERROR = str(payload.get("msg") or payload.get("localized_message") or "")
+                    if payload.get("code"):
+                        _LAST_ERROR = f"{_LAST_ERROR} ({payload.get('code')})"
+                except Exception:
+                    _LAST_ERROR = f"HTTP {r.status_code}"
                 return None
             return r.json()
-    except Exception:
+    except Exception as exc:
+        _LAST_ERROR = str(exc)
         return None
 
 

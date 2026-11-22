@@ -61,7 +61,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
       <Eyebrow color={COLORS.sage}>MAINTENANCE</Eyebrow>
       <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>简介与演员资料</Text>
       <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.muted }}>
-        只固化上面已勾选的来源：豆瓣中文简介、IMDb 英文简介、烂番茄评分。未勾选的来源不会请求，也不会写入。
+        豆瓣中文简介与 IMDb 英文简介独立拉取，勾选几个就固化几个，不再互相兜底；未勾选的来源不会请求，也不会写入。
       </Text>
       <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
         存储压力很小：一条简介约 200–500 字，10,000 条约 4–10 MB。演员资料按需缓存，不预先拉全量。
