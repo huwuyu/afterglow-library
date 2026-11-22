@@ -288,6 +288,7 @@ def init_db(seed: bool = True) -> None:
         _migrate_source_tmdb(conn)
         _migrate_actor_languages(conn)
         _migrate_source_tables(conn)
+        _migrate_cover_ids(conn)
         _migrate_summaries(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
     if seed and count == 0 and SEED_PATH.exists():
@@ -311,6 +312,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
         ("summary_zh", "TEXT DEFAULT ''"), ("summary_en", "TEXT DEFAULT ''"),
         ("rt_rating", "REAL"), ("rt_votes", "INTEGER"), ("rt_url", "TEXT DEFAULT ''"),
         ("tmdb_id", "TEXT"), ("tmdb_rating", "REAL"), ("tmdb_votes", "INTEGER"), ("tmdb_url", "TEXT DEFAULT ''"),
+        ("cover_image_id", "INTEGER"),
     ):
         if name not in wcols:
             conn.execute(f"ALTER TABLE works ADD COLUMN {name} {sqltype}")
@@ -483,6 +485,25 @@ def _migrate_source_tables(conn: sqlite3.Connection) -> None:
     conn.execute("UPDATE people SET bio_en=bio WHERE bio_en='' AND bio_zh=''")
     conn.execute("INSERT INTO settings(key,value) VALUES('source_tables_v2','1') "
                  "ON CONFLICT(key) DO UPDATE SET value='1'")
+
+def _migrate_cover_ids(conn: sqlite3.Connection) -> None:
+    """Point works at the selected poster row instead of keeping an unrelated URL."""
+    for work in conn.execute("SELECT id,cover_url,cover_image_id FROM works").fetchall():
+        if not work["cover_url"] and not work["cover_image_id"]:
+            continue
+        row = conn.execute(
+            "SELECT id FROM work_images WHERE work_id=? AND kind='poster' AND lang='zh' ORDER BY is_primary DESC,id DESC LIMIT 1",
+            (work["id"],),
+        ).fetchone()
+        if not row and work["cover_url"]:
+            cur = conn.execute(
+                "INSERT INTO work_images(work_id,source,kind,lang,url,is_primary) VALUES(?,?,?,?,?,1)",
+                (work["id"], "legacy", "poster", "zh", work["cover_url"]),
+            )
+            conn.execute("UPDATE works SET cover_image_id=? WHERE id=?", (cur.lastrowid, work["id"]))
+        elif row:
+            conn.execute("UPDATE works SET cover_image_id=? WHERE id=?", (row["id"], work["id"]))
+
 
 def _migrate_summaries(conn: sqlite3.Connection) -> None:
     rows = conn.execute("SELECT id,summary,summary_source,summary_zh,summary_en FROM works").fetchall()
