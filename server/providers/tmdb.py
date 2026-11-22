@@ -152,13 +152,13 @@ def full(title: str, original_title: str = "", year: Optional[int] = None,
         return None
     tmdb_id = int(found["id"])
     zh = details(tmdb_id, media_type, "zh-CN") or found
-    en = details(tmdb_id, media_type, "en-US") or zh
-    cast = (zh.get("credits") or en.get("credits") or {}).get("cast") or []
-    crew = (zh.get("credits") or en.get("credits") or {}).get("crew") or []
+    en = zh
+    cast = (zh.get("credits") or {}).get("cast") or []
+    crew = (zh.get("credits") or {}).get("crew") or []
     directors = [c.get("name") for c in crew if c.get("job") == "Director" and c.get("name")]
     writers = [c.get("name") for c in crew if c.get("job") in ("Writer", "Screenplay") and c.get("name")]
     countries = [c.get("name") for c in (zh.get("production_countries") or []) if c.get("name")]
-    languages = [c.get("english_name") or c.get("name") for c in (zh.get("spoken_languages") or []) if c.get("name")]
+    languages = [c.get("name") for c in (zh.get("spoken_languages") or []) if c.get("name")]
     alt = zh.get("alternative_titles") or {}
     akas = [x.get("title") for x in (alt.get("titles") or alt.get("results") or []) if x.get("title")]
     date = zh.get("release_date") or zh.get("first_air_date") or en.get("release_date") or en.get("first_air_date") or ""
@@ -177,12 +177,9 @@ def full(title: str, original_title: str = "", year: Optional[int] = None,
         "directors": directors,
         "writers": writers,
         "actors": actors,
-        "actors_en": actors,
-        "actors_zh": [n for n in actors if re.search(r"[\u4e00-\u9fff]", n)],
+        "actors_zh": [n for n in actors if re.search(r"[\u4e00-\u9fff]", n)] or actors,
         "actor_images": actor_images,
-        "actor_images_en": actor_images,
         "characters": characters,
-        "characters_en": characters,
         "release_dates": [date] if date else [],
         "aka": akas,
         "tmdb_url": f"https://www.themoviedb.org/{'tv' if media_type == 'tv' else 'movie'}/{tmdb_id}",
@@ -192,8 +189,8 @@ def full(title: str, original_title: str = "", year: Optional[int] = None,
         "tmdb_id": tmdb_id,
         "title": zh.get("title") or zh.get("name") or title,
         "title_zh": zh.get("title") or zh.get("name") or title,
-        "title_en": en.get("title") or en.get("name") or title,
-        "original_title": en.get("original_title") or en.get("original_name") or original_title,
+        "title_en": "",
+        "original_title": zh.get("original_title") or zh.get("original_name") or original_title,
         "year": _year(date) or year,
         "creator": " / ".join(directors[:2]),
         "creators": directors,
@@ -201,12 +198,12 @@ def full(title: str, original_title: str = "", year: Optional[int] = None,
         "countries": countries,
         "languages": [x for x in languages if x],
         "tags": [],
-        "summary": en.get("overview") or zh.get("overview") or "",
+        "summary": zh.get("overview") or "",
         "summary_zh": zh.get("overview") or "",
-        "summary_en": en.get("overview") or "",
+        "summary_en": "",
         "cover_url": IMAGE + poster if poster else "",
-        "tmdb_rating": zh.get("vote_average") if zh.get("vote_average") is not None else en.get("vote_average"),
-        "tmdb_votes": zh.get("vote_count") or en.get("vote_count"),
+        "tmdb_rating": zh.get("vote_average"),
+        "tmdb_votes": zh.get("vote_count"),
         "tmdb_url": meta["tmdb_url"],
         "runtime_minutes": zh.get("runtime") or ((zh.get("episode_run_time") or [None])[0]),
         "episodes_count": zh.get("number_of_episodes"),
@@ -227,6 +224,8 @@ def posters(tmdb_id: int, media_type: str = "movie") -> dict[str, str]:
         if not item.get("file_path"):
             continue
         lang = item.get("iso_639_1") or "neutral"
+        if lang == "en":
+            continue
         url = IMAGE_LARGE + item["file_path"]
         if lang not in out or (item.get("vote_average") or 0) > (item.get("_score") or 0):
             out[lang] = url

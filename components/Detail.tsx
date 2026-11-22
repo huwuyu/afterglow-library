@@ -17,7 +17,6 @@ export function WorkDetail(props: {
   canSync: boolean;
   syncDefault: boolean;
   showReviews: boolean;
-  contentLanguage: string;
   ratingSources: string[];
   persistSources: string[];
 }) {
@@ -27,12 +26,19 @@ export function WorkDetail(props: {
     if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean);
     return v ? [String(v)] : [];
   };
-  const contentLang = props.contentLanguage === "en" ? "en" : "zh";
+  const contentLang: string = "zh";
   const L = (zh: string, en: string) => contentLang === "en" ? en : zh;
   const directors = asList(meta.directors).length ? asList(meta.directors) : (w.creators || []).length ? (w.creators || []) : asList(w.creator);
   const writers = asList(meta.writers);
   const actors = asList(meta.actors);
-  const akas = Array.from(new Set([w.original_title || "", ...asList(meta.aka)].filter((x) => x && x !== w.title)));
+  const akas = Array.from(new Set([w.original_title || "", ...asList(meta.aka)].filter((x) => x && x !== w.title && /[\u4e00-\u9fff]/.test(x))));
+  const countryZh: Record<string, string> = {
+    "United States of America": "美国", "United States": "美国", "United Kingdom": "英国",
+    "France": "法国", "Japan": "日本", "China": "中国大陆", "Hong Kong": "中国香港",
+    "Taiwan": "中国台湾", "South Korea": "韩国", "Korea": "韩国", "India": "印度",
+    "Germany": "德国", "Italy": "意大利", "Spain": "西班牙", "Canada": "加拿大",
+    "Australia": "澳大利亚", "Thailand": "泰国", "Sweden": "瑞典", "Denmark": "丹麦",
+  };
   const infoRows: { label: string; value: string; people?: string[] }[] = w.media_type === "book" ? [
     { label: L("作者", "Author"), value: (w.creators || []).join(" / ") || w.creator || "", people: (w.creators || []).length ? w.creators : asList(w.creator) },
     { label: L("出版社", "Publisher"), value: asList(meta.publisher).join(" / ") },
@@ -45,7 +51,7 @@ export function WorkDetail(props: {
     { label: L("编剧", "Writers"), value: writers.join(" / "), people: writers },
     { label: L("主演", "Cast"), value: actors.slice(0, 8).join(" / "), people: actors.slice(0, 8) },
     { label: L("类型", "Genres"), value: (w.genres || []).join(" / ") },
-    { label: L("制片国家/地区", "Country"), value: (w.countries || []).join(" / ") },
+    { label: L("制片国家/地区", "Country"), value: (w.countries || []).map((c: string) => countryZh[c] || c).filter((c: string) => /[\u4e00-\u9fff]/.test(c)).join(" / ") },
     { label: L("语言", "Language"), value: (w.languages || []).join(" / ") },
     { label: L("上映日期", "Release"), value: asList(meta.release_dates || meta.pubdate).join(" / ") },
     { label: L("片长", "Runtime"), value: w.runtime_minutes ? `${w.runtime_minutes} ${L("分钟", "min")}` : asList(meta.durations).join(" / ") },
@@ -66,12 +72,8 @@ export function WorkDetail(props: {
   }).filter((x) => x.value);
   const refreshing = signal(false);
   const metaNow = w.metadata || {};
-  const initialNames = props.contentLanguage === "en"
-    ? (metaNow.actors_en || metaNow.actors || [])
-    : (metaNow.actors_zh || metaNow.actors || []);
-  const initialImages = props.contentLanguage === "en"
-    ? (metaNow.actor_images_en || metaNow.actor_images || {})
-    : (metaNow.actor_images_zh || metaNow.actor_images || {});
+  const initialNames = metaNow.actors_zh || metaNow.actors || [];
+  const initialImages = metaNow.actor_images_zh || metaNow.actor_images || {};
   const cast = signal<CastMember[]>(
     (initialNames || []).map((name: string) => ({
       name,
@@ -80,19 +82,8 @@ export function WorkDetail(props: {
   );
   const castLoading = signal(false);
   const posters = signal<Record<string, string>>({});
-  const posterLang = signal<"zh" | "en">(props.contentLanguage === "en" ? "en" : "zh");
   const posterZoom = signal(false);
-  const posterHover = signal(false);
-  const lastContentLang = signal(props.contentLanguage);
-  effect(() => {
-    if (props.contentLanguage !== lastContentLang()) {
-      lastContentLang.set(props.contentLanguage);
-      posterLang.set(props.contentLanguage === "en" ? "en" : "zh");
-    }
-  });
-  const posterFor = (lang: "zh" | "en") => lang === "zh"
-    ? (posters().zh || w.cover_url || "")
-    : (posters().en || posters().neutral || posters().zh || w.cover_url || "");
+  const posterFor = () => posters().zh || w.cover_url || "";
   const episodes = signal<Episode[]>([]);
   const selectedEpisode = signal<Episode | null>(null);
   const episodesLoading = signal(false);
@@ -101,7 +92,7 @@ export function WorkDetail(props: {
     if (!w.douban_id && !w.imdb_id) return;
     castLoading.set(true);
     try {
-      const res = await workCast(w.id, props.contentLanguage === "en" ? "en" : "zh");
+      const res = await workCast(w.id, "zh");
       cast.set(res.cast || []);
     } catch {
       cast.set([]);
@@ -116,7 +107,6 @@ export function WorkDetail(props: {
       const res = await workPosters(w.id);
       const data = res.posters || {};
       posters.set(data);
-      if (!data.zh && data.en) posterLang.set("en");
     } catch {}
   };
   void loadPosters();
@@ -160,7 +150,7 @@ export function WorkDetail(props: {
     <View class="flex-1" style={{ position: "relative" }}>
       <If when={posterZoom()}>
         <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, zIndex: 90, backgroundColor: "rgba(8,7,5,0.93)", alignItems: "center", justifyContent: "center" }} onPress={() => posterZoom.set(false)}>
-          <Image src={asset(posterFor(posterLang()))} style={{ width: "78%", height: "86%", objectFit: "contain" }} />
+          <Image src={asset(posterFor())} style={{ width: "78%", height: "86%", objectFit: "contain" }} />
           <View style={{ position: "absolute", right: 20, top: 18, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: "rgba(30,26,20,0.9)" }}>
             <Text style={{ fontSize: 10, color: COLORS.text }}>关闭</Text>
           </View>
@@ -192,32 +182,11 @@ export function WorkDetail(props: {
             <View class="gap-3" style={{ width: 330, flexShrink: 0, maxWidth: "100%", position: "relative" }}>
               <View
                 testID="poster-frame"
-                onMouseEnter={() => posterHover.set(true)}
-                onMouseLeave={() => posterHover.set(false)}
-                onPanEnd={(e: any) => {
-                  if (posters().zh && (posters().en || posters().neutral) && Math.abs(Number(e?.translation?.x || 0)) > 36) {
-                    posterLang.set(posterLang() === "zh" ? "en" : "zh");
-                  }
-                }}
                 style={{ position: "relative" }}
               >
-                <Cover work={{ ...w, cover_url: posterFor(posterLang()) }} ratio={0.68} rounded={22} />
+                <Cover work={{ ...w, cover_url: posterFor() }} ratio={0.68} rounded={22} />
                 <View testID="poster-zoom" onPress={() => posterZoom.set(true)} role="button" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 1 }} />
-                {posters().zh && (posters().en || posters().neutral) && posterHover() ? (
-                  <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 2 }}>
-                    <View onPress={() => posterLang.set("zh")} role="button" style={{ position: "absolute", left: 8, top: "46%", width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(15,14,12,0.72)", alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ fontSize: 18, color: COLORS.text }}>‹</Text>
-                    </View>
-                    <View onPress={() => posterLang.set("en")} role="button" style={{ position: "absolute", right: 8, top: "46%", width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(15,14,12,0.72)", alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ fontSize: 18, color: COLORS.text }}>›</Text>
-                    </View>
-                    <View style={{ position: "absolute", left: 0, right: 0, bottom: 10, alignItems: "center" }}>
-                      <Text style={{ fontSize: 8, color: "#e8dcc9", backgroundColor: "rgba(15,14,12,0.7)", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
-                        {posterLang() === "zh" ? "中文海报 · 左右切换" : "EN Poster · slide"}
-                      </Text>
-                    </View>
-                  </View>
-                ) : null}
+
               </View>
 
             </View>
@@ -271,7 +240,7 @@ export function WorkDetail(props: {
       </View>
 
       <View class="p-6 md:p-9 pt-2 gap-8">
-        <EntryEditor work={w} lang={contentLang} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} showReviews={props.showReviews} />
+        <EntryEditor work={w} lang="zh" onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} showReviews={props.showReviews} />
 
         {episodes().length ? (
           <View class="gap-3">

@@ -312,10 +312,9 @@ export function HoverSummary(props: { summary?: string; children: any; testID?: 
   );
 }
 
-export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[]; lang?: string }) {
-  const lang = props.lang === "en" ? "en" : "zh";
-  const title = lang === "en" ? (props.work.title_en || props.work.original_title || props.work.title) : (props.work.title_zh || props.work.title);
-  const summary = lang === "en" ? (props.work.summary_en || props.work.summary_zh || props.work.summary) : (props.work.summary_zh || props.work.summary_en || props.work.summary);
+export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[] }) {
+  const title = props.work.title_zh || props.work.title;
+  const summary = props.work.summary_zh || props.work.summary;
   return (
     <View
       onPress={() => props.onOpen(props.work.id)}
@@ -338,7 +337,7 @@ export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sour
         <View class="flex-row items-center justify-between pt-1">
           <RatingLine work={props.work} compact sources={props.sources} />
           <Text style={{ fontSize: 9, color: mediaColor(props.work.media_type), letterSpacing: 1 }}>
-            {mediaLabel(props.work.media_type, lang)}
+            {mediaLabel(props.work.media_type)}
           </Text>
         </View>
       </View>

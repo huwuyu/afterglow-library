@@ -35,11 +35,11 @@ def stats() -> dict[str, Any]:
                       SUM(CASE WHEN summary_zh <> '' THEN 1 ELSE 0 END) AS zh_done,
                       SUM(CASE WHEN summary_en <> '' THEN 1 ELSE 0 END) AS en_done,
                       SUM(CASE WHEN imdb_rating IS NOT NULL THEN 1 ELSE 0 END) AS imdb_done,
-                      SUM(CASE WHEN tmdb_id IS NOT NULL AND tmdb_rating IS NOT NULL AND summary_zh <> '' AND summary_en <> '' AND media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_done,
+                      SUM(CASE WHEN tmdb_id IS NOT NULL AND tmdb_rating IS NOT NULL AND summary_zh <> '' AND media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_done,
                       SUM(CASE WHEN media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_total,
                       SUM(CASE WHEN json_valid(metadata_json) AND json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) > 0 THEN 1 ELSE 0 END) AS actors_done,
                       SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS unknown,
-                      SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL OR summary_en = '' OR summary_en IS NULL THEN 1 ELSE 0 END) AS pending
+                      SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL THEN 1 ELSE 0 END) AS pending
                FROM works WHERE media_type IN ('movie','tv') AND douban_id IS NOT NULL AND douban_id <> ''"""
         ).fetchone()
     data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "imdb_done", "tmdb_done", "tmdb_total", "actors_done", "unknown", "pending")}
@@ -146,7 +146,7 @@ def _run(limit: int, force: bool) -> None:
                 if "imdb" in sources:
                     needs.append(f"(imdb_rating IS NULL AND {not_checked('imdb')})")
                 if "tmdb" in sources:
-                    needs.append(f"(media_type IN ('movie','tv') AND (tmdb_id IS NULL OR tmdb_rating IS NULL OR summary_zh='' OR summary_en='') AND {not_checked('tmdb')})")
+                    needs.append(f"(media_type IN ('movie','tv') AND (tmdb_id IS NULL OR tmdb_rating IS NULL OR summary_zh='') AND {not_checked('tmdb')})")
                 if "actors" in sources:
                     needs.append(f"((NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0) AND {not_checked('actors')})")
                 where += " AND (" + " OR ".join(needs) + ")" if needs else " AND 0"
@@ -177,7 +177,7 @@ def _run(limit: int, force: bool) -> None:
                             library.update_work(conn, row["id"], merged_tmdb)
                     changed = True
                     tmdb_changed = True
-                    summary_changed = bool(tmdb_data.get("summary_zh") or tmdb_data.get("summary_en"))
+                    summary_changed = bool(tmdb_data.get("summary_zh"))
                     actors_done = bool((tmdb_data.get("metadata") or {}).get("actors"))
                     with _lock:
                         if summary_changed:
@@ -231,7 +231,7 @@ def _run(limit: int, force: bool) -> None:
             elif douban_ready and need_douban:
                 with db() as conn:
                     library.save_source(conn, row["id"], "douban", str(row["douban_id"] or ""), "", "not_found")
-            if "imdb" in sources and (not row["imdb_rating"] or not row["summary_en"]):
+            if "imdb" in sources and not row["imdb_rating"]:
                 imdb_data = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
                                          "year": row["year"], "douban_id": row["douban_id"],
                                          "media_type": row["media_type"]}, allow_headless=False)
@@ -240,12 +240,9 @@ def _run(limit: int, force: bool) -> None:
                         conn.execute(
                             """UPDATE works SET imdb_id=COALESCE(NULLIF(?,''),imdb_id),
                                imdb_rating=COALESCE(?,imdb_rating), imdb_votes=COALESCE(?,imdb_votes),
-                               summary_en=CASE WHEN summary_en='' THEN ? ELSE summary_en END,
-                               summary=CASE WHEN summary='' THEN ? ELSE summary END,
                                updated_at=CURRENT_TIMESTAMP WHERE id=?""",
                             (imdb_data.get("imdb_id"), imdb_data.get("imdb_rating"),
-                             imdb_data.get("imdb_votes"), imdb_data.get("imdb_plot") or "",
-                             imdb_data.get("imdb_plot") or "", row["id"]),
+                             imdb_data.get("imdb_votes"), row["id"]),
                         )
                         library.save_rating(conn, row["id"], "imdb", imdb_data.get("imdb_rating"),
                                             imdb_data.get("imdb_votes"), 10,

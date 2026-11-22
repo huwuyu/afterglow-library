@@ -3,7 +3,7 @@ import { addWork, asset, previewWork } from "../lib/api";
 import type { SearchResult, Work } from "../lib/types";
 import { Button, COLORS, Cover, Eyebrow, RatingLine } from "./ui";
 
-export function ExternalDetail(props: { item: SearchResult; ratingSources: string[]; contentLanguage: string; onBack: () => void; onAdded: (id: number) => void }) {
+export function ExternalDetail(props: { item: SearchResult; ratingSources: string[]; onBack: () => void; onAdded: (id: number) => void }) {
   const work = signal<Work | null>(null);
   const loading = signal(true);
   const error = signal("");
@@ -73,9 +73,9 @@ export function ExternalDetail(props: { item: SearchResult; ratingSources: strin
                   </Each>
                 </View>
                 <View class="gap-1">
-                  <Eyebrow color={COLORS.amber}>{props.contentLanguage === "en" ? "ENGLISH SYNOPSIS · IMDb" : "中文简介 · 豆瓣"}</Eyebrow>
-                  <Text style={{ fontFamily: props.contentLanguage === "en" ? "Iowan Old Style" : "Songti SC", fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>
-                    {(props.contentLanguage === "en" ? (work()!.summary_en || work()!.summary_zh) : (work()!.summary_zh || work()!.summary_en)) || "暂无简介。"}
+                  <Eyebrow color={COLORS.amber}>{"中文简介 · 豆瓣"}</Eyebrow>
+                  <Text style={{ fontFamily: "Songti SC", fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>
+                    {(work()!.summary_zh || work()!.summary) || "暂无简介。"}
                   </Text>
                 </View>
                 {error() ? <Text style={{ fontSize: 10, color: COLORS.clay }}>{error()}</Text> : null}

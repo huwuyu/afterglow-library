@@ -526,15 +526,15 @@ def _year(value: str) -> Optional[int]:
 def _season_tmdb_data(work: dict[str, Any], season_no: int) -> tuple[Optional[dict[str, Any]], list[dict[str, Any]]]:
     tmdb_id = int(work["tmdb_id"])
     zh = tmdb.details(tmdb_id, "tv", "zh-CN") or {}
-    en = tmdb.details(tmdb_id, "tv", "en-US") or {}
+    en = zh
     sz = tmdb.season_details(tmdb_id, season_no, "zh-CN") or {}
-    se = tmdb.season_details(tmdb_id, season_no, "en-US") or {}
+    se = sz
     if not zh or not sz:
         return None, []
     zh_name = zh.get("name") or work.get("title", "")
     en_name = en.get("name") or zh.get("original_name") or zh_name
     title_zh = f"{zh_name} 第{season_no}季"
-    title_en = f"{en_name} Season {season_no}"
+    title_en = ""
     poster = sz.get("poster_path") or zh.get("poster_path")
     cover = (tmdb.IMAGE + poster) if poster else (work.get("cover_url") or "")
     episodes = []
@@ -556,7 +556,7 @@ def _season_tmdb_data(work: dict[str, Any], season_no: int) -> tuple[Optional[di
         "title": title_zh, "title_zh": title_zh, "title_en": title_en,
         "original_title": en_name, "year": _year(sz.get("air_date") or zh.get("first_air_date") or ""),
         "summary_zh": sz.get("overview") or zh.get("overview") or "",
-        "summary_en": se.get("overview") or en.get("overview") or "",
+        "summary_en": "",
         "summary": sz.get("overview") or zh.get("overview") or "",
         "cover_url": cover, "season_poster": cover, "runtime_minutes": None,
         "episodes_count": len(episodes), "seasons_count": 1,
@@ -602,15 +602,15 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         if original_cover and not season_no:
             merged["cover_url"] = original_cover
         if tmdb_data and tmdb_data.get("tmdb_id"):
-            poster_map = ({"en": tmdb_data.get("season_poster", ""), "zh": tmdb_data.get("season_poster", "")} if season_no
+            poster_map = ({"zh": tmdb_data.get("season_poster", "")} if season_no
                           else tmdb.posters(int(tmdb_data["tmdb_id"]), work.get("media_type", "movie")))
             for lang, url in poster_map.items():
                 if url:
                     library.add_poster(conn, work_id, "tmdb", "zh" if lang == "zh" else ("en" if lang == "en" else ""), url)
             if season_no:
-                merged["cover_url"] = poster_map.get("en") or ""
+                merged["cover_url"] = poster_map.get("zh") or ""
             elif not merged.get("cover_url"):
-                merged["cover_url"] = poster_map.get("zh") or poster_map.get("en") or poster_map.get("neutral") or ""
+                merged["cover_url"] = poster_map.get("zh") or poster_map.get("neutral") or ""
             library.save_source(conn, work_id, "tmdb", str(tmdb_data.get("tmdb_id") or ""), tmdb_data.get("tmdb_url", ""), "ok", tmdb_data)
             library.save_summary(conn, work_id, "tmdb", "zh", tmdb_data.get("summary_zh", ""))
             library.save_summary(conn, work_id, "tmdb", "en", tmdb_data.get("summary_en", ""))
@@ -669,31 +669,6 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             if imdb_data:
                 merged["imdb_id"] = imdb_data.get("imdb_id") or merged.get("imdb_id")
                 merged["imdb_rating"] = imdb_data.get("imdb_rating") or merged.get("imdb_rating")
-                # IMDb is a supplement, never an override: only fill gaps left by TMDB.
-                if imdb_data.get("imdb_plot") and not merged.get("summary_en"):
-                    merged["summary_en"] = imdb_data["imdb_plot"]
-                    merged["summary"] = merged.get("summary") or imdb_data["imdb_plot"]
-                    library.save_summary(conn, work_id, "imdb", "en", imdb_data["imdb_plot"])
-                if imdb_data.get("imdb_cover") and not merged.get("cover_url"):
-                    merged["cover_url"] = imdb_data["imdb_cover"]
-                if imdb_data.get("imdb_runtime_minutes") and not merged.get("runtime_minutes"):
-                    merged["runtime_minutes"] = imdb_data["imdb_runtime_minutes"]
-                if imdb_data.get("imdb_episodes") and not merged.get("episodes_count"):
-                    merged["episodes_count"] = imdb_data["imdb_episodes"]
-                if imdb_data.get("imdb_genres") and not merged.get("genres"):
-                    merged["genres"] = imdb_data["imdb_genres"]
-                meta = dict(merged.get("metadata") or {})
-                if not meta.get("actors"):
-                    extra = imdb.credits(str(merged.get("imdb_id") or "")) if merged.get("imdb_id") else None
-                    if extra and extra.get("cast"):
-                        cast = extra["cast"]
-                        names = [c["name"] for c in cast if c.get("name")]
-                        meta["actors_en"] = names
-                        meta["actor_images_en"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
-                        meta["actor_ids_en"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
-                        meta["actors"] = names
-                        meta["actor_images"] = meta["actor_images_en"]
-                merged["metadata"] = meta
                 library.save_source(conn, work_id, "imdb", str(merged.get("imdb_id") or ""),
                                     f"https://www.imdb.com/title/{merged.get('imdb_id')}/" if merged.get("imdb_id") else "", "ok", imdb_data)
                 library.save_rating(conn, work_id, "imdb", imdb_data.get("imdb_rating"), imdb_data.get("imdb_votes"), 10,

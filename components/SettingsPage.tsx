@@ -19,10 +19,6 @@ export function SettingsPage(props: {
   const actorSources = signal<string[]>(parseSources(props.data.settings.actor_sources, ["tmdb", "douban"]));
   const showRatings = signal<boolean>((props.data.settings.show_ratings || "1") !== "0");
   const showReviews = signal<boolean>((props.data.settings.show_reviews || "1") !== "0");
-  const contentLanguage = signal<string>(props.data.settings.content_language === "en" ? "en" : "zh");
-  effect(() => {
-    contentLanguage.set(props.data.settings.content_language === "en" ? "en" : "zh");
-  });
   const syncDouban = signal<boolean>((props.data.settings.sync_douban || "1") !== "0");
   const tmdb = signal<any>(null);
   const tmdbValue = signal("");
@@ -47,7 +43,7 @@ export function SettingsPage(props: {
   };
 
   const toggleIn = (current: string[], key: string) => current.includes(key) ? current.filter((x) => x !== key) : [...current, key];
-  const en = contentLanguage() === "en";
+  const en = false;
   const L = (zh: string, text: string) => en ? text : zh;
   const derivedPersist = (ratings = ratingSources(), actors = actorSources()) => [
     ...ratings,
@@ -60,7 +56,7 @@ export function SettingsPage(props: {
       persist_sources: JSON.stringify(derivedPersist(ratings, actors)),
       show_ratings: showRatings() ? "1" : "0",
       show_reviews: showReviews() ? "1" : "0",
-      content_language: contentLanguage(),
+      content_language: "zh",
       sync_douban: syncDouban() ? "1" : "0",
     });
   };
@@ -213,7 +209,6 @@ export function SettingsPage(props: {
         <View class="flex-row flex-wrap gap-2">
           <Chip label={showRatings() ? L("评分显示：开", "Ratings: on") : L("评分显示：关", "Ratings: off")} active={showRatings()} onPress={() => { showRatings.set(!showRatings()); void saveSourceState(ratingSources(), actorSources()); }} color={showRatings() ? COLORS.amber : COLORS.faint} />
           <Chip label={showReviews() ? L("评价显示：开", "Reviews: on") : L("评价显示：关", "Reviews: off")} active={showReviews()} onPress={() => { showReviews.set(!showReviews()); void saveSourceState(ratingSources(), actorSources()); }} color={showReviews() ? COLORS.amber : COLORS.faint} />
-          <Chip label={contentLanguage() === "en" ? "Content: English" : "内容语言：中文"} active={true} onPress={() => { contentLanguage.set(contentLanguage() === "en" ? "zh" : "en"); void saveSourceState(ratingSources(), actorSources()); }} color={COLORS.sage} />
           <Chip label={syncDouban() ? L("豆瓣同步：开", "Douban sync: on") : L("豆瓣同步：关", "Douban sync: off")} active={syncDouban()} onPress={() => { syncDouban.set(!syncDouban()); void saveSourceState(ratingSources(), actorSources()); }} color={syncDouban() ? COLORS.sage : COLORS.faint} />
         </View>
         <Text style={{ fontSize: 9, color: COLORS.faint }}>{L("显示控制只影响界面；豆瓣同步控制详情页「保存修改」是否默认推送豆瓣。", "Display options affect the UI only; Douban sync controls whether detail edits are pushed by default.")}</Text>

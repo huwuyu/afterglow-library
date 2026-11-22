@@ -17,9 +17,7 @@ import { COLORS, BrandMark } from "./components/ui";
 
 function ratingOrder(settings: any): string[] {
   const selected = parseSources(settings?.rating_sources);
-  const order = settings?.content_language === "en"
-    ? ["imdb", "tmdb", "douban"]
-    : ["douban", "imdb", "tmdb"];
+  const order = ["douban", "imdb", "tmdb"];
   if ((settings?.show_ratings || "1") === "0") return [];
   return order.filter((key) => selected.includes(key));
 }
@@ -312,11 +310,11 @@ function App() {
       <If when={data()} else={<Splash error={error()} />}>
         {(model) => (
           <View class="flex-1 flex-row">
-            <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} contentLanguage={model().settings.content_language === "en" ? "en" : "zh"} onToggleLanguage={() => { void doSaveSettings({ content_language: model().settings.content_language === "en" ? "zh" : "en" }); }} />
+            <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} />
             <View class="flex-1 flex-col min-w-0">
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
-                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={ratingOrder(model().settings)} contentLanguage={model().settings.content_language === "en" ? "en" : "zh"} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
+                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={ratingOrder(model().settings)} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
                 </If>
                 <If when={view() === "series"}>
                   <SeriesPage series={model().series} onOpen={openWork} />
@@ -371,7 +369,7 @@ function App() {
                         canSync={model().auth.logged_in && !!w().douban_id}
                         syncDefault={(model().settings.sync_douban || "1") !== "0"}
                         showReviews={(model().settings.show_reviews || "1") !== "0"}
-                        contentLanguage={model().settings.content_language === "en" ? "en" : "zh"}
+                       
                         ratingSources={ratingOrder(model().settings)}
                         persistSources={parseSources(model().settings.persist_sources)}
                       />
@@ -385,7 +383,7 @@ function App() {
                   <ExternalDetail
                     item={searchItem()!}
                     ratingSources={ratingOrder(model().settings)}
-                    contentLanguage={model().settings.content_language === "en" ? "en" : "zh"}
+                   
                     onBack={() => go(externalBack())}
                     onAdded={(id: number) => {
                       const back = externalBack();
