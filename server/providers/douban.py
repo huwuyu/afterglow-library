@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 import time
 from datetime import datetime
@@ -10,10 +11,12 @@ import httpx
 
 from ..auth import headers as auth_headers
 
-UA = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Firefox/145.0"
+UAS = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Firefox/145.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
 )
+UA = UAS[0]
 HEADERS = {
     "User-Agent": UA,
     "Referer": "https://m.douban.com/",
@@ -35,13 +38,16 @@ _last_request = 0.0
 def _throttle(min_gap: float = 1.4) -> None:
     global _last_request
     gap = time.monotonic() - _last_request
-    if gap < min_gap:
-        time.sleep(min_gap - gap)
+    # A little jitter avoids a perfectly periodic request signature.
+    wait = max(min_gap, random.uniform(min_gap, min_gap + 1.6))
+    if gap < wait:
+        time.sleep(wait - gap)
     _last_request = time.monotonic()
 
 
 def client() -> httpx.Client:
     merged = dict(HEADERS)
+    merged["User-Agent"] = random.choice(UAS)
     merged.update(auth_headers())
     merged["Referer"] = "https://m.douban.com/"
     return httpx.Client(headers=merged, timeout=25, follow_redirects=True)
@@ -49,10 +55,27 @@ def client() -> httpx.Client:
 
 _LAST_ERROR = ""
 _BLOCKED_UNTIL = 0.0
+_LAST_WARM = 0.0
+_WARM_EVERY = 8 * 60
 
 
 def last_error() -> str:
     return _LAST_ERROR
+
+
+def _warmup() -> None:
+    """Occasionally load the ordinary mobile homepage before API calls."""
+    global _LAST_WARM
+    if time.monotonic() < _BLOCKED_UNTIL or time.monotonic() - _LAST_WARM < _WARM_EVERY:
+        return
+    _LAST_WARM = time.monotonic()
+    _throttle()
+    try:
+        with client() as c:
+            c.headers["Referer"] = "https://www.douban.com/"
+            c.get("https://m.douban.com/")
+    except Exception:
+        pass
 
 
 def _get_json(url: str, params: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
@@ -64,6 +87,10 @@ def _get_json(url: str, params: Optional[dict[str, Any]] = None) -> Optional[dic
     _throttle()
     try:
         with client() as c:
+            if "/subject/" in url:
+                c.headers["Referer"] = "https://movie.douban.com/"
+            elif "search" in url:
+                c.headers["Referer"] = "https://search.douban.com/"
             r = c.get(url, params=params)
             if r.status_code != 200:
                 try:
@@ -254,6 +281,7 @@ def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[s
 
 
 def subject(media_type: str, douban_id: str, retry: bool = True) -> Optional[dict[str, Any]]:
+    _warmup()
     if media_type == "tv":
         media_type = "movie"
     # Rate limiting is temporary: back off and retry before giving up.
