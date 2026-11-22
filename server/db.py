@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS works (
     runtime_minutes INTEGER,
     episodes_count INTEGER,
     seasons_count INTEGER,
+    season_number INTEGER,
     series_id INTEGER REFERENCES series(id) ON DELETE SET NULL,
     series_order INTEGER,
     source TEXT DEFAULT 'douban',
@@ -317,7 +318,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
         ("summary_zh", "TEXT DEFAULT ''"), ("summary_en", "TEXT DEFAULT ''"),
         ("tmdb_id", "TEXT"), ("tmdb_rating", "REAL"), ("tmdb_votes", "INTEGER"), ("tmdb_url", "TEXT DEFAULT ''"),
         ("title_zh", "TEXT DEFAULT ''"), ("title_en", "TEXT DEFAULT ''"),
-        ("cover_image_id", "INTEGER"),
+        ("cover_image_id", "INTEGER"), ("season_number", "INTEGER"),
     ):
         if name not in wcols:
             conn.execute(f"ALTER TABLE works ADD COLUMN {name} {sqltype}")

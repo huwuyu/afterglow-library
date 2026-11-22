@@ -50,6 +50,7 @@ export interface Work {
   runtime_minutes?: number | null;
   episodes_count?: number | null;
   seasons_count?: number | null;
+  season_number?: number | null;
   series_id?: number | null;
   series_order?: number | null;
   entry: Entry | null;

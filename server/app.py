@@ -533,7 +533,8 @@ def _season_tmdb_data(work: dict[str, Any], season_no: int) -> tuple[Optional[di
         return None, []
     zh_name = zh.get("name") or work.get("title", "")
     en_name = en.get("name") or zh.get("original_name") or zh_name
-    title_zh = f"{zh_name} 第{season_no}季"
+    current_title = work.get("title") or ""
+    title_zh = current_title if ("篇" in current_title or "第" in current_title) else f"{zh_name} 第{season_no}季"
     title_en = ""
     poster = sz.get("poster_path") or zh.get("poster_path")
     cover = (tmdb.IMAGE + poster) if poster else (work.get("cover_url") or "")

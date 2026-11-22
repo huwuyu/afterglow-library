@@ -381,7 +381,9 @@ def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> No
 
 
 def season_number(conn: sqlite3.Connection, work: dict[str, Any]) -> int:
-    """Return 1-based season rank among works sharing the same series and TMDB id."""
+    """Return the explicit season number, or a 1-based rank within a matching series."""
+    if work.get("season_number"):
+        return int(work["season_number"])
     if work.get("media_type") != "tv" or not work.get("series_id") or not work.get("tmdb_id"):
         return 0
     rows = conn.execute(
