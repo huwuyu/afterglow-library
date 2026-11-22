@@ -62,13 +62,28 @@ def _year(value: str) -> Optional[int]:
     return int(m.group(0)) if m else None
 
 
+def _title_queries(title: str, original_title: str = "") -> list[str]:
+    queries: list[str] = []
+    for base in (title, original_title):
+        base = (base or "").strip()
+        if not base:
+            continue
+        candidates = [base]
+        for pattern in (r"\s*第[一二三四五六七八九十0-9]+季$", r"\s*Season\s*\d+$",
+                        r"\s*第[一二三四五六七八九十0-9]+部$", r"\s*第[一二三四五六七八九十0-9]+集$"):
+            cleaned = re.sub(pattern, "", base, flags=re.IGNORECASE).strip()
+            if cleaned and cleaned != base:
+                candidates.append(cleaned)
+        for q in candidates:
+            if q not in queries:
+                queries.append(q)
+    return queries
+
+
 def search(title: str, original_title: str = "", year: Optional[int] = None,
            media_type: str = "movie") -> Optional[dict[str, Any]]:
     kind = "tv" if media_type == "tv" else "movie"
-    queries = []
-    for q in (title, original_title):
-        if q and q not in queries:
-            queries.append(q)
+    queries = _title_queries(title, original_title)
     best: Optional[tuple[int, dict[str, Any]]] = None
     for q in queries:
         data = _get(f"/search/{kind}", {"query": q, "language": "zh-CN", "include_adult": "false"})
@@ -111,11 +126,22 @@ def details(tmdb_id: int, media_type: str, lang: str = "zh-CN") -> Optional[dict
     })
 
 
+def find_by_imdb(imdb_id: str, media_type: str = "movie") -> Optional[dict[str, Any]]:
+    if not imdb_id:
+        return None
+    kind = "tv" if media_type == "tv" else "movie"
+    data = _get(f"/find/{imdb_id}", {"external_source": "imdb_id", "language": "zh-CN"})
+    results = (data or {}).get(f"{kind}_results") or []
+    return results[0] if results else None
+
+
 def full(title: str, original_title: str = "", year: Optional[int] = None,
-         media_type: str = "movie") -> Optional[dict[str, Any]]:
+         media_type: str = "movie", imdb_id: str = "") -> Optional[dict[str, Any]]:
     if media_type not in ("movie", "tv"):
         return None
     found = search(title, original_title, year, media_type)
+    if not found and imdb_id:
+        found = find_by_imdb(imdb_id, media_type)
     if not found:
         return None
     tmdb_id = int(found["id"])

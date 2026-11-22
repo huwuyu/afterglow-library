@@ -171,7 +171,7 @@ def _run(limit: int, force: bool) -> None:
             actors_done = False
             tmdb_data = None
             if "tmdb" in sources and tmdb.configured() and row["media_type"] in ("movie", "tv"):
-                tmdb_data = tmdb.full(row["title"], row["original_title"], row["year"], row["media_type"])
+                tmdb_data = tmdb.full(row["title"], row["original_title"], row["year"], row["media_type"], str(row["imdb_id"] or ""))
                 if tmdb_data:
                     with db() as conn:
                         work = library.get_work(conn, row["id"])
