@@ -116,6 +116,21 @@ test("opens an actor profile and returns to a work", async () => {
   await app.press("id:cast-范伟");
   await app.waitFor("text:PERSON · 豆瓣人物", { timeout: 20000 });
   expect(app.texts()).toContain("相关作品");
+  expect(app.texts()).toContain("全部年代");
+  expect(app.texts()).toContain("海报");
   await app.press("id:person-work-35588177");
   await app.waitFor("text:你的批注", { timeout: 10000 });
+});
+
+
+test("returns from an actor to the work without a blank page", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.press("text:漫长的季节");
+  await app.waitFor("text:CAST · 演员", { timeout: 20000 });
+  await app.press("id:cast-范伟");
+  await app.waitFor("text:PERSON · 豆瓣人物", { timeout: 20000 });
+  await app.press("text:← 返回");
+  await app.waitFor("text:你的批注", { timeout: 10000 });
+  expect(app.texts()).toContain("漫长的季节");
 });

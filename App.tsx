@@ -97,7 +97,6 @@ function App() {
   const openPerson = (name: string) => {
     if (view() !== "person") returnView.set(view());
     personName.set(name);
-    selectedId.set(null);
     view.set("person");
   };
 
@@ -327,7 +326,7 @@ function App() {
                   </Each>
                 </If>
                 <If when={view() === "person"}>
-                  <PersonPage name={personName()} onBack={() => go(returnView())} onOpenWork={openWork} />
+                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} />
                 </If>
                 <If when={view() === "rec" && !!selectedRec()}>
                   <Each of={selectedRec() ? [selectedRec() as Recommendation] : []} key={(r: Recommendation) => r.candidate_id}>
