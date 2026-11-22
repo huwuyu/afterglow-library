@@ -178,6 +178,60 @@ def source_bundle(conn: sqlite3.Connection, work_id: int, source: str, lang: str
         "images": [{**dict(r), "url": image_url(r["url"])} for r in images],
     }
 
+
+def save_source(conn: sqlite3.Connection, work_id: int, source: str, source_id: str = "",
+                url: str = "", status: str = "ok", payload: Optional[dict[str, Any]] = None) -> None:
+    conn.execute(
+        """INSERT INTO work_sources(work_id,source,source_id,url,status,synced_at,payload_json)
+           VALUES(?,?,?,?,?,CURRENT_TIMESTAMP,?)
+           ON CONFLICT(work_id,source) DO UPDATE SET source_id=excluded.source_id,url=excluded.url,
+           status=excluded.status,synced_at=CURRENT_TIMESTAMP,payload_json=excluded.payload_json""",
+        (work_id, source, source_id, url, status, json.dumps(payload or {}, ensure_ascii=False)),
+    )
+
+
+def save_summary(conn: sqlite3.Connection, work_id: int, source: str, lang: str, text: str) -> None:
+    if text:
+        conn.execute(
+            """INSERT INTO work_summaries(work_id,source,lang,text,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)
+               ON CONFLICT(work_id,source,lang) DO UPDATE SET text=excluded.text,updated_at=CURRENT_TIMESTAMP""",
+            (work_id, source, lang, text),
+        )
+
+
+def save_rating(conn: sqlite3.Connection, work_id: int, source: str, score: Any,
+                votes: Any = None, scale: float = 10, url: str = "") -> None:
+    if score is None:
+        return
+    conn.execute(
+        """INSERT INTO work_ratings(work_id,source,score,scale,votes,url,updated_at)
+           VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)
+           ON CONFLICT(work_id,source) DO UPDATE SET score=excluded.score,scale=excluded.scale,
+           votes=excluded.votes,url=excluded.url,updated_at=CURRENT_TIMESTAMP""",
+        (work_id, source, float(score), scale, votes, url),
+    )
+
+
+def save_credits(conn: sqlite3.Connection, work_id: int, source: str, lang: str,
+                 cast: list[dict[str, Any]], directors: list[str], writers: list[str]) -> None:
+    conn.execute("DELETE FROM work_credits WHERE work_id=? AND source=? AND lang=?", (work_id, source, lang))
+    for idx, person in enumerate(cast):
+        name = str(person.get("name") or "").strip()
+        if not name:
+            continue
+        conn.execute(
+            """INSERT OR IGNORE INTO work_credits(work_id,person_id,role,source,lang,name,character,ord,image_url)
+               VALUES(?,?,?,?,?,?,?,?,?)""",
+            (work_id, person.get("id") or person.get("imdb_id") or "", "cast", source, lang, name,
+             person.get("character") or person.get("characters") or "", idx, person.get("image_url") or ""),
+        )
+    for role, people in (("director", directors), ("writer", writers)):
+        for idx, name in enumerate(people or []):
+            conn.execute(
+                """INSERT OR IGNORE INTO work_credits(work_id,role,source,lang,name,ord) VALUES(?,?,?,?,?,?)""",
+                (work_id, role, source, lang, str(name), idx),
+            )
+
 def apply_tmdb(work: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
     """Merge TMDB as the primary metadata source."""
     out = dict(work)

@@ -194,32 +194,23 @@ export function Stars(props: { value: number | null; size?: number; onPick?: (v:
 export function RatingLine(props: { work: Work; compact?: boolean; sources?: string[] }) {
   const work = props.work;
   const sources = props.sources || ["tmdb", "douban", "imdb", "rt"];
+  const rows = sources.map((key) => {
+    if (key === "tmdb" && work.tmdb_rating) return { key, label: "TMDB", value: work.tmdb_rating.toFixed(1), color: COLORS.sage };
+    if (key === "douban" && work.douban_rating) return { key, label: "豆瓣", value: work.douban_rating.toFixed(1), color: COLORS.sage };
+    if (key === "imdb" && work.imdb_rating) return { key, label: "IMDb", value: work.imdb_rating.toFixed(1), color: COLORS.amber };
+    if (key === "rt" && work.rt_rating) return { key, label: "RT", value: `${Math.round(work.rt_rating)}%`, color: COLORS.clay };
+    return null;
+  }).filter(Boolean) as { key: string; label: string; value: string; color: string }[];
   return (
     <View class="flex-row flex-wrap items-center gap-2">
-      {work.tmdb_rating && sources.includes("tmdb") ? (
-        <View class="flex-row items-center gap-1">
-          <Text style={{ fontSize: 9, color: COLORS.sage, fontWeight: "700" }}>TMDB</Text>
-          <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{work.tmdb_rating.toFixed(1)}</Text>
-        </View>
-      ) : null}
-      {work.douban_rating && sources.includes("douban") ? (
-        <View class="flex-row items-center gap-1">
-          <Text style={{ fontSize: 9, color: COLORS.sage, fontWeight: "700" }}>豆瓣</Text>
-          <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{work.douban_rating.toFixed(1)}</Text>
-        </View>
-      ) : null}
-      {work.imdb_rating && sources.includes("imdb") ? (
-        <View class="flex-row items-center gap-1">
-          <Text style={{ fontSize: 9, color: COLORS.amber, fontWeight: "700" }}>IMDb</Text>
-          <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{work.imdb_rating.toFixed(1)}</Text>
-        </View>
-      ) : null}
-      {work.rt_rating && sources.includes("rt") ? (
-        <View class="flex-row items-center gap-1">
-          <Text style={{ fontSize: 9, color: COLORS.clay, fontWeight: "700" }}>RT</Text>
-          <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{Math.round(work.rt_rating)}%</Text>
-        </View>
-      ) : null}
+      <Each of={rows} key={(row) => row.key}>
+        {(row) => (
+          <View class="flex-row items-center gap-1">
+            <Text style={{ fontSize: 9, color: row().color, fontWeight: "700" }}>{row().label}</Text>
+            <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{row().value}</Text>
+          </View>
+        )}
+      </Each>
     </View>
   );
 }

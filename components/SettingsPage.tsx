@@ -62,6 +62,26 @@ export function SettingsPage(props: {
     ratingSources.set(next);
     void saveSourceState(next, actorSources());
   };
+  const moveRatingSource = (key: string, direction: number) => {
+    const current = [...ratingSources()];
+    const index = current.indexOf(key);
+    if (index < 0) return;
+    const target = index + direction;
+    if (target < 0 || target >= current.length) return;
+    [current[index], current[target]] = [current[target], current[index]];
+    ratingSources.set(current);
+    void saveSourceState(current, actorSources());
+  };
+  const RATING_META: Record<string, { label: string; color: string }> = {
+    tmdb: { label: "TMDB", color: COLORS.sage },
+    douban: { label: "豆瓣", color: COLORS.sage },
+    imdb: { label: "IMDb", color: COLORS.amber },
+    rt: { label: "烂番茄", color: COLORS.clay },
+  };
+  const ratingDisplayOrder = [
+    ...ratingSources(),
+    ...Object.keys(RATING_META).filter((key) => !ratingSources().includes(key)),
+  ];
   const toggleActorSource = (key: string) => {
     const next = toggleIn(actorSources(), key);
     actorSources.set(next);
@@ -154,12 +174,24 @@ export function SettingsPage(props: {
           </View>
           <Button label={saving() ? "保存中…" : "保存来源设置"} tone="line" small onPress={saveSources} disabled={saving()} />
         </View>
-        <View class="flex-row flex-wrap items-center gap-2">
-          <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>评分来源</Text>
-          <Chip label="TMDB" active={ratingSources().includes("tmdb")} onPress={() => toggleRatingSource("tmdb")} color={COLORS.sage} />
-          <Chip label="豆瓣" active={ratingSources().includes("douban")} onPress={() => toggleRatingSource("douban")} color={COLORS.sage} />
-          <Chip label="IMDb" active={ratingSources().includes("imdb")} onPress={() => toggleRatingSource("imdb")} color={COLORS.amber} />
-          <Chip label="烂番茄" active={ratingSources().includes("rt")} onPress={() => toggleRatingSource("rt")} color={COLORS.clay} />
+        <View class="gap-2">
+          <View class="flex-row flex-wrap items-center gap-2">
+            <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>评分来源</Text>
+            <Each of={ratingDisplayOrder} key={(key: string) => key}>
+              {(key) => (
+                <View class="flex-row items-center gap-1">
+                  <Chip label={RATING_META[key()].label} active={ratingSources().includes(key())} onPress={() => toggleRatingSource(key())} color={RATING_META[key()].color} />
+                  {ratingSources().includes(key()) ? (
+                    <View class="flex-row">
+                      <View onPress={() => moveRatingSource(key(), -1)} role="button" class="px-1 py-1"><Text style={{ fontSize: 9, color: COLORS.faint }}>↑</Text></View>
+                      <View onPress={() => moveRatingSource(key(), 1)} role="button" class="px-1 py-1"><Text style={{ fontSize: 9, color: COLORS.faint }}>↓</Text></View>
+                    </View>
+                  ) : null}
+                </View>
+              )}
+            </Each>
+          </View>
+          <Text style={{ fontSize: 8, color: COLORS.faint }}>↑↓ 调整评分显示顺序；未勾选的不显示。</Text>
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
           <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>演员资料来源</Text>

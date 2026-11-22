@@ -59,6 +59,14 @@ export async function workEpisodes(workId: number): Promise<any> {
   return request(`/api/works/${workId}/episodes`);
 }
 
+export async function workSources(workId: number): Promise<any> {
+  return request(`/api/works/${workId}/sources`);
+}
+
+export async function workSourceBundle(workId: number, source: string, lang = "zh"): Promise<any> {
+  return request(`/api/works/${workId}/source/${source}?lang=${lang}`);
+}
+
 export async function workPosters(workId: number): Promise<any> {
   return request(`/api/works/${workId}/posters`);
 }

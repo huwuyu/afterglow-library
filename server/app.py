@@ -545,6 +545,15 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                     library.add_poster(conn, work_id, "tmdb", "zh" if lang == "zh" else ("en" if lang == "en" else ""), url)
             if not merged.get("cover_url"):
                 merged["cover_url"] = poster_map.get("zh") or poster_map.get("en") or poster_map.get("neutral") or ""
+            library.save_source(conn, work_id, "tmdb", str(tmdb_data.get("tmdb_id") or ""), tmdb_data.get("tmdb_url", ""), "ok", tmdb_data)
+            library.save_summary(conn, work_id, "tmdb", "zh", tmdb_data.get("summary_zh", ""))
+            library.save_summary(conn, work_id, "tmdb", "en", tmdb_data.get("summary_en", ""))
+            library.save_rating(conn, work_id, "tmdb", tmdb_data.get("tmdb_rating"), tmdb_data.get("tmdb_votes"), 10, tmdb_data.get("tmdb_url", ""))
+            tmeta = tmdb_data.get("metadata") or {}
+            tcast = [{"name": n, "image_url": (tmeta.get("actor_images") or {}).get(n, ""),
+                      "character": (tmeta.get("characters") or {}).get(n, "")} for n in (tmeta.get("actors") or [])]
+            library.save_credits(conn, work_id, "tmdb", "en", tcast, tmeta.get("directors") or [], tmeta.get("writers") or [])
+            library.save_credits(conn, work_id, "tmdb", "zh", tcast, tmeta.get("directors") or [], tmeta.get("writers") or [])
         changed = bool(tmdb_data)
         fresh = douban.subject(
             work.get("media_type", "movie"), str(work.get("douban_id") or ""),
@@ -579,11 +588,23 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                 if not merged.get("summary_zh") and fresh.get("summary"):
                     merged["summary_zh"] = fresh["summary"]
                     merged["summary"] = merged.get("summary_en") or fresh["summary"]
+        if fresh:
+            library.save_source(conn, work_id, "douban", str(work.get("douban_id") or ""), fresh.get("douban_url", ""), "ok", fresh)
+            library.save_summary(conn, work_id, "douban", "zh", fresh.get("summary", ""))
+            library.save_rating(conn, work_id, "douban", fresh.get("douban_rating"), fresh.get("douban_votes"), 10, fresh.get("douban_url", ""))
+            fmeta = fresh.get("metadata") or {}
+            fcast = [{"name": n, "image_url": (fmeta.get("actor_images") or {}).get(n, ""),
+                      "character": (fmeta.get("characters") or {}).get(n, "")} for n in (fmeta.get("actors") or [])]
+            library.save_credits(conn, work_id, "douban", "zh", fcast, fmeta.get("directors") or [], fmeta.get("writers") or [])
         if work.get("media_type") in ("movie", "tv") and "imdb" in sources and (not merged.get("imdb_rating") or not merged.get("summary_en")):
             imdb_data = imdb.enrich(merged, allow_headless=True)
             if imdb_data:
                 merged["imdb_id"] = imdb_data.get("imdb_id") or merged.get("imdb_id")
                 merged["imdb_rating"] = imdb_data.get("imdb_rating") or merged.get("imdb_rating")
+                library.save_source(conn, work_id, "imdb", str(merged.get("imdb_id") or ""),
+                                    f"https://www.imdb.com/title/{merged.get('imdb_id')}/" if merged.get("imdb_id") else "", "ok", imdb_data)
+                library.save_rating(conn, work_id, "imdb", imdb_data.get("imdb_rating"), imdb_data.get("imdb_votes"), 10,
+                                    f"https://www.imdb.com/title/{merged.get('imdb_id')}/" if merged.get("imdb_id") else "")
                 merged["imdb_votes"] = imdb_data.get("imdb_votes") or merged.get("imdb_votes")
                 if imdb_data.get("imdb_plot"):
                     merged["summary_en"] = imdb_data["imdb_plot"]
@@ -631,6 +652,8 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                 merged["rt_rating"] = rt_data.get("rt_rating")
                 merged["rt_votes"] = rt_data.get("rt_votes")
                 merged["rt_url"] = rt_data.get("rt_url")
+                library.save_source(conn, work_id, "rt", "", rt_data.get("rt_url", ""), "ok", rt_data)
+                library.save_rating(conn, work_id, "rt", rt_data.get("rt_rating"), rt_data.get("rt_votes"), 100, rt_data.get("rt_url", ""))
                 changed = True
         if not changed:
             return {"ok": False, "persisted": False, "changed": False,
