@@ -179,19 +179,19 @@ export function SettingsPage(props: {
             <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>评分来源</Text>
             <Each of={ratingDisplayOrder} key={(key: string) => key}>
               {(key) => (
-                <View class="flex-row items-center gap-1">
+                <View
+                  onPanEnd={(e: any) => {
+                    const dx = Number(e?.translation?.x || 0);
+                    if (Math.abs(dx) > 32 && ratingSources().includes(key())) moveRatingSource(key(), dx > 0 ? 1 : -1);
+                  }}
+                  style={{ opacity: ratingSources().includes(key()) ? 1 : 0.45 }}
+                >
                   <Chip label={RATING_META[key()].label} active={ratingSources().includes(key())} onPress={() => toggleRatingSource(key())} color={RATING_META[key()].color} />
-                  {ratingSources().includes(key()) ? (
-                    <View class="flex-row">
-                      <View onPress={() => moveRatingSource(key(), -1)} role="button" class="px-1 py-1"><Text style={{ fontSize: 9, color: COLORS.faint }}>↑</Text></View>
-                      <View onPress={() => moveRatingSource(key(), 1)} role="button" class="px-1 py-1"><Text style={{ fontSize: 9, color: COLORS.faint }}>↓</Text></View>
-                    </View>
-                  ) : null}
                 </View>
               )}
             </Each>
           </View>
-          <Text style={{ fontSize: 8, color: COLORS.faint }}>↑↓ 调整评分显示顺序；未勾选的不显示。</Text>
+          <Text style={{ fontSize: 8, color: COLORS.faint }}>左右拖动调整评分显示顺序；未勾选的不显示。</Text>
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
           <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>演员资料来源</Text>

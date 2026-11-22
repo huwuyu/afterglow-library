@@ -4,6 +4,52 @@ import { asset, mediaLabel, statusLabel, workCast, workEpisodes, workPosters, wo
 import type { Candidate, CastMember, Episode, Series, Work } from "../lib/types";
 import { Button, Chip, COLORS, Cover, Eyebrow, Stars, StatusPill, mediaColor } from "./ui";
 
+function SourcePanel(props: { work: Work; source: string; data: any; loading: boolean; lang: string; onPerson: (name: string) => void }) {
+  const d = props.data;
+  const summaries = d?.summaries || [];
+  const summary = summaries.find((x: any) => x.lang === props.lang) || summaries[0];
+  const rating = (d?.ratings || [])[0];
+  const credits = (d?.credits || []).filter((x: any) => x.role === "cast");
+  const images = d?.images || [];
+  const poster = images.find((x: any) => x.kind === "poster" && x.lang === props.lang) || images.find((x: any) => x.kind === "poster");
+  return (
+    <View class="gap-4 rounded-[18px] border border-[#3a3125] p-5" style={{ backgroundColor: "#17140f" }}>
+      <View class="flex-row flex-wrap items-center justify-between gap-2">
+        <View class="gap-1">
+          <Eyebrow color={COLORS.sage}>{`SOURCE · ${props.source.toUpperCase()}`}</Eyebrow>
+          <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>来源原始资料</Text>
+        </View>
+        <Text style={{ fontSize: 9, color: d?.source?.status === "ok" ? COLORS.sage : COLORS.clay }}>
+          {d?.source?.status || (props.loading ? "读取中…" : "未获取")}
+        </Text>
+      </View>
+      {props.loading ? <Text style={{ fontSize: 10, color: COLORS.muted }}>正在读取该来源…</Text> : null}
+      {!props.loading && d ? (
+        <View class="flex-row flex-wrap gap-5 items-start">
+          {poster ? <View style={{ width: 150, flexShrink: 0 }}><Image src={asset(poster.url)} style={{ width: 150, height: 210, objectFit: "cover", borderRadius: 12 }} /></View> : null}
+          <View class="flex-1 gap-3 min-w-0" style={{ minWidth: 280 }}>
+            <Text style={{ fontFamily: "Songti SC", fontSize: 22, color: COLORS.text }}>{props.work.title}</Text>
+            {rating ? <Text style={{ fontSize: 11, color: COLORS.amber }}>{String(rating.source).toUpperCase()} {rating.scale === 100 ? `${Math.round(rating.score)}%` : Number(rating.score).toFixed(1)}</Text> : <Text style={{ fontSize: 10, color: COLORS.faint }}>该来源没有评分</Text>}
+            <Text style={{ fontSize: 11, lineHeight: 20, color: "#b9ad9b" }}>{summary?.text || "该来源没有简介。"}</Text>
+            {credits.length ? (
+              <View class="flex-row flex-wrap gap-2">
+                <Each of={credits.slice(0, 10)} key={(c: any) => `${c.role}-${c.name}`}>
+                  {(c) => (
+                    <View onPress={() => props.onPerson(c().name)} role="button" class="rounded-full border border-[#3a3125] px-3 py-1.5 active:bg-[#211b14]">
+                      <Text style={{ fontSize: 10, color: COLORS.amberSoft }}>{c().name}</Text>
+                    </View>
+                  )}
+                </Each>
+              </View>
+            ) : <Text style={{ fontSize: 9, color: COLORS.faint }}>该来源没有演员资料。</Text>}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+
 export function WorkDetail(props: {
   work: Work;
   series: Series | null;
@@ -412,51 +458,6 @@ export function WorkDetail(props: {
   );
 }
 
-
-function SourcePanel(props: { work: Work; source: string; data: any; loading: boolean; lang: string; onPerson: (name: string) => void }) {
-  const d = props.data;
-  const summaries = d?.summaries || [];
-  const summary = summaries.find((x: any) => x.lang === props.lang) || summaries[0];
-  const rating = (d?.ratings || [])[0];
-  const credits = (d?.credits || []).filter((x: any) => x.role === "cast");
-  const images = d?.images || [];
-  const poster = images.find((x: any) => x.kind === "poster" && x.lang === props.lang) || images.find((x: any) => x.kind === "poster");
-  return (
-    <View class="gap-4 rounded-[18px] border border-[#3a3125] p-5" style={{ backgroundColor: "#17140f" }}>
-      <View class="flex-row flex-wrap items-center justify-between gap-2">
-        <View class="gap-1">
-          <Eyebrow color={COLORS.sage}>{`SOURCE · ${props.source.toUpperCase()}`}</Eyebrow>
-          <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>来源原始资料</Text>
-        </View>
-        <Text style={{ fontSize: 9, color: d?.source?.status === "ok" ? COLORS.sage : COLORS.clay }}>
-          {d?.source?.status || (props.loading ? "读取中…" : "未获取")}
-        </Text>
-      </View>
-      {props.loading ? <Text style={{ fontSize: 10, color: COLORS.muted }}>正在读取该来源…</Text> : null}
-      {!props.loading && d ? (
-        <View class="flex-row flex-wrap gap-5 items-start">
-          {poster ? <View style={{ width: 150, flexShrink: 0 }}><Image src={asset(poster.url)} style={{ width: 150, height: 210, objectFit: "cover", borderRadius: 12 }} /></View> : null}
-          <View class="flex-1 gap-3 min-w-0" style={{ minWidth: 280 }}>
-            <Text style={{ fontFamily: "Songti SC", fontSize: 22, color: COLORS.text }}>{props.work.title}</Text>
-            {rating ? <Text style={{ fontSize: 11, color: COLORS.amber }}>{String(rating.source).toUpperCase()} {rating.scale === 100 ? `${Math.round(rating.score)}%` : Number(rating.score).toFixed(1)}</Text> : <Text style={{ fontSize: 10, color: COLORS.faint }}>该来源没有评分</Text>}
-            <Text style={{ fontSize: 11, lineHeight: 20, color: "#b9ad9b" }}>{summary?.text || "该来源没有简介。"}</Text>
-            {credits.length ? (
-              <View class="flex-row flex-wrap gap-2">
-                <Each of={credits.slice(0, 10)} key={(c: any) => `${c.role}-${c.name}`}>
-                  {(c) => (
-                    <View onPress={() => props.onPerson(c().name)} role="button" class="rounded-full border border-[#3a3125] px-3 py-1.5 active:bg-[#211b14]">
-                      <Text style={{ fontSize: 10, color: COLORS.amberSoft }}>{c().name}</Text>
-                    </View>
-                  )}
-                </Each>
-              </View>
-            ) : <Text style={{ fontSize: 9, color: COLORS.faint }}>该来源没有演员资料。</Text>}
-          </View>
-        </View>
-      ) : null}
-    </View>
-  );
-}
 
 function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean; syncDefault: boolean; showReviews: boolean }) {
   const status = signal(props.work.entry?.status ?? "wish");
