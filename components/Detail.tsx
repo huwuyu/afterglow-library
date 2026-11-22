@@ -1,7 +1,7 @@
 import { Image, Text, View, effect, signal } from "nsh";
 import { Input } from "nsh/base";
-import { asset, mediaLabel, statusLabel } from "../lib/api";
-import type { Candidate, Series, Work } from "../lib/types";
+import { asset, mediaLabel, statusLabel, workCast } from "../lib/api";
+import type { Candidate, CastMember, Series, Work } from "../lib/types";
 import { Button, COLORS, Cover, Eyebrow, RatingLine, Stars, StatusPill, mediaColor } from "./ui";
 
 export function WorkDetail(props: {
@@ -13,12 +13,29 @@ export function WorkDetail(props: {
   onEnrich: () => Promise<void>;
   onRefreshDetails: (persist: boolean) => Promise<any>;
   onOpen: (id: number) => void;
+  onPerson: (name: string) => void;
   canSync: boolean;
 }) {
   const w = props.work;
   const color = mediaColor(w.media_type);
   const liveSummary = signal("");
   const refreshing = signal(false);
+  const cast = signal<CastMember[]>([]);
+  const castLoading = signal(false);
+  const loadCast = async () => {
+    if (!w.douban_id) return;
+    castLoading.set(true);
+    try {
+      const res = await workCast(w.id);
+      cast.set(res.cast || []);
+    } catch {
+      cast.set([]);
+    } finally {
+      castLoading.set(false);
+    }
+  };
+  void loadCast();
+
   const loadFresh = async (persist: boolean) => {
     refreshing.set(true);
     try {
@@ -92,6 +109,9 @@ export function WorkDetail(props: {
                 </Each>
               </View>
               <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>{w.summary || "暂无简介。"}</Text>
+              <Text style={{ fontSize: 8, color: COLORS.faint }}>
+                简介来源：{w.summary_source === "imdb" ? "IMDb（豆瓣暂无）" : w.summary_source === "douban" ? "豆瓣" : "待固化"}
+              </Text>
               {liveSummary() ? (
                 <View class="gap-2 rounded-[14px] border border-[#4c3e2a] p-4" style={{ backgroundColor: "#1f1a13" }}>
                   <View class="flex-row items-center justify-between">
@@ -107,6 +127,35 @@ export function WorkDetail(props: {
       </View>
 
       <View class="p-6 md:p-9 pt-2 gap-8">
+        {cast().length ? (
+          <View class="gap-3">
+            <View class="flex-row items-center justify-between">
+              <Eyebrow color={COLORS.sage}>CAST · 演员</Eyebrow>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>点击演员查看介绍与作品</Text>
+            </View>
+            <View class="flex-row flex-wrap gap-2">
+              <Each of={cast()} key={(a: CastMember) => a.name}>
+                {(a) => (
+                  <View
+                    testID={`cast-${a().name}`}
+                    onPress={() => props.onPerson(a().name)}
+                    role="button"
+                    class="flex-row items-center gap-2 rounded-full border border-[#3a3125] py-1.5 pl-1.5 pr-3 active:bg-[#211b14]"
+                    style={{ backgroundColor: "#15120e" }}
+                  >
+                    <View class="items-center justify-center rounded-full" style={{ width: 26, height: 26, backgroundColor: "#2b241a" }}>
+                      <Text style={{ fontFamily: "Songti SC", fontSize: 12, color: COLORS.amberSoft }}>{a().name.slice(0, 1)}</Text>
+                    </View>
+                    <Text style={{ fontSize: 10, color: COLORS.text }}>{a().name}</Text>
+                  </View>
+                )}
+              </Each>
+            </View>
+          </View>
+        ) : castLoading() ? (
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>正在读取演员资料…</Text>
+        ) : null}
+
         <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} />
 
         {props.series && props.series.works?.length ? (

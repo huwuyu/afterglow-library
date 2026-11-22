@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+import json
+import sqlite3
+from typing import Any, Optional
+
+from ..db import json_load
+from ..providers import douban
+from . import library
+
+
+def _serialize(row: sqlite3.Row) -> dict[str, Any]:
+    d = dict(row)
+    d["works"] = json_load(d.pop("known_for_json", "[]"), [])
+    d["image_url"] = library.image_url(d.get("image_url", ""))
+    return d
+
+
+def resolve_by_name(conn: sqlite3.Connection, name: str) -> Optional[dict[str, Any]]:
+    name = (name or "").strip()
+    if not name:
+        return None
+    row = conn.execute("SELECT * FROM people WHERE name=? ORDER BY updated_at DESC LIMIT 1", (name,)).fetchone()
+    if row:
+        return _serialize(row)
+    data = douban.search_person(name)
+    if not data:
+        return None
+    works = []
+    for w in data.get("works", []):
+        item = dict(w)
+        existing = library.find_existing(conn, item.get("douban_id", ""), item.get("imdb_id", ""),
+                                         item.get("title", ""), item.get("year"))
+        item["work_id"] = existing
+        item["cover_url"] = library.image_url(item.get("cover_url", ""))
+        works.append(item)
+    pid = "db:" + data.get("douban_id", name)
+    conn.execute(
+        """INSERT INTO people(id,name,douban_id,imdb_id,image_url,bio,source,known_for_json,updated_at)
+           VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+           ON CONFLICT(id) DO UPDATE SET name=excluded.name,image_url=excluded.image_url,
+           bio=excluded.bio,known_for_json=excluded.known_for_json,updated_at=CURRENT_TIMESTAMP""",
+        (pid, data.get("name") or name, data.get("douban_id"), data.get("imdb_id"),
+         data.get("image_url", ""), data.get("bio", ""), "douban",
+         json.dumps(works, ensure_ascii=False)),
+    )
+    return get(conn, pid)
+
+
+def get(conn: sqlite3.Connection, person_id: str) -> Optional[dict[str, Any]]:
+    row = conn.execute("SELECT * FROM people WHERE id=?", (person_id,)).fetchone()
+    return _serialize(row) if row else None
+
+
+def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any]) -> list[dict[str, Any]]:
+    meta = work.get("metadata") or {}
+    names = meta.get("actors") or []
+    if not names and work.get("douban_id"):
+        fresh = douban.subject(work.get("media_type", "movie"), str(work["douban_id"]))
+        if fresh:
+            names = (fresh.get("metadata") or {}).get("actors") or []
+            if names:
+                meta.update(fresh.get("metadata") or {})
+                conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
+                             (json.dumps(meta, ensure_ascii=False), work["id"]))
+    out = []
+    for name in names[:10]:
+        row = conn.execute("SELECT id FROM people WHERE name=? ORDER BY updated_at DESC LIMIT 1", (name,)).fetchone()
+        out.append({"name": name, "person_id": row["id"] if row else None})
+    return out

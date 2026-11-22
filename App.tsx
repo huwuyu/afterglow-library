@@ -10,6 +10,7 @@ import { SettingsPage } from "./components/SettingsPage";
 import { SearchOverlay } from "./components/SearchOverlay";
 import { WorkDetail, RecommendationDetail } from "./components/Detail";
 import { RatingDialog } from "./components/RatingDialog";
+import { PersonPage } from "./components/PersonPage";
 import { COLORS, BrandMark } from "./components/ui";
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
   const selectedId = signal<number | null>(null);
   const selectedRec = signal<Recommendation | null>(null);
   const ratingRec = signal<Recommendation | null>(null);
+  const personName = signal("");
   const syncResult = signal<SyncResult | null>(null);
   const syncing = signal(false);
   const returnView = signal<any>("library");
@@ -90,6 +92,13 @@ function App() {
   const openRec = (rec: Recommendation) => {
     selectedRec.set(rec);
     view.set("rec");
+  };
+
+  const openPerson = (name: string) => {
+    if (view() !== "person") returnView.set(view());
+    personName.set(name);
+    selectedId.set(null);
+    view.set("person");
   };
 
   const saveEntry = async (patch: any) => {
@@ -311,10 +320,14 @@ function App() {
                         onEnrich={enrich}
                         onRefreshDetails={refreshDetails}
                         onOpen={openWork}
+                        onPerson={openPerson}
                         canSync={model().auth.logged_in && !!w().douban_id}
                       />
                     )}
                   </Each>
+                </If>
+                <If when={view() === "person"}>
+                  <PersonPage name={personName()} onBack={() => go(returnView())} onOpenWork={openWork} />
                 </If>
                 <If when={view() === "rec" && !!selectedRec()}>
                   <Each of={selectedRec() ? [selectedRec() as Recommendation] : []} key={(r: Recommendation) => r.candidate_id}>

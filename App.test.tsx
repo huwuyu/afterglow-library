@@ -36,6 +36,7 @@ test("opens Douban account management from Settings", async () => {
   await app.press("设置");
   await app.waitFor("text:DOUBAN ACCOUNT", { timeout: 5000 });
   expect(app.texts()).toContain("豆瓣已连接");
+  expect(app.texts()).toContain("批量固化豆瓣简介");
   await app.press("id:open-douban-settings");
   await app.waitFor("text:豆瓣已连接", { timeout: 10000 });
   expect(app.texts()).toContain("当前账户");
@@ -104,4 +105,17 @@ test("lights half and full stars when clicked", async () => {
   await app.waitFor("id:star-5-fill", { timeout: 5000 });
   await app.press("id:star-5-right");
   await app.waitFor("text:5.0", { timeout: 5000 });
+});
+
+
+test("opens an actor profile and returns to a work", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.press("text:漫长的季节");
+  await app.waitFor("text:CAST · 演员", { timeout: 20000 });
+  await app.press("id:cast-范伟");
+  await app.waitFor("text:PERSON · 豆瓣人物", { timeout: 20000 });
+  expect(app.texts()).toContain("相关作品");
+  await app.press("id:person-work-35588177");
+  await app.waitFor("text:你的批注", { timeout: 10000 });
 });

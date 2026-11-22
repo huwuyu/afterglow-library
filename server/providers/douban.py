@@ -185,6 +185,7 @@ def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[s
         "songs": [x.get("name") for x in (s.get("songs") or []) if isinstance(x, dict) and x.get("name")][:30],
         "aka": s.get("aka") or [],
         "honors": [x.get("title") for x in (s.get("honor_infos") or []) if isinstance(x, dict) and x.get("title")],
+        "actors": [str(x.get("name")) for x in (s.get("actors") or []) if isinstance(x, dict) and x.get("name")][:12],
     }
 
     return {
@@ -208,6 +209,7 @@ def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[s
         "episodes_count": s.get("episodes_count") or None,
         "seasons_count": seasons,
         "metadata": metadata,
+        "summary_source": "douban" if str(s.get("intro") or "").strip() else "",
         "type_label": TYPE_LABEL.get(media_type, media_type),
     }
 
@@ -405,3 +407,85 @@ def collection_items(collection: str, start: int = 0, count: int = 50) -> list[d
         )
         out.append(normalize_subject(item, media_type))
     return out
+
+
+def search_person(name: str) -> Optional[dict[str, Any]]:
+    """Resolve a cast name to a Douban personage and their related works."""
+    name = (name or "").strip()
+    if not name:
+        return None
+    data = _get_json(f"{API}/search", {"q": name, "type": "celebrity", "count": 12})
+    if not data:
+        return None
+    items = (data.get("subjects") or {}).get("items") or []
+    person = None
+    works: list[dict[str, Any]] = []
+    for item in items:
+        target = item.get("target") or {}
+        subtype = target.get("subtype")
+        if subtype == "person" and person is None and str(target.get("title") or "").strip() == name:
+            person = target
+            continue
+        if target.get("target_type") in ("movie", "tv", "book") or target.get("type") in ("movie", "tv", "book"):
+            try:
+                w = _normalize_search_target(target, "movie")
+                if w.get("media_type") in ("movie", "tv", "book"):
+                    works.append(w)
+            except Exception:
+                pass
+    if not person:
+        return None
+    extra = person.get("extra") or {}
+    info = extra.get("info") or []
+    imdb_id = ""
+    for pair in info:
+        if isinstance(pair, list) and len(pair) >= 2 and "IMDb" in str(pair[0]):
+            imdb_id = str(pair[1]).strip()
+    cover = (person.get("cover") or {}).get("large") or {}
+    bio = str(extra.get("short_info") or "").strip()
+    person_id = str(person.get("id") or "")
+    if person_id:
+        page_bio = personage_bio(person_id)
+        if page_bio:
+            bio = page_bio
+        try:
+            pdata = _get_json(f"{API}/personage/{person_id}")
+            cid = str((pdata or {}).get("celebrity_id") or "")
+            if cid:
+                wd = _get_json(f"{API}/celebrity/{cid}/works", {"start": 0, "count": 20})
+                works = []
+                for item in (wd or {}).get("works", []):
+                    work_data = item.get("work") or {}
+                    if not work_data.get("id"):
+                        continue
+                    try:
+                        works.append(normalize_subject(work_data, "movie"))
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+    return {
+        "douban_id": person_id,
+        "name": str(person.get("title") or name),
+        "latin_name": str(person.get("latin_title") or ""),
+        "imdb_id": imdb_id,
+        "image_url": str(cover.get("url") or ""),
+        "bio": bio,
+        "works": works[:20],
+        "url": str(person.get("url") or ""),
+    }
+
+
+def personage_bio(douban_id: str) -> str:
+    _throttle(0.8)
+    try:
+        with client() as c:
+            r = c.get(f"https://www.douban.com/personage/{douban_id}/")
+            if r.status_code != 200:
+                return ""
+            m = re.search(r'<meta[^>]+property="og:description"[^>]+content="([^"]*)"', r.text)
+            if m:
+                return m.group(1).replace("&quot;", '"').replace("&amp;", "&").strip()
+    except Exception:
+        pass
+    return ""

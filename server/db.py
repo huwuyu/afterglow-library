@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS works (
     series_id INTEGER REFERENCES series(id) ON DELETE SET NULL,
     series_order INTEGER,
     source TEXT DEFAULT 'douban',
+    summary_source TEXT,
+    summary_synced_at TEXT,
     metadata_json TEXT DEFAULT '{}',
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP
@@ -80,6 +82,18 @@ CREATE TABLE IF NOT EXISTS entries (
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
     remote_snapshot_json TEXT,
     remote_synced_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS people (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    douban_id TEXT,
+    imdb_id TEXT,
+    image_url TEXT DEFAULT '',
+    bio TEXT DEFAULT '',
+    source TEXT DEFAULT 'douban',
+    known_for_json TEXT DEFAULT '[]',
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS profile (
@@ -179,6 +193,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE entries ADD COLUMN remote_snapshot_json TEXT")
     if "remote_synced_at" not in cols:
         conn.execute("ALTER TABLE entries ADD COLUMN remote_synced_at TEXT")
+    wcols = {row["name"] for row in conn.execute("PRAGMA table_info(works)").fetchall()}
+    if "summary_source" not in wcols:
+        conn.execute("ALTER TABLE works ADD COLUMN summary_source TEXT")
+    if "summary_synced_at" not in wcols:
+        conn.execute("ALTER TABLE works ADD COLUMN summary_synced_at TEXT")
 
 
 def _migrate_rating_scale(conn: sqlite3.Connection) -> None:

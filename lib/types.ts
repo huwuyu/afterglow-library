@@ -1,6 +1,6 @@
 export type MediaType = "movie" | "tv" | "music" | "book";
 export type EntryStatus = "done" | "wish" | "doing" | "dropped";
-export type View = "library" | "series" | "discover" | "import" | "settings" | "detail" | "rec";
+export type View = "library" | "series" | "discover" | "import" | "settings" | "detail" | "rec" | "person";
 
 export interface Entry {
   status: EntryStatus;
@@ -47,6 +47,8 @@ export interface Work {
   entry: Entry | null;
   series_works?: Work[];
   series?: Series | null;
+  metadata?: any;
+  summary_source?: string | null;
   source?: string;
   created_at?: string;
   updated_at?: string;
@@ -77,6 +79,35 @@ export interface Stats {
   by_type: Record<string, { total: number; done: number; wish: number; doing: number; dropped: number; rating: number; rated: number }>;
   top_genres: [string, number][];
   top_creators: [string, number][];
+}
+
+export interface CastMember {
+  name: string;
+  person_id?: string | null;
+}
+
+export interface PersonWork {
+  media_type: MediaType;
+  title: string;
+  year?: number | null;
+  creator?: string;
+  cover_url?: string;
+  douban_id?: string | null;
+  imdb_id?: string | null;
+  douban_rating?: number | null;
+  genres?: string[];
+  type_label?: string;
+  work_id?: number | null;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  douban_id?: string;
+  imdb_id?: string;
+  image_url?: string;
+  bio?: string;
+  works: PersonWork[];
 }
 
 export interface PersonaAxis {
@@ -155,6 +186,17 @@ export interface Settings {
   persona_note: string;
   poster_scale?: string;
   douban_last_sync?: string;
+}
+
+export interface SummaryJob {
+  running: boolean;
+  total: number;
+  done: number;
+  updated: number;
+  failed: number;
+  message: string;
+  started_at?: string | null;
+  finished_at?: string | null;
 }
 
 export interface SyncConflict {

@@ -3,6 +3,7 @@ import { Input } from "nsh/base";
 import { API_BASE } from "../lib/api";
 import type { Bootstrap, Settings } from "../lib/types";
 import { Button, COLORS, Divider, Eyebrow, SectionTitle } from "./ui";
+import { MaintenanceCard } from "./MaintenanceCard";
 
 export function SettingsPage(props: {
   data: Bootstrap;
@@ -96,6 +97,7 @@ export function SettingsPage(props: {
         </View>
 
         <View class="w-full xl:w-[360px] gap-4">
+          <MaintenanceCard />
           <InfoCard
             title="数据来源"
             lines={[

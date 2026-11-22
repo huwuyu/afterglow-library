@@ -43,6 +43,18 @@ export async function removeEntry(workId: number): Promise<any> {
   return request(`/api/works/${workId}/entry`, { method: "DELETE" });
 }
 
+export async function workCast(workId: number): Promise<any> {
+  return request(`/api/works/${workId}/cast`);
+}
+
+export async function resolvePerson(name: string): Promise<any> {
+  return request(`/api/people/resolve?name=${encodeURIComponent(name)}`);
+}
+
+export async function getPerson(id: string): Promise<any> {
+  return request(`/api/people/${encodeURIComponent(id)}`);
+}
+
 export async function previewWork(mediaType: string, doubanId: string, title = "", year = 0): Promise<any> {
   const params = new URLSearchParams({ media_type: mediaType, douban_id: doubanId, title, year: String(year || 0), enrich: "1" });
   return request(`/api/preview?${params.toString()}`);
@@ -50,6 +62,14 @@ export async function previewWork(mediaType: string, doubanId: string, title = "
 
 export async function refreshWork(workId: number, persist = true): Promise<any> {
   return request(`/api/works/${workId}/refresh?persist=${persist ? 1 : 0}`, { method: "POST" });
+}
+
+export async function startSummaryRefresh(limit = 400, force = false): Promise<any> {
+  return request(`/api/works/refresh-summaries?limit=${limit}&force=${force ? 1 : 0}`, { method: "POST" });
+}
+
+export async function summaryRefreshStatus(): Promise<any> {
+  return request("/api/works/refresh-summaries/status");
 }
 
 export async function syncDouban(): Promise<any> {

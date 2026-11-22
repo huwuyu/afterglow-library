@@ -41,7 +41,7 @@ export function Sidebar(props: {
           <Eyebrow>YOUR PRIVATE ARCHIVE</Eyebrow>
           <View class="gap-1 pt-2">
             {NAV.map((item) => {
-              const active = props.view === item.view || (props.view === "detail" && item.view === "library") || (props.view === "rec" && item.view === "discover") || (props.view === "import" && item.view === "settings");
+              const active = props.view === item.view || (props.view === "detail" && item.view === "library") || (props.view === "person" && item.view === "library") || (props.view === "rec" && item.view === "discover") || (props.view === "import" && item.view === "settings");
               return (
                 <View
                   onPress={() => props.onNavigate(item.view)}
@@ -102,7 +102,7 @@ export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => vo
   return (
     <View class="flex md:hidden flex-row items-center justify-around" style={{ height: 58, flexShrink: 0, borderTopWidth: 1, borderTopColor: COLORS.line, backgroundColor: "#12100d" }}>
       {NAV.map((item) => {
-        const active = props.view === item.view || (props.view === "detail" && item.view === "library") || (props.view === "rec" && item.view === "discover") || (props.view === "import" && item.view === "settings");
+        const active = props.view === item.view || (props.view === "detail" && item.view === "library") || (props.view === "person" && item.view === "library") || (props.view === "rec" && item.view === "discover") || (props.view === "import" && item.view === "settings");
         return (
           <View onPress={() => props.onNavigate(item.view)} role="button" class="items-center gap-1 px-2 py-1">
             <Text style={{ fontSize: 8, color: active ? COLORS.amber : "#5d5346" }}>{item.index}</Text>
@@ -122,7 +122,7 @@ export function TopBar(props: {
   onClear: () => void;
   onHome: () => void;
 }) {
-  const baseLabel = ({ library: "图书馆", series: "系列", discover: "发现", import: "豆瓣账户", settings: "设置" } as Record<string, string>)[props.view] || "图书馆";
+  const baseLabel = ({ library: "图书馆", series: "系列", discover: "发现", import: "豆瓣账户", settings: "设置", person: "演员" } as Record<string, string>)[props.view] || "图书馆";
   const label = props.view === "detail" ? "作品档案" : props.view === "rec" ? "策展详情" : baseLabel;
   return (
     <View

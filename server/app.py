@@ -22,7 +22,7 @@ from . import auth
 from .db import APP_ROOT, DB_PATH, IMAGE_CACHE_DIR, db, init_db, json_load, work_from_row
 from .models import EntryPatch, ImportRequest, RecommendationSave, SettingPatch, SyncResolve, WorkCreate
 from .providers import douban, douban_write, imdb
-from .services import douban_sync, library, persona, recommend
+from .services import douban_sync, library, maintenance, people, persona, recommend
 
 APP_NAME = "拾光 Afterglow"
 VERSION = "1.0.0"
@@ -515,13 +515,17 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                     "runtime_minutes", "episodes_count", "seasons_count", "metadata"):
             if fresh.get(key) not in (None, "", []):
                 merged[key] = fresh[key]
+        if fresh.get("summary"):
+            merged["summary_source"] = "douban"
         if work.get("media_type") in ("movie", "tv") and not merged.get("imdb_rating"):
             imdb_data = imdb.enrich(merged, allow_headless=True)
             if imdb_data:
                 merged["imdb_id"] = imdb_data.get("imdb_id")
                 merged["imdb_rating"] = imdb_data.get("imdb_rating")
                 merged["imdb_votes"] = imdb_data.get("imdb_votes")
-                merged["summary"] = merged.get("summary") or imdb_data.get("imdb_plot") or ""
+                if not merged.get("summary"):
+                    merged["summary"] = imdb_data.get("imdb_plot") or ""
+                    merged["summary_source"] = "imdb"
         if persist:
             library.update_work(conn, work_id, merged)
             if merged.get("imdb_rating"):
@@ -556,6 +560,45 @@ def resolve_sync(body: SyncResolve) -> dict[str, Any]:
         result = douban_sync.resolve(conn, body.work_id, body.choice)
         refresh_profile(conn)
         return result
+
+
+
+@app.get("/api/works/{work_id}/cast")
+def work_cast(work_id: int) -> dict[str, Any]:
+    with db() as conn:
+        work = library.get_work(conn, work_id)
+        if not work:
+            raise HTTPException(404, "作品不存在")
+        return {"cast": people.cast_for_work(conn, work)}
+
+
+@app.get("/api/people/resolve")
+def person_resolve(name: str) -> dict[str, Any]:
+    with db() as conn:
+        person = people.resolve_by_name(conn, name)
+        if not person:
+            raise HTTPException(404, "没有找到这位演员的豆瓣资料")
+        return {"person": person}
+
+
+@app.get("/api/people/{person_id}")
+def person_get(person_id: str) -> dict[str, Any]:
+    with db() as conn:
+        person = people.get(conn, person_id)
+        if not person:
+            raise HTTPException(404, "演员不存在")
+        return {"person": person}
+
+
+
+@app.post("/api/works/refresh-summaries")
+def refresh_summaries(limit: int = 400, force: int = 0) -> dict[str, Any]:
+    return maintenance.start(min(max(limit, 1), 1000), bool(force))
+
+
+@app.get("/api/works/refresh-summaries/status")
+def refresh_summaries_status() -> dict[str, Any]:
+    return maintenance.status()
 
 
 
