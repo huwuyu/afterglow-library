@@ -51,7 +51,6 @@ function MiniStat(props: { label: string; value: string; suffix?: string; note: 
         <Text style={{ fontFamily: "Iowan Old Style", fontSize: 26, color: COLORS.text, fontWeight: "600" }}>{props.value}</Text>
         {props.suffix ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{props.suffix}</Text> : null}
       </View>
-      <Text class="truncate" style={{ fontSize: 9, color: "#756b5d" }}>{props.note}</Text>
     </View>
   );
 }

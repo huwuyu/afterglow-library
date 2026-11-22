@@ -261,7 +261,6 @@ function StatCard(props: { label: string; value: string; suffix: string; note: s
         <Text style={{ fontFamily: "Iowan Old Style", fontSize: 31, color: COLORS.text, fontWeight: "600" }}>{props.value}</Text>
         <Text style={{ fontSize: 10, color: COLORS.faint }}>{props.suffix}</Text>
       </View>
-      <Text class="truncate" style={{ fontSize: 9, color: "#756b5d" }}>{props.note}</Text>
     </View>
   );
 }
