@@ -138,21 +138,19 @@ def _run(limit: int, force: bool) -> None:
             where = "media_type IN ('movie','tv') AND douban_id IS NOT NULL AND douban_id <> ''"
             if not force:
                 needs = []
+                def not_checked(source: str) -> str:
+                    return ("NOT EXISTS (SELECT 1 FROM work_sources ws WHERE ws.work_id=works.id "
+                            f"AND ws.source='{source}' AND ws.status='not_found')")
                 if "douban" in sources:
-                    needs.append("(summary_zh IS NULL OR summary_zh='')")
+                    needs.append(f"((summary_zh IS NULL OR summary_zh='') AND {not_checked('douban')})")
                 if "imdb" in sources:
-                    needs.append("(summary_en IS NULL OR summary_en='')")
+                    needs.append(f"(imdb_rating IS NULL AND {not_checked('imdb')})")
                 if "rt" in sources:
-                    needs.append("rt_rating IS NULL")
+                    needs.append(f"(rt_rating IS NULL AND {not_checked('rt')})")
                 if "tmdb" in sources:
-                    needs.append("(media_type IN ('movie','tv') AND (tmdb_id IS NULL OR tmdb_rating IS NULL OR summary_zh='' OR summary_en=''))")
+                    needs.append(f"(media_type IN ('movie','tv') AND (tmdb_id IS NULL OR tmdb_rating IS NULL OR summary_zh='' OR summary_en='') AND {not_checked('tmdb')})")
                 if "actors" in sources:
-                    actor_needs = ["(NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0)"]
-                    if "douban" in actor_sources:
-                        actor_needs.append("json_array_length(COALESCE(json_extract(metadata_json,'$.actors_zh'),'[]')) = 0")
-                    if "imdb" in actor_sources:
-                        actor_needs.append("json_array_length(COALESCE(json_extract(metadata_json,'$.actors_en'),'[]')) = 0")
-                    needs.append("(" + " OR ".join(actor_needs) + ")")
+                    needs.append(f"((NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0) AND {not_checked('actors')})")
                 where += " AND (" + " OR ".join(needs) + ")" if needs else " AND 0"
             rows = conn.execute(
                 f"SELECT id,title,original_title,year,media_type,douban_id,imdb_id,imdb_rating,metadata_json,summary_en,rt_rating FROM works WHERE {where} LIMIT ?",
@@ -190,6 +188,12 @@ def _run(limit: int, force: bool) -> None:
                         if actors_done:
                             _state["actors_updated"] += 1
                         _state["message"] = f"TMDB：{row['title']}"
+                    with db() as conn:
+                        library.save_source(conn, row["id"], "tmdb", str(tmdb_data.get("tmdb_id") or ""),
+                                            tmdb_data.get("tmdb_url", ""), "ok", tmdb_data)
+                else:
+                    with db() as conn:
+                        library.save_source(conn, row["id"], "tmdb", "", "", "not_found")
             # Douban is now a fallback for metadata missing from TMDB.
             need_douban = "douban" in sources and (
                 not tmdb_data or not tmdb_data.get("summary_zh") or not ((tmdb_data.get("metadata") or {}).get("actors_zh"))
@@ -225,6 +229,11 @@ def _run(limit: int, force: bool) -> None:
                             _state["actors_updated"] += 1
                             actors_done = True
                         _state["message"] = f"资料：{row['title']}"
+                    with db() as conn:
+                        library.save_source(conn, row["id"], "douban", str(row["douban_id"] or ""), "", "ok", data)
+            elif douban_ready and need_douban:
+                with db() as conn:
+                    library.save_source(conn, row["id"], "douban", str(row["douban_id"] or ""), "", "not_found")
             if "imdb" in sources and not row["imdb_rating"]:
                 imdb_data = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
                                          "year": row["year"], "douban_id": row["douban_id"],
@@ -244,6 +253,9 @@ def _run(limit: int, force: bool) -> None:
                     changed = True
                     with _lock:
                         _state["message"] = f"IMDb 评分：{row['title']}"
+                else:
+                    with db() as conn:
+                        library.save_source(conn, row["id"], "imdb", "", "", "not_found")
             if "rt" in sources and not row["rt_rating"]:
                 rt_data = rt.find(row["title"], row["original_title"], row["year"], row["media_type"])
                 if rt_data:
@@ -257,6 +269,12 @@ def _run(limit: int, force: bool) -> None:
                     with _lock:
                         _state["rt_updated"] += 1
                         _state["message"] = f"烂番茄评分：{row['title']}"
+                else:
+                    with db() as conn:
+                        library.save_source(conn, row["id"], "rt", "", "", "not_found")
+            if "actors" in sources:
+                with db() as conn:
+                    library.save_source(conn, row["id"], "actors", "", "", "ok" if actors_done else "not_found")
             with _lock:
                 _state["done"] += 1
                 if changed:
