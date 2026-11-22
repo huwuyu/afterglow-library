@@ -739,6 +739,40 @@ def work_episodes(work_id: int) -> dict[str, Any]:
                 episodes = library.get_episodes(conn, work_id)
         return {"episodes": episodes}
 
+@app.get("/api/data-audit")
+def data_audit() -> dict[str, Any]:
+    with db() as conn:
+        works = conn.execute(
+            "SELECT id,title,media_type,year,tmdb_id,tmdb_rating,summary_zh,douban_id,metadata_json,season_number FROM works "
+            "WHERE media_type IN ('movie','tv') ORDER BY id"
+        ).fetchall()
+        items: list[dict[str, Any]] = []
+        for w in works:
+            if not w["tmdb_id"]:
+                items.append({"type": "missing_tmdb", "work_id": w["id"], "title": w["title"], "detail": "没有 TMDB ID"})
+            if not w["summary_zh"]:
+                items.append({"type": "missing_summary", "work_id": w["id"], "title": w["title"], "detail": "没有中文简介"})
+            if not w["tmdb_rating"]:
+                items.append({"type": "missing_rating", "work_id": w["id"], "title": w["title"], "detail": "没有 TMDB 评分"})
+            try:
+                actors = json.loads(w["metadata_json"] or "{}").get("actors") or []
+            except Exception:
+                actors = []
+            if not actors:
+                items.append({"type": "missing_actors", "work_id": w["id"], "title": w["title"], "detail": "没有演员资料"})
+        groups = conn.execute(
+            "SELECT tmdb_id,COUNT(*) n,GROUP_CONCAT(title,' / ') titles,"
+            "COUNT(DISTINCT COALESCE(season_number, -id)) seasons "
+            "FROM works WHERE tmdb_id IS NOT NULL AND tmdb_id<>'' AND media_type='tv' "
+            "GROUP BY tmdb_id HAVING n>1"
+        ).fetchall()
+        for g in groups:
+            if g["seasons"] == g["n"]:
+                continue
+            items.append({"type": "duplicate_tmdb", "work_id": 0, "title": g["titles"], "detail": f"同一 TMDB 剧集有 {g['n']} 条，但有季号重复"})
+        counts = {t: sum(1 for x in items if x["type"] == t) for t in ("missing_tmdb", "missing_summary", "missing_rating", "missing_actors", "duplicate_tmdb")}
+        return {"counts": counts, "items": items[:80], "total": len(items)}
+
 
 @app.get("/api/works/{work_id}/sources")
 def work_source_list(work_id: int) -> dict[str, Any]:

@@ -1,5 +1,5 @@
 import { Text, View, signal } from "nsh";
-import { startSummaryRefresh, stopSummaryRefresh, summaryRefreshStatus, summaryStats } from "../lib/api";
+import { dataAudit, startSummaryRefresh, stopSummaryRefresh, summaryRefreshStatus, summaryStats } from "../lib/api";
 import type { SummaryJob } from "../lib/types";
 import { Button, COLORS, Eyebrow, ProgressBar } from "./ui";
 
@@ -9,6 +9,18 @@ export function MaintenanceCard(props: { sources: string[]; lang?: string }) {
   const stats = signal<any>(null);
   const busy = signal(false);
   const notice = signal("");
+  const audit = signal<any>(null);
+  const auditing = signal(false);
+  const runAudit = async () => {
+    auditing.set(true);
+    try {
+      audit.set(await dataAudit());
+    } catch (e: any) {
+      notice.set(e?.message || "检查失败");
+    } finally {
+      auditing.set(false);
+    }
+  };
   let timer: any = null;
   let statusTimer: any = null;
   let requestSeq = 0;
@@ -138,11 +150,37 @@ export function MaintenanceCard(props: { sources: string[]; lang?: string }) {
             onPress={() => { if (!job()?.running) void start(); }}
             disabled={busy() || !!job()?.running}
           />
+          <Button label={auditing() ? "检查中…" : "检查问题数据"} tone="line" small onPress={runAudit} disabled={auditing()} />
           <Text style={{ fontSize: 9, color: notice() ? COLORS.clay : COLORS.faint }}>{job()?.message || notice() || "尚未运行"}</Text>
         </View>
       ) : (
         <Text style={{ fontSize: 9, color: COLORS.clay }}>{en ? "No cache sources selected." : "没有勾选缓存来源，批量缓存不会执行。"}</Text>
       )}
+
+      {audit() ? (
+        <View class="gap-2 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
+          <View class="flex-row flex-wrap items-center justify-between gap-2">
+            <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>数据检查</Text>
+            <Text style={{ fontSize: 9, color: audit().total ? COLORS.amberSoft : COLORS.sage }}>共 {audit().total || 0} 项</Text>
+          </View>
+          <View class="flex-row flex-wrap gap-x-3 gap-y-1">
+            <Text style={{ fontSize: 9, color: COLORS.muted }}>无 TMDB {audit().counts?.missing_tmdb || 0}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.muted }}>无简介 {audit().counts?.missing_summary || 0}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.muted }}>无评分 {audit().counts?.missing_rating || 0}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.muted }}>无演员 {audit().counts?.missing_actors || 0}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.muted }}>重复剧集 {audit().counts?.duplicate_tmdb || 0}</Text>
+          </View>
+          <Each of={(audit().items || []).slice(0, 12)} key={(item: any, i: number) => `${i}-${item.type}-${item.work_id}-${item.title}`}>
+            {(item) => (
+              <View class="flex-row items-center gap-2">
+                <Text style={{ fontSize: 8, color: COLORS.faint }}>{item().type === "duplicate_tmdb" ? "重复" : "缺失"}</Text>
+                <Text class="line-clamp-1" style={{ fontSize: 9, color: COLORS.muted, flex: 1 }}>{item().title}</Text>
+                <Text style={{ fontSize: 8, color: COLORS.faint }}>{item().detail}</Text>
+              </View>
+            )}
+          </Each>
+        </View>
+      ) : null}
 
       {job()?.items?.length ? (
         <View class="gap-1.5 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>

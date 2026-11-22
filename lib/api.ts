@@ -63,6 +63,10 @@ export async function workEpisodes(workId: number): Promise<any> {
   return request(`/api/works/${workId}/episodes`);
 }
 
+export async function dataAudit(): Promise<any> {
+  return request("/api/data-audit");
+}
+
 export async function workSources(workId: number): Promise<any> {
   return request(`/api/works/${workId}/sources`);
 }
