@@ -24,6 +24,7 @@ export function WorkDetail(props: {
   const autoTried = signal(false);
   const loadCast = async () => {
     if (!w.douban_id) return;
+    if (!((w.metadata && w.metadata.actors) || []).length) return;
     castLoading.set(true);
     try {
       const res = await workCast(w.id);
@@ -47,7 +48,8 @@ export function WorkDetail(props: {
 
   effect(() => {
     const work = props.work;
-    if (!autoTried() && work.douban_id && (!work.summary || !work.summary_source)) {
+    const hasActors = !!((work.metadata && work.metadata.actors) || []).length;
+    if (!autoTried() && work.douban_id && (!work.summary || !work.summary_source || !hasActors)) {
       autoTried.set(true);
       void loadFresh();
     }
