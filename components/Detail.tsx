@@ -237,10 +237,15 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
             <View onPress={() => rating.set(Math.min(10, rating() + 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
               <Text style={{ fontSize: 9, color: COLORS.muted }}>+0.5</Text>
             </View>
+            {rating() ? (
+              <View onPress={() => rating.set(0)} role="button" class="px-1.5 py-1">
+                <Text style={{ fontSize: 9, color: COLORS.faint }}>清除</Text>
+              </View>
+            ) : null}
           </View>
         </View>
         <View class="flex-1" />
-        <Text style={{ fontSize: 9, color: COLORS.faint }}>10 分制 · 点星星评分</Text>
+        <Text style={{ fontSize: 9, color: COLORS.faint }}>10 分制 · 星星左半 0.5 / 右半 1 分</Text>
       </View>
 
       <View class="gap-2">

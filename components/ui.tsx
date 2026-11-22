@@ -152,24 +152,40 @@ export function StatusPill(props: { status: string; type: string; small?: boolea
 
 export function Stars(props: { value: number | null; size?: number; onPick?: (v: number) => void }) {
   const value = props.value ?? 0;
-  const full = Math.floor(value);
-  const hasHalf = Math.abs(value - full) >= 0.25;
+  const size = props.size ?? 12;
   return (
     <View class="flex-row items-center gap-1">
-      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-        <View
-          onPress={props.onPick ? () => { const pick = props.onPick; if (pick) pick(n === value ? 0 : n); } : undefined}
-          role={props.onPick ? "button" : undefined}
-          style={{ padding: props.onPick ? 2 : 0 }}
-        >
-          <Text style={{
-            fontSize: props.size ?? 12,
-            color: n <= full ? COLORS.amber : (n === Math.ceil(value) && hasHalf ? COLORS.amberSoft : COLORS.line2),
-          }}>
-            ★
-          </Text>
-        </View>
-      ))}
+      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+        const fill = Math.max(0, Math.min(1, value - (n - 1)));
+        return (
+          <View style={{ width: size, height: size, position: "relative" }}>
+            <Text style={{ position: "absolute", left: 0, top: 0, width: size, height: size, textAlign: "center", fontSize: size, lineHeight: size, color: COLORS.line2 }}>
+              ★
+            </Text>
+            {fill > 0 ? (
+              <View style={{ position: "absolute", left: 0, top: 0, width: `${fill * 100}%`, height: size, overflow: "hidden" }}>
+                <Text style={{ width: size, height: size, textAlign: "center", fontSize: size, lineHeight: size, color: COLORS.amber }}>
+                  ★
+                </Text>
+              </View>
+            ) : null}
+            {props.onPick ? (
+              <View
+                style={{ position: "absolute", left: 0, top: 0, width: "50%", height: size, zIndex: 3 }}
+                onPress={() => { const pick = props.onPick; if (pick) pick(n - 0.5); }}
+                role="button"
+              />
+            ) : null}
+            {props.onPick ? (
+              <View
+                style={{ position: "absolute", left: "50%", top: 0, width: "50%", height: size, zIndex: 3 }}
+                onPress={() => { const pick = props.onPick; if (pick) pick(n); }}
+                role="button"
+              />
+            ) : null}
+          </View>
+        );
+      })}
     </View>
   );
 }

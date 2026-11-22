@@ -15,7 +15,7 @@ test("opens a work and shows the personal margin", async () => {
   await app.waitFor("text:你的批注", { timeout: 10000 });
   expect(app.texts()).toContain("你的评分");
   expect(app.texts()).toContain("保存修改");
-  expect(app.texts()).toContain("10 分制 · 点星星评分");
+  expect(app.texts()).toContain("10 分制 · 星星左半 0.5 / 右半 1 分");
 });
 
 test("explores series and the taste portrait", async () => {

@@ -41,7 +41,7 @@ export function RatingDialog(props: {
           </View>
 
           <View class="gap-2">
-            <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>你的评分（10 分制，可跳过）</Text>
+            <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>你的评分（10 分制，左半星 0.5 / 右半星 1 分，可跳过）</Text>
             <View class="flex-row items-center gap-2">
               <Stars value={rating()} size={22} onPick={(v) => rating.set(v)} />
               <View onPress={() => rating.set(Math.max(0, rating() - 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
@@ -51,6 +51,11 @@ export function RatingDialog(props: {
               <View onPress={() => rating.set(Math.min(10, rating() + 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
                 <Text style={{ fontSize: 9, color: COLORS.muted }}>+0.5</Text>
               </View>
+              {rating() ? (
+                <View onPress={() => rating.set(0)} role="button" class="px-1.5 py-1">
+                  <Text style={{ fontSize: 9, color: COLORS.faint }}>清除</Text>
+                </View>
+              ) : null}
             </View>
           </View>
 
