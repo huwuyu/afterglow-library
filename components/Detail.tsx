@@ -121,8 +121,8 @@ export function WorkDetail(props: {
           </View>
 
           <View class="flex-col md:flex-row gap-8 md:gap-12 items-start">
-            <View style={{ width: 286, flexShrink: 0, maxWidth: "100%" }}>
-              <Cover work={w} ratio={0.68} rounded={20} />
+            <View style={{ width: 330, flexShrink: 0, maxWidth: "100%" }}>
+              <Cover work={w} ratio={0.68} rounded={22} />
               <View class="gap-2 pt-3">
                 <View class="flex-row items-center justify-between">
                   <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>{mediaLabel(w.media_type)}</Text>
