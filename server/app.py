@@ -524,6 +524,9 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         work = library.get_work(conn, work_id)
         if not work:
             raise HTTPException(404, "作品不存在")
+        if work.get("media_type") == "book":
+            return {"ok": False, "persisted": False, "changed": False,
+                    "message": "图书直接使用豆瓣数据，不做固化", "work": work}
         st = library.settings(conn)
         try:
             sources = set(json.loads(st.get("persist_sources") or '["tmdb","douban","imdb","rt"]'))
@@ -867,6 +870,8 @@ def proxy_image(url: str) -> Response:
         or host.endswith(".douban.com") or host.endswith(".doubanio.com")
         or host in ("imdb.com", "www.imdb.com", "m.media-amazon.com")
         or host.endswith(".media-amazon.com")
+        or host in ("image.tmdb.org", "www.themoviedb.org")
+        or host.endswith(".tmdb.org")
     )
     if parsed.scheme not in ("http", "https") or not allowed:
         raise HTTPException(403, "不允许的图片域名")

@@ -194,6 +194,7 @@ export function WorkDetail(props: {
     const work = props.work;
     const hasActors = !!((work.metadata && work.metadata.actors) || []).length;
     const sources = props.persistSources;
+    if (work.media_type === "book") return;
     const needZh = sources.includes("douban") && !work.summary_zh;
     const needEn = sources.includes("imdb") && !work.summary_en;
     const needActors = sources.includes("actors") && !hasActors;
@@ -220,7 +221,7 @@ export function WorkDetail(props: {
           <View class="flex-row items-center justify-between">
             <Button label="← 返回图书馆" tone="quiet" small onPress={props.onBack} />
             <View class="flex-row flex-wrap items-center gap-2">
-              {w.douban_id ? (
+              {w.douban_id && w.media_type !== "book" ? (
                 <Button label={refreshing() ? "更新中…" : "刷新资料（自动保存）"} tone="line" small onPress={loadFresh} disabled={refreshing()} />
               ) : null}
               {w.media_type === "movie" || w.media_type === "tv" ? (
@@ -235,7 +236,7 @@ export function WorkDetail(props: {
               <View class="flex-row flex-wrap items-center gap-2">
                 <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.4 }}>来源</Text>
                 <Chip label="主资料" active={sourceTab() === "main"} onPress={() => openSourceTab("main")} color={COLORS.amber} />
-                <Each of={sourceRows().filter((row: any) => w.media_type === "movie" || w.media_type === "tv" || row.source !== "tmdb")} key={(row: any) => row.source}>
+                <Each of={sourceRows().filter((row: any) => w.media_type === "book" ? row.source === "douban" : true)} key={(row: any) => row.source}>
                   {(row) => (
                     <Chip testID={`source-tab-${row().source}`} label={({ tmdb: "TMDB", douban: "豆瓣", imdb: "IMDb", rt: "烂番茄" } as Record<string, string>)[row().source] || row().source} active={sourceTab() === row().source} onPress={() => openSourceTab(row().source)} color={row().status === "ok" ? COLORS.sage : COLORS.faint} />
                   )}

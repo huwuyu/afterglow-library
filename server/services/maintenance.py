@@ -40,7 +40,7 @@ def stats() -> dict[str, Any]:
                       SUM(CASE WHEN json_valid(metadata_json) AND json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) > 0 THEN 1 ELSE 0 END) AS actors_done,
                       SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS unknown,
                       SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL OR summary_en = '' OR summary_en IS NULL OR rt_rating IS NULL THEN 1 ELSE 0 END) AS pending
-               FROM works WHERE douban_id IS NOT NULL AND douban_id <> ''"""
+               FROM works WHERE media_type IN ('movie','tv') AND douban_id IS NOT NULL AND douban_id <> ''"""
         ).fetchone()
     data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "rt_done", "tmdb_done", "tmdb_total", "actors_done", "unknown", "pending")}
     data["zh_pending"] = max(0, data["total"] - data["zh_done"])
@@ -135,7 +135,7 @@ def _run(limit: int, force: bool) -> None:
                 sources = set(json.loads(raw_sources[0])) if raw_sources else {"douban", "imdb", "rt"}
             except Exception:
                 sources = {"douban", "imdb", "rt"}
-            where = "douban_id IS NOT NULL AND douban_id <> ''"
+            where = "media_type IN ('movie','tv') AND douban_id IS NOT NULL AND douban_id <> ''"
             if not force:
                 needs = []
                 if "douban" in sources:
