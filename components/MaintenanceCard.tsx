@@ -32,7 +32,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
         void loadStats();
       }
     } catch (e: any) {
-      notice.set(e?.message || "读取固化状态失败");
+      notice.set(e?.message || "读取缓存状态失败");
     }
   };
 
@@ -43,8 +43,8 @@ export function MaintenanceCard(props: { sources: string[] }) {
     if (!props.sources.length) return;
     ++requestSeq;
     busy.set(true);
-    notice.set("正在启动固化…");
-    job.set({ running: true, total: 0, done: 0, updated: 0, failed: 0, message: "正在启动固化…", started_at: null, finished_at: null });
+    notice.set("正在启动缓存…");
+    job.set({ running: true, total: 0, done: 0, updated: 0, failed: 0, message: "正在启动缓存…", started_at: null, finished_at: null });
     try {
       const st = (await startSummaryRefresh(400, false)) as SummaryJob;
       job.set(st);
@@ -52,7 +52,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
       if (timer) clearInterval(timer);
       timer = setInterval(() => { void poll(); }, 1800);
     } catch (e: any) {
-      notice.set(e?.message || "启动固化失败");
+      notice.set(e?.message || "启动缓存失败");
     } finally {
       busy.set(false);
     }
@@ -69,7 +69,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
       timer = null;
       void loadStats();
     } catch (e: any) {
-      notice.set(e?.message || "停止固化失败");
+      notice.set(e?.message || "停止缓存失败");
     } finally {
       busy.set(false);
     }
@@ -79,13 +79,27 @@ export function MaintenanceCard(props: { sources: string[] }) {
   return (
     <View class="gap-3 rounded-[18px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
       <Eyebrow color={COLORS.sage}>MAINTENANCE</Eyebrow>
-      <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>简介与演员资料</Text>
+      <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>资料缓存</Text>
       <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.muted }}>
-        豆瓣中文简介与 IMDb 英文简介独立拉取，勾选几个就固化几个，不再互相兜底；未勾选的来源不会请求，也不会写入。
+        按作品缓存资料：详情页未缓存时直接请求 TMDB，中文缺失再走豆瓣；这里只负责提前批量缓存，未勾选的来源不会请求。
       </Text>
       <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
         存储压力很小：一条简介约 200–500 字，10,000 条约 4–10 MB。演员资料按需缓存。豆瓣请求已放慢到约 1.4 秒一次，限流时会指数退避，宁可慢一点。
       </Text>
+
+      {job() && job()!.total > 0 ? (
+        <View class="gap-2">
+          <ProgressBar value={job()!.total ? (job()!.done * 100) / job()!.total : 0} color={COLORS.sage} height={5} />
+          <View class="flex-row flex-wrap gap-3">
+            <Text style={{ fontSize: 9, color: COLORS.muted }}>
+              {job()!.running ? "作品缓存" : job()!.done < job()!.total ? "已结束" : "完成"} {job()!.done}/{job()!.total}
+            </Text>
+            <Text style={{ fontSize: 9, color: COLORS.sage }}>简介 {job()!.summary_updated || 0}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>演员 {job()!.actors_updated || 0}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.clay }}>失败 {job()!.failed}</Text>
+          </View>
+        </View>
+      ) : null}
 
       {stats() ? (
         <View class="gap-2">
@@ -119,7 +133,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
       {enabled.length ? (
         <View class="flex-row flex-wrap items-center gap-2">
           <Button
-            label={job()?.running ? "停止固化" : (job()?.done && job()!.done < job()!.total ? "继续固化" : "批量固化已选来源")}
+            label={job()?.running ? "停止缓存" : (job()?.done && job()!.done < job()!.total ? "继续缓存" : "批量缓存已选来源")}
             tone={job()?.running ? "line" : "solid"}
             small
             onPress={job()?.running ? stop : start}
@@ -128,7 +142,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
           <Text style={{ fontSize: 9, color: notice() ? COLORS.clay : COLORS.faint }}>{job()?.message || notice() || "尚未运行"}</Text>
         </View>
       ) : (
-        <Text style={{ fontSize: 9, color: COLORS.clay }}>没有勾选固化来源，批量固化不会执行。</Text>
+        <Text style={{ fontSize: 9, color: COLORS.clay }}>没有勾选缓存来源，批量缓存不会执行。</Text>
       )}
 
       {job()?.items?.length ? (
@@ -148,19 +162,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
         </View>
       ) : null}
 
-      {job() && job()!.total > 0 ? (
-        <View class="gap-2">
-          <ProgressBar value={job()!.total ? (job()!.done * 100) / job()!.total : 0} color={COLORS.sage} height={5} />
-          <View class="flex-row flex-wrap gap-3">
-            <Text style={{ fontSize: 9, color: COLORS.muted }}>
-              {job()!.running ? "进度" : job()!.done < job()!.total ? "已结束" : "完成"} {job()!.done}/{job()!.total}
-            </Text>
-            <Text style={{ fontSize: 9, color: COLORS.sage }}>简介 {job()!.summary_updated || 0}</Text>
-            <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>演员 {job()!.actors_updated || 0}</Text>
-            <Text style={{ fontSize: 9, color: COLORS.clay }}>失败 {job()!.failed}</Text>
-          </View>
-        </View>
-      ) : null}
+
     </View>
   );
 }

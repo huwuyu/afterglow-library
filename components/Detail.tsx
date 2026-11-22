@@ -136,8 +136,8 @@ export function WorkDetail(props: {
     const hasActors = !!((work.metadata && work.metadata.actors) || []).length;
     const sources = props.persistSources;
     if (work.media_type === "book") return;
-    const needZh = sources.includes("douban") && !work.summary_zh;
-    const needEn = sources.includes("imdb") && !work.summary_en;
+    const needZh = (sources.includes("tmdb") || sources.includes("douban")) && !work.summary_zh;
+    const needEn = sources.includes("tmdb") && !work.summary_en;
     const needActors = sources.includes("actors") && !hasActors;
     const needRt = sources.includes("rt") && !work.rt_rating;
     const checkedAt = Date.parse(String(meta.details_checked_at || ""));

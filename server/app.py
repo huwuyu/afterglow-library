@@ -524,14 +524,14 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             raise HTTPException(404, "作品不存在")
         if work.get("media_type") == "book":
             return {"ok": False, "persisted": False, "changed": False,
-                    "message": "图书直接使用豆瓣数据，不做固化", "work": work}
+                    "message": "图书直接使用豆瓣数据，不做缓存", "work": work}
         st = library.settings(conn)
         try:
             sources = set(json.loads(st.get("persist_sources") or '["tmdb","douban","imdb","rt"]'))
         except Exception:
             sources = {"tmdb", "douban", "imdb", "rt"}
         if not sources:
-            raise HTTPException(400, "没有启用任何固化来源")
+            raise HTTPException(400, "没有启用任何缓存来源")
         warnings: list[str] = []
         original_cover = work.get("cover_url", "")
         tmdb_data = tmdb.full(work.get("title", ""), work.get("original_title", ""),

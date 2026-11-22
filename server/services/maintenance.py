@@ -96,7 +96,7 @@ def _run(limit: int, force: bool) -> None:
             with _lock:
                 _state["running"] = False
                 _state["blocked"] = True
-                _state["message"] = "没有勾选任何固化来源，请先在评分显示与固化来源里选择"
+                _state["message"] = "没有勾选任何缓存来源"
                 _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
             return
         if "actors" in probe_sources and not ({"douban", "imdb"} & probe_sources):
@@ -115,18 +115,18 @@ def _run(limit: int, force: bool) -> None:
             else:
                 err = douban.last_error()
                 if "rate_limit" in err:
-                    douban_warning = "豆瓣当前 IP 被限流（subject_ip_rate_limit），先继续固化其他已选来源"
+                    douban_warning = "豆瓣当前 IP 被限流（subject_ip_rate_limit），先继续缓存其他已选来源"
                 elif not check.get("ok"):
-                    douban_warning = "豆瓣登录态已失效，先继续固化其他已选来源"
+                    douban_warning = "豆瓣登录态已失效，先继续缓存其他已选来源"
                 else:
-                    douban_warning = "豆瓣详情接口暂不可用，先继续固化其他已选来源"
+                    douban_warning = "豆瓣详情接口暂不可用，先继续缓存其他已选来源"
                 with _lock:
                     _state["warning"] = douban_warning
                 if probe_sources == {"douban"}:
                     with _lock:
                         _state["running"] = False
                         _state["blocked"] = True
-                        _state["message"] = douban_warning.replace("，先继续固化其他已选来源", "；请稍后再试或换网络")
+                        _state["message"] = douban_warning.replace("，先继续缓存其他已选来源", "；请稍后再试或换网络")
                         _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
                     return
         with db() as conn:
@@ -158,7 +158,7 @@ def _run(limit: int, force: bool) -> None:
             ).fetchall()
         with _lock:
             _state["total"] = len(rows)
-            _state["message"] = (douban_warning + "；" if douban_warning else "") + f"共 {len(rows)} 条待固化"
+            _state["message"] = (douban_warning + "；" if douban_warning else "") + f"共 {len(rows)} 条待缓存"
         for row in rows:
             with _lock:
                 if _state.get("cancel"):
@@ -302,10 +302,10 @@ def _run(limit: int, force: bool) -> None:
             if _state.get("blocked"):
                 pass
             elif _state.get("cancel"):
-                _state["message"] = f"已停止：更新 {_state['updated']}，失败 {_state['failed']}{suffix}"
+                _state["message"] = f"已停止：缓存 {_state['updated']}，失败 {_state['failed']}{suffix}"
             elif _state["done"] < _state["total"]:
-                _state["message"] = f"已结束：处理 {_state['done']}/{_state['total']}，更新 {_state['updated']}，失败 {_state['failed']}{suffix}"
+                _state["message"] = f"已结束：缓存 {_state['done']}/{_state['total']}，更新 {_state['updated']}，失败 {_state['failed']}{suffix}"
             elif _state["failed"] == 0:
-                _state["message"] = f"完成：更新 {_state['updated']}{suffix}"
+                _state["message"] = f"完成：缓存 {_state['updated']}{suffix}"
             else:
-                _state["message"] = f"结束：更新 {_state['updated']}，失败 {_state['failed']}{suffix}"
+                _state["message"] = f"结束：缓存 {_state['updated']}，失败 {_state['failed']}{suffix}"
