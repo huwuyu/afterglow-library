@@ -215,6 +215,8 @@ export function WorkDetail(props: {
       </View>
 
       <View class="p-6 md:p-9 pt-2 gap-8">
+        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} />
+
         {episodes().length ? (
           <View class="gap-3">
             <View class="flex-row items-center justify-between">
@@ -306,7 +308,6 @@ export function WorkDetail(props: {
           </View>
         ) : null}
 
-        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} />
 
         {props.series && props.series.works?.length ? (
           <View class="gap-4 border-t border-[#2c261e] pt-6">
