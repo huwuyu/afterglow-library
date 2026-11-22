@@ -558,7 +558,7 @@ def _season_tmdb_data(work: dict[str, Any], season_no: int) -> tuple[Optional[di
         "summary_zh": sz.get("overview") or zh.get("overview") or "",
         "summary_en": se.get("overview") or en.get("overview") or "",
         "summary": sz.get("overview") or zh.get("overview") or "",
-        "cover_url": cover, "runtime_minutes": None,
+        "cover_url": cover, "season_poster": cover, "runtime_minutes": None,
         "episodes_count": len(episodes), "seasons_count": 1,
         "metadata": {
             "genres": [g.get("name") for g in (zh.get("genres") or []) if g.get("name")],
@@ -599,14 +599,17 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                 "tmdb" in sources and tmdb.configured() and work.get("media_type") in ("movie", "tv")
             ) else None
         merged = library.apply_tmdb(work, tmdb_data) if tmdb_data else dict(work)
-        if original_cover:
+        if original_cover and not season_no:
             merged["cover_url"] = original_cover
         if tmdb_data and tmdb_data.get("tmdb_id"):
-            poster_map = tmdb.posters(int(tmdb_data["tmdb_id"]), work.get("media_type", "movie"))
+            poster_map = ({"en": tmdb_data.get("season_poster", ""), "zh": tmdb_data.get("season_poster", "")} if season_no
+                          else tmdb.posters(int(tmdb_data["tmdb_id"]), work.get("media_type", "movie")))
             for lang, url in poster_map.items():
                 if url:
                     library.add_poster(conn, work_id, "tmdb", "zh" if lang == "zh" else ("en" if lang == "en" else ""), url)
-            if not merged.get("cover_url"):
+            if season_no:
+                merged["cover_url"] = poster_map.get("en") or ""
+            elif not merged.get("cover_url"):
                 merged["cover_url"] = poster_map.get("zh") or poster_map.get("en") or poster_map.get("neutral") or ""
             library.save_source(conn, work_id, "tmdb", str(tmdb_data.get("tmdb_id") or ""), tmdb_data.get("tmdb_url", ""), "ok", tmdb_data)
             library.save_summary(conn, work_id, "tmdb", "zh", tmdb_data.get("summary_zh", ""))
