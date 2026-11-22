@@ -32,11 +32,12 @@ def _serialize(row: sqlite3.Row, conn: sqlite3.Connection) -> dict[str, Any]:
     d = dict(row)
     works = json_load(d.pop("known_for_json", "[]"), [])
     # A TMDB filmography often omits Chinese dramas. The local library is the
-    # authority for works the user actually owns.
-    known = {(w.get("work_id"), w.get("title"), w.get("year")) for w in works}
-    for local in _local_works(conn, d.get("name") or ""):
-        if (local["work_id"], local["title"], local["year"]) not in known:
-            works.insert(0, local)
+    # authority for works the user actually owns. Dedupe by title/year because
+    # TMDB entries have no work_id while local entries do.
+    local = _local_works(conn, d.get("name") or "")
+    local_keys = {(str(w.get("title") or "").strip(), w.get("year")) for w in local}
+    works = [w for w in works if (str(w.get("title") or "").strip(), w.get("year")) not in local_keys]
+    works = local + works
     for item in works:
         if not item.get("work_id"):
             item["work_id"] = library.find_existing(
