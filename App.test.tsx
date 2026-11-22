@@ -11,7 +11,7 @@ test("boots the library from the local API", async () => {
 test("opens a work and shows the personal margin", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
   await app.waitFor("text:全部藏品", { timeout: 20000 });
-  await app.press("text:肖申克的救赎");
+  await app.press("text:漫长的季节");
   await app.waitFor("text:你的批注", { timeout: 10000 });
   expect(app.texts()).toContain("你的评分");
   expect(app.texts()).toContain("保存批注");
@@ -22,7 +22,7 @@ test("explores series and the taste portrait", async () => {
   await app.waitFor("text:全部藏品", { timeout: 20000 });
   await app.press("系列");
   await app.waitFor("text:故事从来不止一部。", { timeout: 10000 });
-  expect(app.texts()).toContain("教父三部曲");
+  expect(app.texts()).toContain("季播剧集");
   await app.press("发现");
   await app.waitFor("text:你不是一份口味清单。", { timeout: 10000 });
   await app.waitFor("text:CURATED FOR YOU", { timeout: 20000 });
@@ -33,6 +33,7 @@ test("opens the Douban token screen", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
   await app.waitFor("text:全部藏品", { timeout: 20000 });
   await app.press("豆瓣导入");
-  await app.waitFor("text:登录 / 填写 Token", { timeout: 10000 });
+  await app.waitFor("text:豆瓣已连接", { timeout: 10000 });
+  expect(app.texts()).toContain("当前账户");
   expect(app.texts()).toContain("HOW TO GET THE COOKIE");
 });

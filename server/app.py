@@ -323,39 +323,53 @@ def import_douban(body: ImportRequest) -> dict[str, Any]:
         for media_type in body.types:
             if media_type not in ("movie", "tv", "music", "book"):
                 continue
-            statuses = ["done", "wish", "doing"]
+            statuses = ["done", "mark", "doing"]
             seen_subjects: set[str] = set()
+            type_count = 0
             for status in statuses:
-                try:
-                    total, items = douban.interests(user_id, media_type, status, 0, min(100, body.max_items))
-                except Exception:
-                    counters["failed"] += 1
-                    continue
-                if total == 0 and not items:
-                    continue
-                for w in items:
-                    if w.get("media_type") == "movie" and media_type == "tv":
-                        continue
-                    if media_type == "movie" and w.get("media_type") == "tv":
-                        continue
-                    key = f"{w.get('media_type')}:{w.get('douban_id')}"
-                    if key in seen_subjects:
-                        continue
-                    seen_subjects.add(key)
-                    if counters["imported"] + counters["updated"] >= body.max_items * max(1, len(body.types)):
-                        break
+                start = 0
+                total = None
+                while type_count < body.max_items:
+                    page_size = min(50, body.max_items - type_count)
                     try:
-                        existing = library.find_existing(conn, w.get("douban_id", ""), "", w.get("title", ""), w.get("year"))
-                        if existing:
-                            library.update_work(conn, existing, w)
-                            counters["updated"] += 1
-                        else:
-                            library.insert_work(conn, w, w.get("entry"))
-                            counters["imported"] += 1
-                        by_type[w.get("media_type", "")] = by_type.get(w.get("media_type", ""), 0) + 1
+                        page_total, items = douban.interests(user_id, media_type, status, start, page_size)
                     except Exception:
                         counters["failed"] += 1
+                        break
+                    if total is None:
+                        total = page_total
+                    if not items:
+                        break
+                    for w in items:
+                        if w.get("media_type") == "movie" and media_type == "tv":
+                            continue
+                        if media_type == "movie" and w.get("media_type") == "tv":
+                            continue
+                        key = f"{w.get('media_type')}:{w.get('douban_id')}"
+                        if key in seen_subjects:
+                            continue
+                        seen_subjects.add(key)
+                        if type_count >= body.max_items:
+                            break
+                        try:
+                            existing = library.find_existing(conn, w.get("douban_id", ""), "", w.get("title", ""), w.get("year"))
+                            if existing:
+                                library.update_work(conn, existing, w)
+                                counters["updated"] += 1
+                            else:
+                                library.insert_work(conn, w, w.get("entry"))
+                                counters["imported"] += 1
+                            type_count += 1
+                            by_type[w.get("media_type", "")] = by_type.get(w.get("media_type", ""), 0) + 1
+                        except Exception:
+                            counters["failed"] += 1
+                    start += len(items)
+                    if total is not None and start >= total:
+                        break
+                    if not items:
+                        break
         rebuild_tv_series(conn)
+        rebuild_movie_series(conn)
         refresh_profile(conn)
         conn.execute(
             "INSERT INTO import_runs(source,user_id,imported,skipped,failed,detail_json) VALUES ('douban',?,?,?,?,?)",
@@ -369,7 +383,7 @@ def import_douban(body: ImportRequest) -> dict[str, Any]:
 def rebuild_tv_series(conn: sqlite3.Connection) -> None:
     """Group imported TV seasons by their show title, so the Series shelf works
     for a real Douban library without hand-maintained links."""
-    rows = conn.execute("SELECT id,title,series_id FROM works WHERE media_type='tv' AND series_id IS NULL").fetchall()
+    rows = conn.execute("SELECT id,title,series_id FROM works WHERE media_type='tv'").fetchall()
     groups: dict[str, list[sqlite3.Row]] = {}
     for row in rows:
         base = re.sub(r"\s*第[一二三四五六七八九十百\d]+季.*$", "", row["title"]).strip()
@@ -384,7 +398,45 @@ def rebuild_tv_series(conn: sqlite3.Connection) -> None:
             (slug, base, "tv", "show", f"{base} 的季播收藏。"),
         )
         sid = conn.execute("SELECT id FROM series WHERE slug=?", (slug,)).fetchone()[0]
-        for i, row in enumerate(sorted(seasons, key=lambda r: r["title"]), 1):
+        zh = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+        def season_no(r: sqlite3.Row) -> int:
+            m = re.search(r"第([一二三四五六七八九十百\d]+)季", r["title"])
+            if not m:
+                return 999
+            raw = m.group(1)
+            return zh.get(raw) or (int(raw) if raw.isdigit() else 999)
+        for i, row in enumerate(sorted(seasons, key=season_no), 1):
+            conn.execute("UPDATE works SET series_id=?, series_order=? WHERE id=?", (sid, i, row["id"]))
+
+
+MOVIE_SERIES = [
+    {"slug": "lotr", "title": "指环王三部曲", "prefix": "指环王",
+     "overview": "从夏尔到末日火山，一部关于友谊、诱惑与微小者承担大命运的史诗。"},
+    {"slug": "dune", "title": "沙丘", "prefix": "沙丘",
+     "overview": "厄拉科斯的沙、香料与预言。维伦纽瓦把太空歌剧拍成了缓慢而庄严的宿命。"},
+    {"slug": "wandering-earth", "title": "流浪地球", "prefix": "流浪地球",
+     "overview": "带着地球去流浪。中国科幻的两次行星级远行。"},
+    {"slug": "godfather", "title": "教父三部曲", "prefix": "教父",
+     "overview": "科波拉用三部电影写尽一个家族的崛起、繁荣与孤独。"},
+]
+
+
+def rebuild_movie_series(conn: sqlite3.Connection) -> None:
+    """Group a few well-known film franchises that share a title prefix."""
+    for spec in MOVIE_SERIES:
+        rows = conn.execute(
+            "SELECT id,title,year,cover_url FROM works WHERE media_type='movie' "
+            "AND title LIKE ? AND series_id IS NULL ORDER BY COALESCE(year,0), id",
+            (spec["prefix"] + "%",),
+        ).fetchall()
+        if len(rows) < 2:
+            continue
+        conn.execute(
+            "INSERT OR IGNORE INTO series(slug,title,media_type,kind,overview,cover_url) VALUES (?,?,?,?,?,?)",
+            (spec["slug"], spec["title"], "movie", "franchise", spec["overview"], rows[0]["cover_url"] or ""),
+        )
+        sid = conn.execute("SELECT id FROM series WHERE slug=?", (spec["slug"],)).fetchone()[0]
+        for i, row in enumerate(rows, 1):
             conn.execute("UPDATE works SET series_id=?, series_order=? WHERE id=?", (sid, i, row["id"]))
 
 

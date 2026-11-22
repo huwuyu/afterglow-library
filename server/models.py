@@ -36,7 +36,7 @@ class WorkCreate(BaseModel):
 class ImportRequest(BaseModel):
     user_id: str
     types: list[MediaType] = Field(default_factory=lambda: ["movie", "book", "music"])
-    max_items: int = Field(default=120, ge=1, le=500)
+    max_items: int = Field(default=300, ge=1, le=500)
 
 
 class RecommendationSave(BaseModel):

@@ -231,6 +231,10 @@ MUSIC_CANDIDATES = [
     {"title": "async", "creator": "坂本龙一", "year": 2017, "genres": ["氛围", "电子"], "summary": "病后写下的声音日记，钢琴、噪音与呼吸一样轻。"},
     {"title": "县城记", "creator": "五条人", "year": 2009, "genres": ["民谣", "摇滚"], "summary": "海丰县城的故事被唱成野生的民谣，粗粝、幽默又深情。"},
     {"title": "1701", "creator": "李志", "year": 2014, "genres": ["民谣", "摇滚"], "summary": "城市夜晚的疲惫与不甘，一张属于成年人的民谣唱片。"},
+    {"title": "Cassa Nova", "creator": "落日飞车", "year": 2018, "genres": ["独立", "迷幻"], "summary": "潮湿的合成器与慢拍，像一场发生在台北夜里的梦。"},
+    {"title": "万能青年旅店", "creator": "万能青年旅店", "year": 2010, "genres": ["摇滚", "独立"], "summary": "华北平原的潮湿、失真与诗意，一支乐队用铜管和吉他写出的小城史诗。"},
+    {"title": "The Köln Concert", "creator": "Keith Jarrett", "year": 1975, "genres": ["爵士", "钢琴"], "summary": "一场没有排练的独奏，钢琴家与科隆的夜晚互相成就。"},
+    {"title": "Punisher", "creator": "Phoebe Bridgers", "year": 2020, "genres": ["独立", "民谣"], "summary": "轻声的愤怒与温柔的自毁，一张适合深夜走路的唱片。"},
 ]
 
 REVIEWS = {
@@ -328,16 +332,22 @@ def build() -> None:
     candidates: list[dict[str, Any]] = []
     seen = set(have)
     for collection, media_type, count in [
-        ("movie_top250", "movie", 18),
-        ("book_top250", "book", 18),
-        ("tv_chinese_best_weekly", "tv", 6),
-        ("tv_global_best_weekly", "tv", 6),
+        ("movie_top250", "movie", 120),
+        ("book_top250", "book", 100),
+        ("tv_chinese_best_weekly", "tv", 12),
+        ("tv_global_best_weekly", "tv", 12),
     ]:
-        try:
-            items = douban.collection_items(collection, 0, count + 10)
-        except Exception as exc:
-            print("collection error", collection, exc, flush=True)
-            items = []
+        items = []
+        for start in range(0, count + 20, 50):
+            try:
+                page = douban.collection_items(collection, start, min(50, count + 20 - start))
+            except Exception as exc:
+                print("collection error", collection, exc, flush=True)
+                page = []
+            items.extend(page)
+            if len(page) < 50:
+                break
+            time.sleep(0.35)
         for item in items:
             if len([c for c in candidates if c["media_type"] == media_type]) >= count:
                 break

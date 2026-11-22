@@ -240,7 +240,7 @@ export function ImportPage(props: {
             <View class="flex-row flex-wrap items-center gap-3">
               <Button label={importing() ? "正在读取豆瓣…" : "开始导入"} onPress={runImport} disabled={importing()} />
               <Text style={{ fontSize: 9, color: COLORS.faint, flex: 1 }}>
-                每类先读取最近 100 条；可重复导入，已存在的作品会更新评分与评论。
+                每类最多读取 300 条（按页拉取）；可重复导入，已存在的作品会更新评分与评论。
               </Text>
             </View>
             {message() ? <Text style={{ fontSize: 10, color: COLORS.sage }}>{message()}</Text> : null}

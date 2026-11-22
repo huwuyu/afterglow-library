@@ -153,7 +153,7 @@ function App() {
   };
 
   const doImport = async (userId: string, types: string[]): Promise<ImportResult> => {
-    const res = await importDouban(userId, types, 120);
+    const res = await importDouban(userId, types, 300);
     await refresh();
     recsLoaded.set(false);
     return res as ImportResult;

@@ -67,48 +67,68 @@ def search_suggestions(query: str) -> list[dict[str, Any]]:
         return []
 
 
+def _norm_name(value: str) -> str:
+    value = re.sub(r"\s*第[一二三四五六七八九十百\d]+季.*$", "", value or "")
+    return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", value.lower())
+
+
 def find_id(title: str, original_title: str = "", year: Optional[int] = None,
             media_type: str = "movie") -> Optional[str]:
+    """Match an IMDb suggestion only when the name and year actually agree.
+
+    Douban's Chinese title for a TV season rarely appears in IMDb's suggestion
+    payload. Returning a weak guess is worse than no match: it would attach the
+    wrong poster/rating to a real work, so require a name match here and let the
+    detail page's explicit `补全 IMDb` button handle edge cases.
+    """
     candidates: list[dict[str, Any]] = []
-    for q in [original_title, title]:
-        if not q:
-            continue
+    queries = []
+    for q in (original_title, title):
+        if q and q not in queries:
+            queries.append(q)
+        base = re.sub(r"\s*第[一二三四五六七八九十百\d]+季.*$", "", q or "").strip()
+        if base and base not in queries:
+            queries.append(base)
+    for q in queries:
         for item in search_suggestions(q):
             if str(item.get("id", "")).startswith("tt") and item not in candidates:
                 candidates.append(item)
-        if candidates:
-            break
     wanted = ("tvSeries", "tvMiniSeries", "tvMovie") if media_type == "tv" else ("movie", "tvMovie", "short")
     scored: list[tuple[int, str]] = []
     for item in candidates:
         qid = str(item.get("qid") or "")
         iid = str(item.get("id") or "")
         iy = item.get("y")
-        score = 0
+        label = _norm_name(str(item.get("l") or ""))
+        name_match = False
+        for qq in queries:
+            nq = _norm_name(qq)
+            if nq and nq == label:
+                name_match = True
+                break
+            if nq and len(nq) >= 4 and (nq in label or label in nq):
+                name_match = True
+                break
+        if not name_match:
+            continue
+        score = 6
         if qid in wanted or (media_type == "tv" and qid.startswith("tv")):
-            score += 5
+            score += 4
         elif qid == "movie":
-            score += 2
+            score += 1
         if year and iy:
             if int(iy) == int(year):
                 score += 5
             elif abs(int(iy) - int(year)) <= 1:
                 score += 2
-        label = str(item.get("l") or "").lower()
-        for qq in (original_title, title):
-            if qq and (qq.lower() in label or label in qq.lower()):
-                score += 3
-        if item.get("rank"):
-            try:
-                score += max(0, 5 - int(item["rank"]) // 100000)
-            except Exception:
-                pass
+            else:
+                score -= 2
         scored.append((score, iid))
     if not scored:
         return None
     scored.sort(key=lambda x: x[0], reverse=True)
     best_score, best_id = scored[0]
-    return best_id if best_score >= 4 else None
+    return best_id if best_score >= 8 else None
 
 
 def by_id(imdb_id: str) -> Optional[dict[str, Any]]:

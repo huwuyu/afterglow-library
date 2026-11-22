@@ -109,10 +109,11 @@ def headers() -> dict[str, str]:
 
 
 def validate(raw_cookie: str) -> dict[str, Any]:
-    """Check the cookie against the signed-in `我的豆瓣` page.
+    """Check the cookie against the signed-in Douban profile.
 
-    Returns `{ok, user_id, user_name, message}`. The check is deliberately a
-    page request rather than a stored guess, so an expired cookie is detected.
+    Douban's `/mine/` route often redirects through `sec.douban.com` even for a
+    valid session; the public profile URL is the reliable check. We parse the
+    numeric uid from `dbcl2` and request that profile directly.
     """
     normalized = normalize_cookie(raw_cookie)
     if not normalized:
@@ -123,32 +124,49 @@ def validate(raw_cookie: str) -> dict[str, Any]:
         "Referer": "https://www.douban.com/",
         "Accept": "text/html,application/xhtml+xml",
     }
+    uid_m = re.search(r'dbcl2="?(\d+):', normalized)
+    uid = uid_m.group(1) if uid_m else ""
+    urls = []
+    if uid:
+        urls.append(f"https://www.douban.com/people/{uid}/")
+    urls.append("https://www.douban.com/mine/")
+    text = ""
+    final = ""
+    status = 0
     try:
         with httpx.Client(headers=headers, timeout=20, follow_redirects=True) as c:
-            r = c.get("https://www.douban.com/mine/")
-            text = r.text or ""
-            final = str(r.url)
+            for url in urls:
+                r = c.get(url)
+                text = r.text or ""
+                final = str(r.url)
+                status = r.status_code
+                if r.status_code == 200 and "sec.douban.com" not in final:
+                    break
     except Exception as exc:
         return {"ok": False, "message": f"无法连接豆瓣：{exc}"}
-    if "accounts.douban.com" in final or "登录" in text[:5000] and "我的豆瓣" not in text:
+    if "accounts.douban.com" in final or "sec.douban.com" in final or (
+        "登录" in text[:5000] and "我的豆瓣" not in text
+    ):
         return {"ok": False, "message": "Cookie 已失效，或没有登录态；请重新从浏览器复制"}
     m = re.search(r"douban\.com/people/([^/?#]+)/?", final)
-    user_id = m.group(1) if m else ""
+    user_id = m.group(1) if m else uid
     name = ""
     for pattern in (
         r'<title>\s*([^<|]+?)\s*</title>',
-        r'id="db-usr-profile".*?<h1>\s*([^<]+?)\s*</h1>',
+        r'<h1[^>]*>\s*([^<]+?)\s*</h1>',
         r'class="user-name">\s*([^<]+?)\s*<',
     ):
         mm = re.search(pattern, text, re.S)
         if mm:
             candidate = re.sub(r"\s+", " ", mm.group(1)).strip()
-            if candidate and "豆瓣" not in candidate:
+            if candidate and "豆瓣" not in candidate and candidate.lower() not in ("登录",):
                 name = candidate
                 break
     names = cookie_names(normalized)
     if not user_id and "dbcl2" not in names and "ck" not in names:
         return {"ok": False, "message": "未发现有效的登录 Cookie（需要 dbcl2 或 ck）"}
+    if status != 200 or (user_id and user_id not in text and "我的豆瓣" not in text):
+        return {"ok": False, "message": "Cookie 已失效，或没有登录态；请重新从浏览器复制"}
     return {
         "ok": True,
         "user_id": user_id,

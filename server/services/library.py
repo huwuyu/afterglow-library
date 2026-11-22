@@ -67,7 +67,10 @@ def list_works(conn: sqlite3.Connection, media_type: str = "", status: str = "",
         clauses.append("w.series_id = ?")
         params.append(series_id)
     sql = WORK_SELECT + (" WHERE " + " AND ".join(clauses) if clauses else "")
-    sql += " ORDER BY COALESCE(w.year, 0) DESC, w.id DESC LIMIT ?"
+    if series_id:
+        sql += " ORDER BY COALESCE(w.series_order, 999), COALESCE(w.year, 0), w.id LIMIT ?"
+    else:
+        sql += " ORDER BY COALESCE(w.year, 0) DESC, w.id DESC LIMIT ?"
     params.append(limit)
     return [serialize(work_from_row(r)) for r in conn.execute(sql, params).fetchall()]
 

@@ -367,8 +367,12 @@ def interests(
         entry_status = item.get("status") or status
         if entry_status == "do":
             entry_status = "doing"
+        if entry_status in ("mark", "wish"):
+            entry_status = "wish"
         if entry_status not in ("done", "wish", "doing", "dropped"):
-            entry_status = status
+            entry_status = "wish" if status in ("mark", "wish") else status
+        if entry_status not in ("done", "wish", "doing", "dropped"):
+            entry_status = "wish"
         created = item.get("create_time")
         work["entry"] = {
             "status": entry_status,

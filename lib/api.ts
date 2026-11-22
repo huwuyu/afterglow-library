@@ -63,7 +63,7 @@ export async function logoutDouban(): Promise<any> {
   return request("/api/auth/douban", { method: "DELETE" });
 }
 
-export async function importDouban(userId: string, types: string[], maxItems = 120): Promise<any> {
+export async function importDouban(userId: string, types: string[], maxItems = 300): Promise<any> {
   return request("/api/import/douban", {
     method: "POST",
     body: JSON.stringify({ user_id: userId, types, max_items: maxItems }),

@@ -66,7 +66,10 @@ def _quality(c: dict[str, Any]) -> float:
     return score
 
 
-def _reason(c: dict[str, Any], best: Optional[dict[str, Any]], shared: list[str]) -> str:
+def _reason(c: dict[str, Any], best: Optional[dict[str, Any]], shared: list[str],
+            has_media: bool = True) -> str:
+    if not has_media:
+        return f"你的{media_label(c.get('media_type', ''))}区还空着；这是一个进入它的入口，不是热榜的顺手推荐。"
     if not best:
         return "从你尚未触及的高分作品里，挑一个可能打开新方向的入口。"
     title = best.get("title", "")
@@ -122,6 +125,10 @@ def recommendations(conn: sqlite3.Connection, limit: int = 8, refresh: bool = Fa
     if not library:
         return []
 
+    owned_douban = {str(w.get("douban_id")) for w in library if w.get("douban_id")}
+    owned_titles = {(str(w.get("title", "")).strip(), w.get("year")) for w in library}
+    owned_imdb = {str(w.get("imdb_id")) for w in library if w.get("imdb_id")}
+    has_media = {t: any(w["media_type"] == t for w in library) for t in ("movie", "tv", "music", "book")}
     profile = defaultdict(float)
     for w in library:
         e = w.get("entry") or {}
@@ -138,6 +145,13 @@ def recommendations(conn: sqlite3.Connection, limit: int = 8, refresh: bool = Fa
     candidates = []
     for row in cand_rows:
         c = _candidate_payload(row)
+        # Never recommend something already on the shelf.
+        if str(c.get("douban_id") or "") in owned_douban:
+            continue
+        if str(c.get("imdb_id") or "") in owned_imdb:
+            continue
+        if (str(c.get("title", "")).strip(), c.get("year")) in owned_titles:
+            continue
         # Do not pad the shelf with weak TV just because the weekly chart has it.
         if c["media_type"] == "tv" and (c.get("douban_rating") or 0) < 8.5:
             continue
@@ -154,26 +168,27 @@ def recommendations(conn: sqlite3.Connection, limit: int = 8, refresh: bool = Fa
         candidates.append((score, c, best, shared, row["id"], match))
     candidates.sort(key=lambda x: x[0], reverse=True)
 
-    # Determine quotas from the user's media mix, with a sensible minimum.
-    counts = Counter(w["media_type"] for w in library)
-    total = sum(counts.values()) or 1
-    quotas = {}
-    for t in ("movie", "tv", "music", "book"):
-        quotas[t] = max(TYPE_FALLBACK[t], round(limit * counts.get(t, 0) / total))
-    # Trim to the requested limit while keeping at least one of each medium.
+    # Editorial shelf: two of each medium first, so a film-heavy library does
+    # not crowd books and music out of an eight-item batch. Fill the rest by score.
+    by_type = {t: [x for x in candidates if x[1]["media_type"] == t] for t in ("movie", "tv", "book", "music")}
     selected: list[tuple] = []
     used_ids: set[int] = set()
-    for t, q in quotas.items():
-        for item in [x for x in candidates if x[1]["media_type"] == t]:
-            if len([s for s in selected if s[1]["media_type"] == t]) >= q:
-                break
-            if item[4] in used_ids:
+    desired = {t: 2 for t in by_type}
+    while len(selected) < limit:
+        progressed = False
+        for t in ("movie", "tv", "book", "music"):
+            if len([s for s in selected if s[1]["media_type"] == t]) >= desired[t]:
                 continue
-            selected.append(item)
-            used_ids.add(item[4])
+            for item in by_type[t]:
+                if item[4] in used_ids:
+                    continue
+                selected.append(item)
+                used_ids.add(item[4])
+                progressed = True
+                break
             if len(selected) >= limit:
                 break
-        if len(selected) >= limit:
+        if not progressed:
             break
     for item in candidates:
         if len(selected) >= limit:
@@ -181,7 +196,6 @@ def recommendations(conn: sqlite3.Connection, limit: int = 8, refresh: bool = Fa
         if item[4] not in used_ids:
             selected.append(item)
             used_ids.add(item[4])
-    # Interleave media types for a more editorial shelf.
     selected.sort(key=lambda x: x[0], reverse=True)
 
     out = []
@@ -190,7 +204,7 @@ def recommendations(conn: sqlite3.Connection, limit: int = 8, refresh: bool = Fa
     lo, hi = (min(raw_values), max(raw_values)) if raw_values else (0.0, 1.0)
     for rank, (score, c, best, shared, cand_id, _old_match) in enumerate(selected, 1):
         match = 68.0 if hi <= lo else 68.0 + (score - lo) / (hi - lo) * 24.0
-        reason = _reason(c, best, shared)
+        reason = _reason(c, best, shared, has_media.get(c["media_type"], False))
         conn.execute(
             """INSERT INTO rec_history(candidate_id,media_type,title,score,reason,batch,action)
                VALUES (?,?,?,?,?,?, 'shown')""",
