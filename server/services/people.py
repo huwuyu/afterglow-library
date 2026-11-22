@@ -9,9 +9,34 @@ from ..providers import douban, imdb, tmdb
 from . import library
 
 
+def _local_works(conn: sqlite3.Connection, name: str) -> list[dict[str, Any]]:
+    out = []
+    for w in conn.execute(
+        "SELECT id,title,media_type,year,cover_url,douban_id,imdb_id,tmdb_id,summary,genres_json,metadata_json FROM works"
+    ).fetchall():
+        meta = json_load(w["metadata_json"], {})
+        cast = set((meta.get("actors_zh") or []) + (meta.get("actors") or []))
+        if name not in cast:
+            continue
+        out.append({
+            "media_type": w["media_type"], "title": w["title"], "year": w["year"],
+            "cover_url": library.image_url(w["cover_url"] or ""),
+            "douban_id": w["douban_id"], "imdb_id": w["imdb_id"], "tmdb_id": w["tmdb_id"],
+            "work_id": w["id"], "summary": w["summary"] or "",
+            "genres": json_load(w["genres_json"], []),
+        })
+    return out
+
+
 def _serialize(row: sqlite3.Row, conn: sqlite3.Connection) -> dict[str, Any]:
     d = dict(row)
     works = json_load(d.pop("known_for_json", "[]"), [])
+    # A TMDB filmography often omits Chinese dramas. The local library is the
+    # authority for works the user actually owns.
+    known = {(w.get("work_id"), w.get("title"), w.get("year")) for w in works}
+    for local in _local_works(conn, d.get("name") or ""):
+        if (local["work_id"], local["title"], local["year"]) not in known:
+            works.insert(0, local)
     for item in works:
         if not item.get("work_id"):
             item["work_id"] = library.find_existing(
