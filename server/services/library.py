@@ -158,11 +158,20 @@ def apply_imdb(conn: sqlite3.Connection, work_id: int, work: dict[str, Any]) -> 
         if extra:
             meta = dict(work.get("metadata") or {})
             cast = extra.get("cast") or []
-            if cast and not meta.get("actors"):
-                meta["actors"] = [c["name"] for c in cast if c.get("name")]
-                meta["actor_images"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
-                meta["actor_ids"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
-                meta["characters"] = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
+            if cast:
+                names = [c["name"] for c in cast if c.get("name")]
+                images = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
+                ids = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
+                chars = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
+                meta["actors_en"] = names
+                meta["actor_images_en"] = images
+                meta["actor_ids_en"] = ids
+                meta["characters_en"] = chars
+                if not meta.get("actors"):
+                    meta["actors"] = names
+                    meta["actor_images"] = images
+                    meta["actor_ids"] = ids
+                    meta["characters"] = chars
             for key in ("directors", "writers", "release_dates", "aka"):
                 if extra.get(key) and not meta.get(key):
                     meta[key] = extra[key]
@@ -396,5 +405,6 @@ def settings(conn: sqlite3.Connection) -> dict[str, str]:
     data.setdefault("actor_sources", '["douban","imdb"]')
     data.setdefault("show_ratings", "1")
     data.setdefault("show_reviews", "1")
+    data.setdefault("content_language", "zh")
     data.setdefault("sync_douban", "1")
     return data

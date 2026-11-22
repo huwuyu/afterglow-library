@@ -141,7 +141,12 @@ def _run(limit: int, force: bool) -> None:
                 if "rt" in sources:
                     needs.append("rt_rating IS NULL")
                 if "actors" in sources:
-                    needs.append("(NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0)")
+                    actor_needs = ["(NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0)"]
+                    if "douban" in actor_sources:
+                        actor_needs.append("json_array_length(COALESCE(json_extract(metadata_json,'$.actors_zh'),'[]')) = 0")
+                    if "imdb" in actor_sources:
+                        actor_needs.append("json_array_length(COALESCE(json_extract(metadata_json,'$.actors_en'),'[]')) = 0")
+                    needs.append("(" + " OR ".join(actor_needs) + ")")
                 where += " AND (" + " OR ".join(needs) + ")" if needs else " AND 0"
             rows = conn.execute(
                 f"SELECT id,title,original_title,year,media_type,douban_id,imdb_id,metadata_json,summary_en,rt_rating FROM works WHERE {where} LIMIT ?",
@@ -164,7 +169,7 @@ def _run(limit: int, force: bool) -> None:
                 summary = (data.get("summary") or "").strip()
                 incoming_meta = data.get("metadata") or {}
                 if "actors" not in sources or "douban" not in actor_sources:
-                    incoming_meta = {k: v for k, v in incoming_meta.items() if k not in ("actors", "actor_images", "actor_ids", "characters")}
+                    incoming_meta = {k: v for k, v in incoming_meta.items() if k not in ("actors", "actors_zh", "actor_images", "actor_images_zh", "actor_ids", "actor_ids_zh", "characters", "characters_zh")}
                 if summary or incoming_meta.get("actors"):
                     meta = json_load(row["metadata_json"], {})
                     meta.update({k: v for k, v in incoming_meta.items() if v})
@@ -210,9 +215,9 @@ def _run(limit: int, force: bool) -> None:
                     with _lock:
                         _state["summary_updated"] += 1
                         _state["message"] = f"IMDb 英文简介：{row['title']}"
-            if "actors" in sources and not actors_done and "imdb" in actor_sources:
+            if "actors" in sources and "imdb" in actor_sources:
                 existing_meta = json_load(row["metadata_json"], {})
-                if not existing_meta.get("actors"):
+                if not existing_meta.get("actors_en"):
                     imdb_id = row["imdb_id"] or ""
                     if not imdb_id and "imdb" in actor_sources:
                         found = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
@@ -222,10 +227,19 @@ def _run(limit: int, force: bool) -> None:
                     if extra and extra.get("cast"):
                         meta = dict(existing_meta)
                         cast = extra["cast"]
-                        meta["actors"] = [c["name"] for c in cast if c.get("name")]
-                        meta["actor_images"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
-                        meta["actor_ids"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
-                        meta["characters"] = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
+                        names = [c["name"] for c in cast if c.get("name")]
+                        images = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
+                        ids = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
+                        chars = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
+                        meta["actors_en"] = names
+                        meta["actor_images_en"] = images
+                        meta["actor_ids_en"] = ids
+                        meta["characters_en"] = chars
+                        if not meta.get("actors"):
+                            meta["actors"] = names
+                            meta["actor_images"] = images
+                            meta["actor_ids"] = ids
+                            meta["characters"] = chars
                         with db() as conn:
                             conn.execute("UPDATE works SET metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
                                          (json.dumps(meta, ensure_ascii=False), row["id"]))

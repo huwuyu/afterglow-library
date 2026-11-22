@@ -210,6 +210,7 @@ export interface Settings {
   actor_sources?: string;
   show_ratings?: string;
   show_reviews?: string;
+  content_language?: string;
   sync_douban?: string;
 }
 

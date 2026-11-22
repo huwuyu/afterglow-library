@@ -552,11 +552,20 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             if imdb_extra:
                 meta = dict(merged.get("metadata") or {})
                 cast = imdb_extra.get("cast") or []
-                if cast and not meta.get("actors"):
-                    meta["actors"] = [c["name"] for c in cast if c.get("name")]
-                    meta["actor_images"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
-                    meta["actor_ids"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
-                    meta["characters"] = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
+                if cast:
+                    names = [c["name"] for c in cast if c.get("name")]
+                    images = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
+                    ids = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
+                    chars = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
+                    meta["actors_en"] = names
+                    meta["actor_images_en"] = images
+                    meta["actor_ids_en"] = ids
+                    meta["characters_en"] = chars
+                    if not meta.get("actors"):
+                        meta["actors"] = names
+                        meta["actor_images"] = images
+                        meta["actor_ids"] = ids
+                        meta["characters"] = chars
                 if imdb_extra.get("directors") and not meta.get("directors"):
                     meta["directors"] = imdb_extra["directors"]
                 if imdb_extra.get("writers") and not meta.get("writers"):
@@ -643,12 +652,12 @@ def work_episodes(work_id: int) -> dict[str, Any]:
 
 
 @app.get("/api/works/{work_id}/cast")
-def work_cast(work_id: int) -> dict[str, Any]:
+def work_cast(work_id: int, lang: str = "zh") -> dict[str, Any]:
     with db() as conn:
         work = library.get_work(conn, work_id)
         if not work:
             raise HTTPException(404, "作品不存在")
-        return {"cast": people.cast_for_work(conn, work)}
+        return {"cast": people.cast_for_work(conn, work, "en" if lang == "en" else "zh")}
 
 
 @app.get("/api/people/resolve")

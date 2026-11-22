@@ -19,6 +19,7 @@ export function SettingsPage(props: {
   const actorSources = signal<string[]>(parseSources(props.data.settings.actor_sources, ["douban", "imdb"]));
   const showRatings = signal<boolean>((props.data.settings.show_ratings || "1") !== "0");
   const showReviews = signal<boolean>((props.data.settings.show_reviews || "1") !== "0");
+  const contentLanguage = signal<string>(props.data.settings.content_language === "en" ? "en" : "zh");
   const syncDouban = signal<boolean>((props.data.settings.sync_douban || "1") !== "0");
 
   const toggleIn = (current: string[], key: string) => current.includes(key) ? current.filter((x) => x !== key) : [...current, key];
@@ -33,6 +34,7 @@ export function SettingsPage(props: {
       persist_sources: JSON.stringify(derivedPersist(ratings, actors)),
       show_ratings: showRatings() ? "1" : "0",
       show_reviews: showReviews() ? "1" : "0",
+      content_language: contentLanguage(),
       sync_douban: syncDouban() ? "1" : "0",
     });
   };
@@ -126,6 +128,7 @@ export function SettingsPage(props: {
         <View class="flex-row flex-wrap gap-2">
           <Chip label={showRatings() ? "评分显示：开" : "评分显示：关"} active={showRatings()} onPress={() => { showRatings.set(!showRatings()); void saveSourceState(ratingSources(), actorSources()); }} color={showRatings() ? COLORS.amber : COLORS.faint} />
           <Chip label={showReviews() ? "评价显示：开" : "评价显示：关"} active={showReviews()} onPress={() => { showReviews.set(!showReviews()); void saveSourceState(ratingSources(), actorSources()); }} color={showReviews() ? COLORS.amber : COLORS.faint} />
+          <Chip label={contentLanguage() === "en" ? "内容语言：English" : "内容语言：中文"} active={true} onPress={() => { contentLanguage.set(contentLanguage() === "en" ? "zh" : "en"); void saveSourceState(ratingSources(), actorSources()); }} color={COLORS.sage} />
           <Chip label={syncDouban() ? "豆瓣同步：开" : "豆瓣同步：关"} active={syncDouban()} onPress={() => { syncDouban.set(!syncDouban()); void saveSourceState(ratingSources(), actorSources()); }} color={syncDouban() ? COLORS.sage : COLORS.faint} />
         </View>
         <Text style={{ fontSize: 9, color: COLORS.faint }}>显示控制只影响界面；豆瓣同步控制详情页「保存修改」是否默认推送豆瓣。</Text>

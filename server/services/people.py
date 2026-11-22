@@ -86,7 +86,7 @@ def get(conn: sqlite3.Connection, person_id: str) -> Optional[dict[str, Any]]:
     return _serialize(row) if row else None
 
 
-def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any]) -> list[dict[str, Any]]:
+def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any], lang: str = "zh") -> list[dict[str, Any]]:
     meta = work.get("metadata") or {}
     names = meta.get("actors") or []
     if not names and work.get("douban_id"):
@@ -103,13 +103,29 @@ def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any]) -> list[dict[s
             cast = data.get("cast") or []
             names = [c.get("name") for c in cast if c.get("name")]
             meta["actors"] = names
+            meta["actors_en"] = names
             meta["actor_images"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
+            meta["actor_images_en"] = meta["actor_images"]
             meta["actor_ids"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
             conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
                          (json.dumps(meta, ensure_ascii=False), work["id"]))
+    if lang == "en":
+        localized = meta.get("actors_en") or []
+        images = meta.get("actor_images_en") or {}
+        if not localized:
+            localized = [n for n in names if not any("\u4e00" <= ch <= "\u9fff" for ch in str(n))]
+            images = meta.get("actor_images") or {}
+    else:
+        localized = meta.get("actors_zh") or []
+        images = meta.get("actor_images_zh") or {}
+        if not localized:
+            localized = [n for n in names if any("\u4e00" <= ch <= "\u9fff" for ch in str(n))] or names
+            images = meta.get("actor_images") or {}
+    if localized:
+        names = localized
     out = []
     for name in names[:8]:
-        image = (meta.get("actor_images") or {}).get(name, "")
+        image = images.get(name, "") or (meta.get("actor_images") or {}).get(name, "")
         if image:
             row = conn.execute("SELECT id,image_url FROM people WHERE name=? ORDER BY updated_at DESC LIMIT 1", (name,)).fetchone()
             out.append({"name": name, "person_id": row["id"] if row else None,

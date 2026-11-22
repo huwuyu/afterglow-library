@@ -201,6 +201,7 @@ def init_db(seed: bool = True) -> None:
         _migrate_rating_scale(conn)
         _migrate_favorite_10(conn)
         _migrate_source_actors(conn)
+        _migrate_actor_languages(conn)
         _migrate_summaries(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
     if seed and count == 0 and SEED_PATH.exists():
@@ -276,6 +277,25 @@ def _migrate_source_actors(conn: sqlite3.Connection) -> None:
             pass
     conn.execute("INSERT INTO settings(key,value) VALUES('source_actors','1') "
                  "ON CONFLICT(key) DO UPDATE SET value='1'")
+
+
+def _migrate_actor_languages(conn: sqlite3.Connection) -> None:
+    rows = conn.execute("SELECT id,metadata_json FROM works").fetchall()
+    for row in rows:
+        try:
+            meta = json.loads(row["metadata_json"] or "{}")
+        except Exception:
+            continue
+        actors = meta.get("actors") or []
+        if not actors or meta.get("actors_zh") or meta.get("actors_en"):
+            continue
+        has_zh = any(re.search(r"[\u4e00-\u9fff]", str(n)) for n in actors)
+        suffix = "zh" if has_zh else "en"
+        meta[f"actors_{suffix}"] = actors
+        if meta.get("actor_images"):
+            meta[f"actor_images_{suffix}"] = meta["actor_images"]
+        conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
+                     (json.dumps(meta, ensure_ascii=False), row["id"]))
 
 
 def _migrate_summaries(conn: sqlite3.Connection) -> None:

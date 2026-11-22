@@ -362,6 +362,7 @@ function App() {
                         canSync={model().auth.logged_in && !!w().douban_id}
                         syncDefault={(model().settings.sync_douban || "1") !== "0"}
                         showReviews={(model().settings.show_reviews || "1") !== "0"}
+                        contentLanguage={model().settings.content_language === "en" ? "en" : "zh"}
                         ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)}
                         persistSources={parseSources(model().settings.persist_sources)}
                       />
@@ -375,6 +376,7 @@ function App() {
                   <ExternalDetail
                     item={searchItem()!}
                     ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)}
+                    contentLanguage={model().settings.content_language === "en" ? "en" : "zh"}
                     onBack={() => go(externalBack())}
                     onAdded={(id: number) => {
                       const back = externalBack();

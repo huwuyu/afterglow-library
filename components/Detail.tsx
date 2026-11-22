@@ -17,6 +17,7 @@ export function WorkDetail(props: {
   canSync: boolean;
   syncDefault: boolean;
   showReviews: boolean;
+  contentLanguage: string;
   ratingSources: string[];
   persistSources: string[];
 }) {
@@ -50,6 +51,9 @@ export function WorkDetail(props: {
     { label: "又名", value: akas.join(" / ") },
   ];
   const visibleInfoRows = infoRows.filter((x) => x.value);
+  const contentLang = props.contentLanguage === "en" ? "en" : "zh";
+  const summaryMain = contentLang === "en" ? (w.summary_en || w.summary_zh || w.summary) : (w.summary_zh || w.summary_en || w.summary);
+  const summaryLabel = contentLang === "en" ? "ENGLISH · IMDb" : "中文 · 豆瓣";
   const ratingRows = [
     { key: "douban", label: "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)}/10` : "" },
     { key: "imdb", label: "IMDb", value: w.imdb_rating ? `${w.imdb_rating.toFixed(1)}/10` : "" },
@@ -66,7 +70,7 @@ export function WorkDetail(props: {
     if (!w.douban_id && !w.imdb_id) return;
     castLoading.set(true);
     try {
-      const res = await workCast(w.id);
+      const res = await workCast(w.id, props.contentLanguage === "en" ? "en" : "zh");
       cast.set(res.cast || []);
     } catch {
       cast.set([]);
@@ -194,19 +198,10 @@ export function WorkDetail(props: {
               </View>
               <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 760 }}>
                 <Eyebrow color={COLORS.amber}>STORY · 简介</Eyebrow>
-                {w.summary_zh ? (
-                  <View class="gap-1">
-                    <Text style={{ fontSize: 9, color: COLORS.faint }}>中文 · 豆瓣</Text>
-                    <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5" }}>{w.summary_zh}</Text>
-                  </View>
-                ) : null}
-                {w.summary_en ? (
-                  <View class="gap-1">
-                    <Text style={{ fontSize: 9, color: COLORS.faint }}>ENGLISH · IMDb</Text>
-                    <Text style={{ fontFamily: "Iowan Old Style", fontSize: 12, lineHeight: 21, color: "#a79b8a" }}>{w.summary_en}</Text>
-                  </View>
-                ) : null}
-                {!w.summary_zh && !w.summary_en && !w.summary ? <Text style={{ fontSize: 13, color: "#c3b7a5" }}>暂无简介。</Text> : null}
+                <View class="gap-1">
+                  <Text style={{ fontSize: 9, color: COLORS.faint }}>{summaryLabel}</Text>
+                  <Text style={{ fontFamily: contentLang === "en" ? "Iowan Old Style" : "Songti SC", fontSize: 13, lineHeight: 24, color: "#c3b7a5" }}>{summaryMain || "暂无简介。"}</Text>
+                </View>
               </View>
 
             </View>
