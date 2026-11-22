@@ -40,6 +40,20 @@ export function PersonPage(props: {
       return true;
     });
   });
+  const matchFilter = (t: string, d: string) => (person()?.works || []).some((w) => {
+    if (t !== "all" && w.media_type !== t) return false;
+    if (d === "all") return true;
+    const y = Number(w.year || 0);
+    return d === "older" ? y > 0 && y < 1980 : Math.floor(y / 10) * 10 === Number(d);
+  });
+  const chooseType = (t: string) => {
+    typeFilter.set(t);
+    if (decadeFilter() !== "all" && !matchFilter(t, decadeFilter())) decadeFilter.set("all");
+  };
+  const chooseDecade = (d: string) => {
+    decadeFilter.set(d);
+    if (typeFilter() !== "all" && !matchFilter(typeFilter(), d)) typeFilter.set("all");
+  };
   const typeCount = (t: string) => (person()?.works || []).filter((w) => t === "all" || w.media_type === t).length;
   const decadeCount = (d: string) => (person()?.works || []).filter((w) => {
     const y = Number(w.year || 0);
@@ -144,16 +158,16 @@ export function PersonPage(props: {
             <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#15120e" }}>
               <View class="flex-row flex-wrap items-center gap-2">
                 <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.2 }}>类型</Text>
-                <Chip label="全部" active={typeFilter() === "all"} onPress={() => typeFilter.set("all")} count={typeCount("all")} />
-                <Chip label="电影" active={typeFilter() === "movie"} onPress={() => typeFilter.set("movie")} color={COLORS.amber} count={typeCount("movie")} />
-                <Chip label="剧集" active={typeFilter() === "tv"} onPress={() => typeFilter.set("tv")} color={COLORS.sage} count={typeCount("tv")} />
-                <Chip label="图书" active={typeFilter() === "book"} onPress={() => typeFilter.set("book")} color={COLORS.clay} count={typeCount("book")} />
+                <Chip label="全部" active={typeFilter() === "all"} onPress={() => chooseType("all")} count={typeCount("all")} />
+                <Chip label="电影" active={typeFilter() === "movie"} onPress={() => chooseType("movie")} color={COLORS.amber} count={typeCount("movie")} />
+                <Chip label="剧集" active={typeFilter() === "tv"} onPress={() => chooseType("tv")} color={COLORS.sage} count={typeCount("tv")} />
+                <Chip label="图书" active={typeFilter() === "book"} onPress={() => chooseType("book")} color={COLORS.clay} count={typeCount("book")} />
               </View>
               <View class="flex-row flex-wrap items-center gap-2">
                 <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.2 }}>年代</Text>
                 <Each of={DECADES} key={(d: any) => d.key}>
                   {(d) => (
-                    <Chip label={d().label} active={decadeFilter() === d().key} onPress={() => decadeFilter.set(d().key)} count={decadeCount(d().key)} />
+                    <Chip label={d().label} active={decadeFilter() === d().key} onPress={() => chooseDecade(d().key)} count={decadeCount(d().key)} />
                   )}
                 </Each>
               </View>

@@ -1,5 +1,4 @@
 import { Text, View } from "nsh";
-import { Input } from "nsh/base";
 import { COLORS, BrandMark, Button, Eyebrow } from "./ui";
 import type { Persona, Stats, View as AppView } from "../lib/types";
 
@@ -116,10 +115,7 @@ export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => vo
 
 export function TopBar(props: {
   view: AppView;
-  query: string;
-  onQueryChange: (value: string) => void;
   onSearch: () => void;
-  onClear: () => void;
   onHome: () => void;
 }) {
   const baseLabel = ({ library: "图书馆", series: "系列", discover: "发现", import: "豆瓣账户", settings: "设置", person: "演员", external: "作品详情" } as Record<string, string>)[props.view] || "图书馆";
@@ -145,36 +141,15 @@ export function TopBar(props: {
       </View>
       <View class="flex-row items-center gap-2">
         <View
-          class="flex-row items-center gap-2 rounded-full border border-[#3a3227]"
-          style={{ paddingLeft: 13, paddingRight: 9, paddingVertical: 5, minWidth: 244, backgroundColor: "#12100d" }}
+          testID="top-search-open"
+          onPress={props.onSearch}
+          role="button"
+          class="flex-row items-center gap-2 rounded-full border border-[#3a3227] active:opacity-70"
+          style={{ paddingLeft: 14, paddingRight: 14, paddingVertical: 7, minWidth: 244, backgroundColor: "#12100d" }}
         >
-          <View testID="top-search-open" onPress={props.onSearch} role="button" class="px-1 py-1">
-            <Text style={{ fontSize: 14, color: props.query ? COLORS.amber : COLORS.faint }}>⌕</Text>
-          </View>
-          <Input
-            testID="top-search"
-            value={props.query}
-            onChange={({ value }) => props.onQueryChange(value)}
-            onSubmit={() => props.onSearch()}
-            returnKeyType="search"
-            placeholder="搜索豆瓣作品"
-            style={{
-              flex: 1,
-              borderWidth: 0,
-              backgroundColor: "transparent",
-              color: COLORS.text,
-              fontSize: 11,
-              padding: 0,
-              height: 22,
-            }}
-          />
-          {props.query ? (
-            <View testID="top-search-clear" onPress={props.onClear} role="button" class="px-1.5 py-1">
-              <Text style={{ fontSize: 14, color: COLORS.muted }}>×</Text>
-            </View>
-          ) : (
-            <Text style={{ fontSize: 8, color: "#5d5346", letterSpacing: 0.5 }}>↵</Text>
-          )}
+          <Text style={{ fontSize: 16, color: COLORS.faint }}>⌕</Text>
+          <Text style={{ fontSize: 11, color: "#5d5346", flex: 1 }}>搜索作品</Text>
+          <Text style={{ fontSize: 8, color: "#4d463c", letterSpacing: 0.5 }}>⌘K</Text>
         </View>
 
       </View>

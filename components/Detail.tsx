@@ -26,17 +26,29 @@ export function WorkDetail(props: {
     if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean);
     return v ? [String(v)] : [];
   };
-  const infoRows = [
-    { label: "导演", value: asList(meta.directors).length ? asList(meta.directors).join(" / ") : (w.creators || []).join(" / ") || w.creator || "" },
-    { label: "编剧", value: asList(meta.writers).join(" / ") },
-    { label: "主演", value: asList(meta.actors).slice(0, 8).join(" / ") },
+  const directors = asList(meta.directors).length ? asList(meta.directors) : (w.creators || []).length ? (w.creators || []) : asList(w.creator);
+  const writers = asList(meta.writers);
+  const actors = asList(meta.actors);
+  const akas = Array.from(new Set([w.original_title || "", ...asList(meta.aka)].filter((x) => x && x !== w.title)));
+  const infoRows: { label: string; value: string; people?: string[] }[] = w.media_type === "book" ? [
+    { label: "作者", value: (w.creators || []).join(" / ") || w.creator || "", people: (w.creators || []).length ? w.creators : asList(w.creator) },
+    { label: "出版社", value: asList(meta.publisher).join(" / ") },
+    { label: "出版年", value: asList(meta.pubdate).join(" / ") },
+    { label: "页数", value: asList(meta.pages).join(" / ") },
+    { label: "类型", value: (w.genres || []).join(" / ") },
+    { label: "又名", value: akas.join(" / ") },
+  ] : [
+    { label: "导演", value: directors.join(" / "), people: directors },
+    { label: "编剧", value: writers.join(" / "), people: writers },
+    { label: "主演", value: actors.slice(0, 8).join(" / "), people: actors.slice(0, 8) },
     { label: "类型", value: (w.genres || []).join(" / ") },
     { label: "制片国家/地区", value: (w.countries || []).join(" / ") },
     { label: "语言", value: (w.languages || []).join(" / ") },
     { label: "上映日期", value: asList(meta.release_dates || meta.pubdate).join(" / ") },
     { label: "片长", value: w.runtime_minutes ? `${w.runtime_minutes} 分钟` : asList(meta.durations).join(" / ") },
-    { label: "又名", value: asList(meta.aka).join(" / ") },
-  ].filter((x) => x.value);
+    { label: "又名", value: akas.join(" / ") },
+  ];
+  const visibleInfoRows = infoRows.filter((x) => x.value);
   const refreshing = signal(false);
   const cast = signal<CastMember[]>([]);
   const castLoading = signal(false);
@@ -123,14 +135,23 @@ export function WorkDetail(props: {
                 {w.runtime_minutes ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.runtime_minutes} 分钟</Text> : null}
               </View>
               <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{w.title}</Text>
-              {w.original_title ? <Text style={{ fontFamily: "Iowan Old Style", fontSize: 15, color: COLORS.faint, fontStyle: "italic" }}>{w.original_title}</Text> : null}
-              <Text style={{ fontSize: 12, color: COLORS.muted }}>{[w.creator, (w.countries || []).join(" / ")].filter(Boolean).join("  ·  ")}</Text>
-              <View class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 rounded-[14px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d" }}>
-                <Each of={infoRows} key={(row: any) => row.label}>
+              <Text style={{ fontSize: 11, color: COLORS.muted }}>{[w.year, (w.countries || []).join(" / "), mediaLabel(w.media_type)].filter(Boolean).join("  ·  ")}</Text>
+              <View class="grid grid-cols-1 gap-y-2 rounded-[14px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 620 }}>
+                <Each of={visibleInfoRows} key={(row: any) => row.label}>
                   {(row) => (
                     <View class="flex-row gap-3" style={{ alignItems: "flex-start" }}>
-                      <Text style={{ fontSize: 9, color: COLORS.faint, width: 72, flexShrink: 0, paddingTop: 2 }}>{row().label}</Text>
-                      <Text style={{ fontSize: 10, lineHeight: 17, color: COLORS.muted, flex: 1 }}>{row().value}</Text>
+                      <Text style={{ fontSize: 9, color: COLORS.faint, width: 68, flexShrink: 0, paddingTop: 2 }}>{row().label}</Text>
+                      {row().people && row().people!.length ? (
+                        <View class="flex-row flex-wrap gap-x-2 gap-y-1" style={{ flex: 1 }}>
+                          <Each of={row().people!} key={(name: string) => name}>
+                            {(name) => (
+                              <Text testID={`info-person-${name()}`} onPress={() => props.onPerson(name())} style={{ fontSize: 10, lineHeight: 17, color: COLORS.amberSoft, textDecorationLine: "underline" }}>{name()}</Text>
+                            )}
+                          </Each>
+                        </View>
+                      ) : (
+                        <Text style={{ fontSize: 10, lineHeight: 17, color: COLORS.muted, flex: 1 }}>{row().value}</Text>
+                      )}
                     </View>
                   )}
                 </Each>
@@ -138,15 +159,6 @@ export function WorkDetail(props: {
               <View class="flex-row flex-wrap items-center gap-4">
                 <RatingLine work={w} sources={props.ratingSources} />
                 {w.douban_votes ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{(w.douban_votes || 0).toLocaleString()} 人评价</Text> : null}
-              </View>
-              <View class="flex-row flex-wrap gap-2">
-                <Each of={w.genres || []} key={(g: string) => g}>
-                  {(g) => (
-                    <View class="rounded-full border border-[#3e3528] px-2.5 py-1">
-                      <Text style={{ fontSize: 9, color: COLORS.muted }}>{g()}</Text>
-                    </View>
-                  )}
-                </Each>
               </View>
               {w.summary_zh ? (
                 <View class="gap-1">

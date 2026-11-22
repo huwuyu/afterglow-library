@@ -90,10 +90,11 @@ test("asks for a rating after marking a recommendation watched", async () => {
 test("clears the browser-like top search", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
   await app.waitFor("text:影视藏品", { timeout: 20000 });
-  await app.type("id:top-search", "沙丘");
-  expect(app.value("id:top-search")).toBe("沙丘");
-  await app.press("id:top-search-clear");
-  expect(app.value("id:top-search")).toBe("");
+  await app.press("id:top-search-open");
+  await app.type("id:search-input", "沙丘");
+  expect(app.value("id:search-input")).toBe("沙丘");
+  await app.press("id:search-clear");
+  expect(app.value("id:search-input")).toBe("");
 });
 
 

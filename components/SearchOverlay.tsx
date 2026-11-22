@@ -130,6 +130,7 @@ export function SearchOverlay(props: {
             />
             {props.query ? (
               <View
+                testID="search-clear"
                 onPress={() => { props.onQueryChange(""); results.set([]); searched.set(false); preview.set(null); }}
                 role="button"
                 class="rounded-full border border-[#3d3427] px-3 py-2"
