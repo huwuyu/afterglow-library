@@ -121,15 +121,17 @@ export function WorkDetail(props: {
           </View>
 
           <View class="flex-col md:flex-row gap-8 md:gap-12 items-start">
-            <View style={{ width: 330, flexShrink: 0, maxWidth: "100%" }}>
+            <View style={{ width: 330, flexShrink: 0, maxWidth: "100%", position: "relative" }}>
               <Cover work={w} ratio={0.68} rounded={22} />
-              <View class="gap-2 pt-3">
-                <View class="flex-row items-center justify-between">
-                  <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>{mediaLabel(w.media_type)}</Text>
-                  <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.year || ""}</Text>
-                </View>
-                {w.entry ? <StatusPill status={w.entry.status} type={w.media_type} /> : null}
+              <View style={{ position: "absolute", left: 0, top: 0, right: 0, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 34, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundImage: "linear-gradient(to bottom, rgba(10,8,6,0.88), rgba(10,8,6,0))" }}>
+                <Text style={{ fontFamily: "Songti SC", fontSize: 27, lineHeight: 33, color: "#f3ead9", fontWeight: "600", textShadow: "0 2px 12px rgba(0,0,0,0.8)" }}>{w.title}</Text>
+                <Text style={{ fontSize: 9, color: "#cbbda7", letterSpacing: 1.6, paddingTop: 4 }}>{[w.year, mediaLabel(w.media_type)].filter(Boolean).join("  ·  ")}</Text>
               </View>
+              {w.entry ? (
+                <View class="pt-3">
+                  <StatusPill status={w.entry.status} type={w.media_type} />
+                </View>
+              ) : null}
             </View>
 
             <View class="flex-1 gap-4 min-w-0 md:pl-2">
@@ -139,8 +141,7 @@ export function WorkDetail(props: {
                 {w.episodes_count ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.episodes_count} 集</Text> : null}
                 {w.runtime_minutes ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.runtime_minutes} 分钟</Text> : null}
               </View>
-              <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{w.title}</Text>
-              <Text style={{ fontSize: 11, color: COLORS.muted }}>{[w.year, (w.countries || []).join(" / "), mediaLabel(w.media_type)].filter(Boolean).join("  ·  ")}</Text>
+              <Text style={{ fontSize: 11, color: COLORS.muted }}>{[(w.countries || []).join(" / "), mediaLabel(w.media_type)].filter(Boolean).join("  ·  ")}</Text>
               <View class="grid grid-cols-1 gap-y-2 rounded-[14px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 620 }}>
                 <Each of={visibleInfoRows} key={(row: any) => row.label}>
                   {(row) => (
