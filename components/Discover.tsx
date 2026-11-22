@@ -26,8 +26,8 @@ export function Discover(props: {
         <Button label="换一批 →" tone="line" small onPress={props.onRefresh} disabled={props.loading} />
       </View>
 
-      <View class="flex-col xl:flex-row gap-6 items-start">
-        <View class="w-full xl:w-[370px] gap-5 rounded-[24px] border border-[#3a3125] p-6" style={{ backgroundColor: "#17130e" }}>
+      <View class="flex-col xl:flex-row gap-6 items-stretch">
+        <View class="w-full xl:w-[370px] gap-5 rounded-[24px] border border-[#3a3125] p-6 h-full" style={{ backgroundColor: "#17130e" }}>
           <View class="flex-row items-center justify-between">
             <Eyebrow color={COLORS.amber}>YOUR ARCHETYPE</Eyebrow>
             <Text style={{ fontSize: 9, color: COLORS.faint }}>{p.code}</Text>
@@ -70,10 +70,11 @@ export function Discover(props: {
               {(e) => <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.muted }}>· {e()}</Text>}
             </Each>
           </View>
+          <View class="flex-1" />
           <Button label="继续完善我的收藏" tone="ghost" small onPress={props.onLibrary} />
         </View>
 
-        <View class="flex-1 gap-5 min-w-0">
+        <View class="flex-1 gap-5 min-w-0 h-full">
           <View class="flex-row items-end justify-between gap-4">
             <View class="gap-1">
               <Eyebrow color={COLORS.sage}>CURATED FOR YOU</Eyebrow>
