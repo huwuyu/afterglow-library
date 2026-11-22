@@ -119,7 +119,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
       {enabled.length ? (
         <View class="flex-row flex-wrap items-center gap-2">
           <Button
-            label={job()?.running ? "停止固化" : "批量固化已选来源"}
+            label={job()?.running ? "停止固化" : (job()?.done && job()!.done < job()!.total ? "继续固化" : "批量固化已选来源")}
             tone={job()?.running ? "line" : "solid"}
             small
             onPress={job()?.running ? stop : start}
