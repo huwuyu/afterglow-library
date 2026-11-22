@@ -92,6 +92,9 @@ export function MaintenanceCard(props: { sources: string[] }) {
           <View class="gap-1.5 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
             <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>简介 / 评分</Text>
             <View class="flex-row flex-wrap gap-x-4 gap-y-1">
+              {enabled.includes("tmdb") ? (
+                <Text style={{ fontSize: 9, color: COLORS.sage }}>TMDB {stats().tmdb_done || 0} / 待 {stats().tmdb_pending || 0}</Text>
+              ) : null}
               {enabled.includes("douban") ? (
                 <Text style={{ fontSize: 9, color: COLORS.sage }}>豆瓣 {stats().zh_done || 0} / 待 {stats().zh_pending || 0}</Text>
               ) : null}
@@ -137,7 +140,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
                 <Text style={{ fontSize: 9, color: item().ok ? COLORS.sage : COLORS.clay }}>{item().ok ? "✓" : "×"}</Text>
                 <Text class="line-clamp-1" style={{ fontSize: 9, color: COLORS.muted, flex: 1 }}>{item().title}</Text>
                 <Text style={{ fontSize: 8, color: COLORS.faint }}>
-                  {[item().summary ? "简介" : "", item().actors ? "演员" : "", item().rt ? "番茄" : ""].filter(Boolean).join(" · ") || "无变化"}
+                  {[item().tmdb ? "TMDB" : "", item().summary ? "简介" : "", item().actors ? "演员" : "", item().rt ? "番茄" : ""].filter(Boolean).join(" · ") || "无变化"}
                 </Text>
               </View>
             )}

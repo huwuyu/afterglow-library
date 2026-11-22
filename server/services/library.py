@@ -125,6 +125,23 @@ def find_existing(conn: sqlite3.Connection, douban_id: str = "", imdb_id: str = 
     return None
 
 
+
+def apply_tmdb(work: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+    """Merge TMDB as the primary metadata source."""
+    out = dict(work)
+    for key in ("title", "original_title", "year", "creator", "creators", "genres", "countries",
+                "languages", "summary", "summary_zh", "summary_en", "cover_url", "tmdb_id",
+                "tmdb_rating", "tmdb_votes", "tmdb_url", "runtime_minutes", "episodes_count",
+                "seasons_count", "imdb_id", "summary_source"):
+        value = data.get(key)
+        if value not in (None, "", []):
+            out[key] = value
+    if data.get("metadata"):
+        meta = dict(out.get("metadata") or {})
+        meta.update({k: v for k, v in data["metadata"].items() if v not in (None, "", [])})
+        out["metadata"] = meta
+    return out
+
 def apply_imdb(conn: sqlite3.Connection, work_id: int, work: dict[str, Any]) -> dict[str, Any]:
     data = imdb.enrich(work)
     rt_data = rt.find(work.get("title", ""), work.get("original_title", ""), work.get("year"),
@@ -193,9 +210,9 @@ def insert_work(conn: sqlite3.Connection, w: dict[str, Any], entry: Optional[dic
         (media_type,title,original_title,year,creator,creators_json,genres_json,countries_json,
          languages_json,tags_json,summary,summary_zh,summary_en,rt_rating,rt_votes,rt_url,cover_url,
          douban_id,douban_url,douban_rating,douban_votes,imdb_id,imdb_rating,imdb_votes,
-         runtime_minutes,episodes_count,seasons_count,series_id,series_order,source,
+         tmdb_id,tmdb_rating,tmdb_votes,tmdb_url,runtime_minutes,episodes_count,seasons_count,series_id,series_order,source,
          summary_source,metadata_json)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             w.get("media_type", "movie"), w.get("title", ""), w.get("original_title", ""),
             w.get("year"), w.get("creator", ""),
@@ -208,6 +225,7 @@ def insert_work(conn: sqlite3.Connection, w: dict[str, Any], entry: Optional[dic
             w.get("rt_rating"), w.get("rt_votes"), w.get("rt_url", ""), w.get("cover_url", ""),
             w.get("douban_id") or None, w.get("douban_url", ""), w.get("douban_rating"), w.get("douban_votes"),
             w.get("imdb_id") or None, w.get("imdb_rating"), w.get("imdb_votes"),
+            w.get("tmdb_id") or None, w.get("tmdb_rating"), w.get("tmdb_votes"), w.get("tmdb_url", ""),
             w.get("runtime_minutes"), w.get("episodes_count"), w.get("seasons_count"),
             w.get("series_id"), w.get("series_order"), w.get("source", "douban"),
             w.get("summary_source") or ("douban" if w.get("summary") else None),
@@ -236,7 +254,10 @@ def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> No
            douban_id=COALESCE(NULLIF(?,''),douban_id), douban_url=COALESCE(NULLIF(?,''),douban_url),
            douban_rating=COALESCE(?,douban_rating), douban_votes=COALESCE(?,douban_votes),
            imdb_id=COALESCE(NULLIF(?,''),imdb_id), imdb_rating=COALESCE(?,imdb_rating),
-           imdb_votes=COALESCE(?,imdb_votes), runtime_minutes=COALESCE(?,runtime_minutes),
+           imdb_votes=COALESCE(?,imdb_votes),
+           tmdb_id=COALESCE(NULLIF(?,''),tmdb_id), tmdb_rating=COALESCE(?,tmdb_rating),
+           tmdb_votes=COALESCE(?,tmdb_votes), tmdb_url=COALESCE(NULLIF(?,''),tmdb_url),
+           runtime_minutes=COALESCE(?,runtime_minutes),
            episodes_count=COALESCE(?,episodes_count), seasons_count=COALESCE(?,seasons_count),
            updated_at=? WHERE id=?""",
         (
@@ -251,6 +272,7 @@ def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> No
             w.get("cover_url", ""), w.get("douban_id", ""),
             w.get("douban_url", ""), w.get("douban_rating"), w.get("douban_votes"),
             w.get("imdb_id", ""), w.get("imdb_rating"), w.get("imdb_votes"),
+            w.get("tmdb_id", ""), w.get("tmdb_rating"), w.get("tmdb_votes"), w.get("tmdb_url", ""),
             w.get("runtime_minutes"), w.get("episodes_count"), w.get("seasons_count"),
             datetime.utcnow().isoformat(timespec="seconds"), work_id,
         ),
@@ -400,8 +422,8 @@ def settings(conn: sqlite3.Connection) -> dict[str, str]:
     data.setdefault("douban_user_id", "")
     data.setdefault("persona_note", "")
     data.setdefault("poster_scale", "standard")
-    data.setdefault("rating_sources", '["douban","imdb","rt"]')
-    data.setdefault("persist_sources", '["douban","imdb","rt","actors"]')
+    data.setdefault("rating_sources", '["tmdb","douban","imdb","rt"]')
+    data.setdefault("persist_sources", '["tmdb","douban","imdb","rt","actors"]')
     data.setdefault("actor_sources", '["douban","imdb"]')
     data.setdefault("show_ratings", "1")
     data.setdefault("show_reviews", "1")

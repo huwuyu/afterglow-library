@@ -23,6 +23,18 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+export async function tmdbStatus(): Promise<any> {
+  return request("/api/tmdb/status");
+}
+
+export async function saveTmdbCredential(value: string): Promise<any> {
+  return request("/api/tmdb/auth", { method: "POST", body: JSON.stringify({ value }) });
+}
+
+export async function clearTmdbCredential(): Promise<any> {
+  return request("/api/tmdb/auth", { method: "DELETE" });
+}
+
 export async function bootstrap(): Promise<any> {
   return request("/api/bootstrap");
 }
@@ -123,7 +135,7 @@ export async function saveSettings(payload: any): Promise<any> {
   return request("/api/settings", { method: "PATCH", body: JSON.stringify(payload) });
 }
 
-export function parseSources(value: string | undefined, fallback = ["douban", "imdb", "rt", "actors"]): string[] {
+export function parseSources(value: string | undefined, fallback = ["tmdb", "douban", "imdb", "rt", "actors"]): string[] {
   if (!value) return fallback;
   try {
     const parsed = JSON.parse(value);

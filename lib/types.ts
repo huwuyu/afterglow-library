@@ -42,6 +42,10 @@ export interface Work {
   rt_rating?: number | null;
   rt_votes?: number | null;
   rt_url?: string;
+  tmdb_id?: string | null;
+  tmdb_rating?: number | null;
+  tmdb_votes?: number | null;
+  tmdb_url?: string;
   summary_zh?: string;
   summary_en?: string;
   runtime_minutes?: number | null;
@@ -222,7 +226,7 @@ export interface SummaryJob {
   summary_updated?: number;
   actors_updated?: number;
   rt_updated?: number;
-  items?: { title: string; ok: boolean; summary?: boolean; actors?: boolean; rt?: boolean }[];
+  items?: { title: string; ok: boolean; summary?: boolean; actors?: boolean; rt?: boolean; tmdb?: boolean }[];
   failed: number;
   message: string;
   started_at?: string | null;

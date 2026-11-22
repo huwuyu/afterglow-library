@@ -8,8 +8,9 @@ from datetime import datetime
 from typing import Any
 
 from ..db import db, json_load
+from . import library
 from .. import auth
-from ..providers import douban, imdb, rt
+from ..providers import douban, imdb, rt, tmdb
 
 _state: dict[str, Any] = {
     "running": False, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0,
@@ -34,15 +35,17 @@ def stats() -> dict[str, Any]:
                       SUM(CASE WHEN summary_zh <> '' THEN 1 ELSE 0 END) AS zh_done,
                       SUM(CASE WHEN summary_en <> '' THEN 1 ELSE 0 END) AS en_done,
                       SUM(CASE WHEN rt_rating IS NOT NULL THEN 1 ELSE 0 END) AS rt_done,
+                      SUM(CASE WHEN tmdb_rating IS NOT NULL THEN 1 ELSE 0 END) AS tmdb_done,
                       SUM(CASE WHEN json_valid(metadata_json) AND json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) > 0 THEN 1 ELSE 0 END) AS actors_done,
                       SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS unknown,
                       SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL OR summary_en = '' OR summary_en IS NULL OR rt_rating IS NULL THEN 1 ELSE 0 END) AS pending
                FROM works WHERE douban_id IS NOT NULL AND douban_id <> ''"""
         ).fetchone()
-    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "rt_done", "actors_done", "unknown", "pending")}
+    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "rt_done", "tmdb_done", "actors_done", "unknown", "pending")}
     data["zh_pending"] = max(0, data["total"] - data["zh_done"])
     data["en_pending"] = max(0, data["total"] - data["en_done"])
     data["rt_pending"] = max(0, data["total"] - data["rt_done"])
+    data["tmdb_pending"] = max(0, data["total"] - data["tmdb_done"])
     data["actors_pending"] = max(0, data["total"] - data["actors_done"])
     data["solidified"] = data["douban"] + data["imdb"]
     return data
@@ -140,6 +143,8 @@ def _run(limit: int, force: bool) -> None:
                     needs.append("(summary_en IS NULL OR summary_en='')")
                 if "rt" in sources:
                     needs.append("rt_rating IS NULL")
+                if "tmdb" in sources:
+                    needs.append("(tmdb_id IS NULL OR tmdb_rating IS NULL OR summary_zh='' OR summary_en='')")
                 if "actors" in sources:
                     actor_needs = ["(NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0)"]
                     if "douban" in actor_sources:
@@ -163,8 +168,32 @@ def _run(limit: int, force: bool) -> None:
             changed = False
             summary_changed = False
             rt_changed = False
+            tmdb_changed = False
             actors_done = False
-            data = douban.subject(row["media_type"], str(row["douban_id"])) if douban_ready else None
+            tmdb_data = None
+            if "tmdb" in sources and tmdb.configured():
+                tmdb_data = tmdb.full(row["title"], row["original_title"], row["year"], row["media_type"])
+                if tmdb_data:
+                    with db() as conn:
+                        work = library.get_work(conn, row["id"])
+                        if work:
+                            merged_tmdb = library.apply_tmdb(work, tmdb_data)
+                            library.update_work(conn, row["id"], merged_tmdb)
+                    changed = True
+                    tmdb_changed = True
+                    summary_changed = bool(tmdb_data.get("summary_zh") or tmdb_data.get("summary_en"))
+                    actors_done = bool((tmdb_data.get("metadata") or {}).get("actors"))
+                    with _lock:
+                        if summary_changed:
+                            _state["summary_updated"] += 1
+                        if actors_done:
+                            _state["actors_updated"] += 1
+                        _state["message"] = f"TMDB：{row['title']}"
+            # Douban is now a fallback for metadata missing from TMDB.
+            need_douban = "douban" in sources and (
+                not tmdb_data or not tmdb_data.get("summary_zh") or not ((tmdb_data.get("metadata") or {}).get("actors_zh"))
+            )
+            data = douban.subject(row["media_type"], str(row["douban_id"])) if douban_ready and need_douban else None
             if data:
                 summary = (data.get("summary") or "").strip()
                 incoming_meta = data.get("metadata") or {}
@@ -269,7 +298,7 @@ def _run(limit: int, force: bool) -> None:
                 _state["items"].append({
                     "title": row["title"], "ok": bool(changed),
                     "summary": bool(summary_changed), "actors": bool(actors_done),
-                    "rt": bool(rt_changed),
+                    "rt": bool(rt_changed), "tmdb": bool(tmdb_changed),
                 })
                 if len(_state["items"]) > 30:
                     _state["items"] = _state["items"][-30:]

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from . import config  # noqa: F401 - loads afterglow/.env
+from . import tmdb_auth
 
 import hashlib
 import json
@@ -23,7 +24,7 @@ from pydantic import BaseModel, Field
 from . import auth
 from .db import APP_ROOT, DB_PATH, IMAGE_CACHE_DIR, db, init_db, json_load, work_from_row
 from .models import EntryPatch, ImportRequest, RecommendationSave, SettingPatch, SyncResolve, WorkCreate
-from .providers import douban, douban_write, imdb, rt
+from .providers import douban, douban_write, imdb, rt, tmdb
 from .services import douban_sync, library, maintenance, people, persona, recommend
 
 APP_NAME = "拾光 Afterglow"
@@ -43,6 +44,11 @@ app.mount("/static", StaticFiles(directory=str(APP_ROOT / "server" / "static")),
 class DoubanAuthIn(BaseModel):
     cookie: str = Field(min_length=1, max_length=12000)
     user_id: Optional[str] = None
+
+
+class TmdbAuthIn(BaseModel):
+    value: str = Field(min_length=1, max_length=4096)
+    kind: Optional[str] = None
 
 
 class ImportOut(BaseModel):
@@ -475,10 +481,18 @@ def rebuild_movie_series(conn: sqlite3.Connection) -> None:
 @app.get("/api/preview")
 def preview(media_type: str, douban_id: str = "", title: str = "", year: int = 0,
             enrich: int = 1) -> dict[str, Any]:
-    data = douban.subject(media_type, douban_id, retry=False) if douban_id else None
+    data = None
+    if tmdb.configured():
+        tmdb_data = tmdb.full(title, title, year or None, media_type)
+        if tmdb_data:
+            data = library.apply_tmdb({"media_type": media_type, "title": title, "year": year or None,
+                                       "genres": [], "countries": [], "tags": [], "summary": "",
+                                       "cover_url": "", "douban_id": douban_id, "metadata": {}}, tmdb_data)
+    if not data:
+        data = douban.subject(media_type, douban_id, retry=False) if douban_id else None
     if not data:
         if not title:
-            raise HTTPException(404, "无法读取豆瓣条目")
+            raise HTTPException(404, "无法读取条目")
         data = {"media_type": media_type, "title": title, "year": year or None,
                 "genres": [], "countries": [], "tags": [], "summary": "",
                 "cover_url": "", "douban_id": douban_id, "metadata": {}}
@@ -512,30 +526,49 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             raise HTTPException(404, "作品不存在")
         st = library.settings(conn)
         try:
-            sources = set(json.loads(st.get("persist_sources") or '["douban","imdb","rt"]'))
+            sources = set(json.loads(st.get("persist_sources") or '["tmdb","douban","imdb","rt"]'))
         except Exception:
-            sources = {"douban", "imdb", "rt"}
+            sources = {"tmdb", "douban", "imdb", "rt"}
         if not sources:
             raise HTTPException(400, "没有启用任何固化来源")
         warnings: list[str] = []
+        tmdb_data = tmdb.full(work.get("title", ""), work.get("original_title", ""),
+                              work.get("year"), work.get("media_type", "movie")) if "tmdb" in sources and tmdb.configured() else None
+        merged = library.apply_tmdb(work, tmdb_data) if tmdb_data else dict(work)
+        changed = bool(tmdb_data)
         fresh = douban.subject(
             work.get("media_type", "movie"), str(work.get("douban_id") or ""),
-            retry=not ({"imdb", "rt"} & sources),
+            retry=not ({"tmdb", "imdb", "rt"} & sources),
         ) if work.get("douban_id") and "douban" in sources else None
         if not fresh and "douban" in sources and work.get("douban_id"):
             warnings.append("豆瓣详情暂不可用")
-        changed = bool(fresh)
-        merged = dict(work)
         if fresh:
-            for key in ("title", "original_title", "year", "creator", "creators", "genres", "countries",
-                        "languages", "tags", "summary", "cover_url", "douban_rating", "douban_votes",
-                        "runtime_minutes", "episodes_count", "seasons_count", "metadata"):
-                if fresh.get(key) not in (None, "", []):
-                    merged[key] = fresh[key]
-            if fresh.get("summary"):
-                merged["summary"] = fresh["summary"]
-                merged["summary_zh"] = fresh["summary"]
-                merged["summary_source"] = "douban"
+            changed = True
+            merged["douban_rating"] = fresh.get("douban_rating", merged.get("douban_rating"))
+            merged["douban_votes"] = fresh.get("douban_votes", merged.get("douban_votes"))
+            if not tmdb_data:
+                for key in ("title", "original_title", "year", "creator", "creators", "genres", "countries",
+                            "languages", "tags", "summary", "cover_url", "douban_rating", "douban_votes",
+                            "runtime_minutes", "episodes_count", "seasons_count", "metadata"):
+                    if fresh.get(key) not in (None, "", []):
+                        merged[key] = fresh[key]
+                if fresh.get("summary"):
+                    merged["summary"] = fresh["summary"]
+                    merged["summary_zh"] = fresh["summary"]
+                    merged["summary_source"] = "douban"
+            else:
+                meta = dict(merged.get("metadata") or {})
+                fresh_meta = fresh.get("metadata") or {}
+                for key, value in fresh_meta.items():
+                    if key in ("actors", "actors_zh", "actor_images", "actor_images_zh", "actor_ids", "actor_ids_zh", "characters", "characters_zh"):
+                        if not meta.get(key) and value:
+                            meta[key] = value
+                    elif not meta.get(key) and value:
+                        meta[key] = value
+                merged["metadata"] = meta
+                if not merged.get("summary_zh") and fresh.get("summary"):
+                    merged["summary_zh"] = fresh["summary"]
+                    merged["summary"] = merged.get("summary_en") or fresh["summary"]
         if work.get("media_type") in ("movie", "tv") and "imdb" in sources and (not merged.get("imdb_rating") or not merged.get("summary_en")):
             imdb_data = imdb.enrich(merged, allow_headless=True)
             if imdb_data:
@@ -700,6 +733,33 @@ def refresh_summaries_status() -> dict[str, Any]:
 def summary_stats() -> dict[str, Any]:
     return maintenance.stats()
 
+
+
+@app.get("/api/tmdb/status")
+def tmdb_status() -> dict[str, Any]:
+    return tmdb_auth.status()
+
+
+@app.post("/api/tmdb/auth")
+def tmdb_auth_save(body: TmdbAuthIn) -> dict[str, Any]:
+    value = body.value.strip()
+    if not value:
+        raise HTTPException(400, "请输入 TMDB Read Access Token 或 API Key")
+    kind = body.kind or ("read_token" if value.startswith("eyJ") else "api_key")
+    probe = tmdb.validate(value, kind)
+    if not probe.get("ok"):
+        raise HTTPException(400, "TMDB 凭证无效或接口不可达")
+    if kind == "read_token":
+        tmdb_auth.save(read_token=value)
+    else:
+        tmdb_auth.save(api_key=value)
+    return {"ok": True, **tmdb_auth.status()}
+
+
+@app.delete("/api/tmdb/auth")
+def tmdb_auth_clear() -> dict[str, Any]:
+    tmdb_auth.clear()
+    return {"ok": True, **tmdb_auth.status()}
 
 
 @app.get("/api/settings")

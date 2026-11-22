@@ -193,9 +193,15 @@ export function Stars(props: { value: number | null; size?: number; onPick?: (v:
 
 export function RatingLine(props: { work: Work; compact?: boolean; sources?: string[] }) {
   const work = props.work;
-  const sources = props.sources || ["douban", "imdb", "rt"];
+  const sources = props.sources || ["tmdb", "douban", "imdb", "rt"];
   return (
     <View class="flex-row flex-wrap items-center gap-2">
+      {work.tmdb_rating && sources.includes("tmdb") ? (
+        <View class="flex-row items-center gap-1">
+          <Text style={{ fontSize: 9, color: COLORS.sage, fontWeight: "700" }}>TMDB</Text>
+          <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{work.tmdb_rating.toFixed(1)}</Text>
+        </View>
+      ) : null}
       {work.douban_rating && sources.includes("douban") ? (
         <View class="flex-row items-center gap-1">
           <Text style={{ fontSize: 9, color: COLORS.sage, fontWeight: "700" }}>豆瓣</Text>

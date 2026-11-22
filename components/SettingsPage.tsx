@@ -1,6 +1,6 @@
 import { Text, View, openUrl, signal } from "nsh";
 import { Input } from "nsh/base";
-import { API_BASE, parseSources } from "../lib/api";
+import { API_BASE, clearTmdbCredential, parseSources, saveTmdbCredential, tmdbStatus } from "../lib/api";
 import type { Bootstrap, Settings } from "../lib/types";
 import { Button, Chip, COLORS, Divider, Eyebrow, SectionTitle } from "./ui";
 import { MaintenanceCard } from "./MaintenanceCard";
@@ -21,6 +21,25 @@ export function SettingsPage(props: {
   const showReviews = signal<boolean>((props.data.settings.show_reviews || "1") !== "0");
   const contentLanguage = signal<string>(props.data.settings.content_language === "en" ? "en" : "zh");
   const syncDouban = signal<boolean>((props.data.settings.sync_douban || "1") !== "0");
+  const tmdb = signal<any>(null);
+  const tmdbValue = signal("");
+  const tmdbBusy = signal(false);
+  const tmdbMessage = signal("");
+  const loadTmdb = async () => { try { tmdb.set(await tmdbStatus()); } catch {} };
+  void loadTmdb();
+  const saveTmdb = async () => {
+    if (!tmdbValue().trim()) return;
+    tmdbBusy.set(true);
+    try {
+      tmdb.set(await saveTmdbCredential(tmdbValue().trim()));
+      tmdbValue.set("");
+      tmdbMessage.set("TMDB 凭证已保存。");
+    } catch (e: any) {
+      tmdbMessage.set(e?.message || "保存失败");
+    } finally {
+      tmdbBusy.set(false);
+    }
+  };
 
   const toggleIn = (current: string[], key: string) => current.includes(key) ? current.filter((x) => x !== key) : [...current, key];
   const derivedPersist = (ratings = ratingSources(), actors = actorSources()) => [
@@ -99,6 +118,34 @@ export function SettingsPage(props: {
         </View>
       </View>
 
+      <View class="gap-3 rounded-[20px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
+        <View class="flex-row flex-wrap items-center justify-between gap-3">
+          <View class="gap-1">
+            <Eyebrow color={COLORS.sage}>TMDB</Eyebrow>
+            <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>TMDB 主资料</Text>
+          </View>
+          <Text style={{ fontSize: 9, color: tmdb()?.configured ? COLORS.sage : COLORS.clay }}>
+            {tmdb()?.configured ? `已配置 · ${tmdb()?.masked || ""}` : "未配置"}
+          </Text>
+        </View>
+        <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
+          填 TMDB v4 Read Access Token（推荐）或 v3 API Key，只保存在本机 .secrets，不写进数据库。
+        </Text>
+        <View class="flex-row flex-wrap items-center gap-2">
+          <Input
+            value={tmdbValue()}
+            onChange={({ value }) => tmdbValue.set(value)}
+            placeholder="粘贴 TMDB Read Access Token"
+            style={{ flex: 1, minWidth: 260, borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, padding: 11, color: COLORS.text, fontSize: 11, backgroundColor: "#11100d" }}
+          />
+          <Button label={tmdbBusy() ? "验证中…" : "保存 TMDB 凭证"} tone="line" small onPress={saveTmdb} disabled={tmdbBusy()} />
+          {tmdb()?.configured ? (
+            <Button label="清除" tone="quiet" small onPress={async () => { try { tmdb.set(await clearTmdbCredential()); tmdbMessage.set("已清除页面凭证，将回退 .env。"); } catch (e: any) { tmdbMessage.set(e?.message || "清除失败"); } }} />
+          ) : null}
+        </View>
+        {tmdbMessage() ? <Text style={{ fontSize: 9, color: tmdbMessage().includes("失败") ? COLORS.clay : COLORS.sage }}>{tmdbMessage()}</Text> : null}
+      </View>
+
       <View class="gap-4 rounded-[20px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
         <View class="flex-row flex-wrap items-center justify-between gap-3">
           <View class="gap-1">
@@ -109,6 +156,7 @@ export function SettingsPage(props: {
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
           <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>评分来源</Text>
+          <Chip label="TMDB" active={ratingSources().includes("tmdb")} onPress={() => toggleRatingSource("tmdb")} color={COLORS.sage} />
           <Chip label="豆瓣" active={ratingSources().includes("douban")} onPress={() => toggleRatingSource("douban")} color={COLORS.sage} />
           <Chip label="IMDb" active={ratingSources().includes("imdb")} onPress={() => toggleRatingSource("imdb")} color={COLORS.amber} />
           <Chip label="烂番茄" active={ratingSources().includes("rt")} onPress={() => toggleRatingSource("rt")} color={COLORS.clay} />

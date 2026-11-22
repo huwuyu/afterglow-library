@@ -1,0 +1,218 @@
+"""TMDB is the primary metadata source; ratings stay independent."""
+from __future__ import annotations
+
+import re
+from typing import Any, Optional
+
+import httpx
+
+from .. import tmdb_auth
+
+API = "https://api.themoviedb.org/3"
+IMAGE = "https://image.tmdb.org/t/p/w500"
+
+
+def configured() -> bool:
+    return bool(any(tmdb_auth.credentials()))
+
+
+def _get(path: str, params: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
+    key, token = tmdb_auth.credentials()
+    if not key and not token:
+        return None
+    headers = {"Accept": "application/json", "User-Agent": "Afterglow/1.0"}
+    query = dict(params or {})
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    else:
+        query["api_key"] = key
+    try:
+        with httpx.Client(headers=headers, timeout=25, follow_redirects=True) as c:
+            r = c.get(API + path, params=query)
+            if r.status_code == 200:
+                return r.json()
+    except Exception:
+        pass
+    return None
+
+
+def validate(value: str, kind: str = "api_key") -> dict[str, Any]:
+    """Small authenticated probe used by the settings screen."""
+    headers = {"Accept": "application/json", "User-Agent": "Afterglow/1.0"}
+    params: dict[str, Any] = {"language": "zh-CN"}
+    if kind == "read_token" or value.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {value}"
+    else:
+        params["api_key"] = value
+    try:
+        with httpx.Client(headers=headers, timeout=20, follow_redirects=True) as c:
+            r = c.get(API + "/configuration", params=params)
+            return {"ok": r.status_code == 200, "status": r.status_code}
+    except Exception as exc:
+        return {"ok": False, "status": 0, "message": str(exc)}
+
+
+def _norm(value: str) -> str:
+    return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", (value or "").lower())
+
+
+def _year(value: str) -> Optional[int]:
+    m = re.search(r"(19|20)\d{2}", value or "")
+    return int(m.group(0)) if m else None
+
+
+def search(title: str, original_title: str = "", year: Optional[int] = None,
+           media_type: str = "movie") -> Optional[dict[str, Any]]:
+    kind = "tv" if media_type == "tv" else "movie"
+    queries = []
+    for q in (title, original_title):
+        if q and q not in queries:
+            queries.append(q)
+    best: Optional[tuple[int, dict[str, Any]]] = None
+    for q in queries:
+        data = _get(f"/search/{kind}", {"query": q, "language": "zh-CN", "include_adult": "false"})
+        for item in (data or {}).get("results", []):
+            label = item.get("title") or item.get("name") or ""
+            original = item.get("original_title") or item.get("original_name") or ""
+            item_year = _year(item.get("release_date") or item.get("first_air_date") or "")
+            score = 0
+            for candidate in (title, original_title):
+                if candidate and _norm(candidate) in (_norm(label), _norm(original)):
+                    score = max(score, 10)
+                elif candidate and len(_norm(candidate)) >= 4 and (
+                    _norm(candidate) in _norm(label) or _norm(label) in _norm(candidate)
+                ):
+                    score = max(score, 5)
+            if not score:
+                continue
+            if year and item_year:
+                score += 4 if year == item_year else -3 if abs(year - item_year) > 1 else 1
+            score += min(3, int((item.get("popularity") or 0) / 100))
+            if best is None or score > best[0]:
+                best = (score, item)
+    return best[1] if best else None
+
+
+def _names(items: Any) -> list[str]:
+    out = []
+    for item in items or []:
+        name = item.get("name") if isinstance(item, dict) else item
+        if name:
+            out.append(str(name))
+    return out
+
+
+def details(tmdb_id: int, media_type: str, lang: str = "zh-CN") -> Optional[dict[str, Any]]:
+    kind = "tv" if media_type == "tv" else "movie"
+    return _get(f"/{kind}/{tmdb_id}", {
+        "language": lang,
+        "append_to_response": "credits,alternative_titles,external_ids",
+    })
+
+
+def full(title: str, original_title: str = "", year: Optional[int] = None,
+         media_type: str = "movie") -> Optional[dict[str, Any]]:
+    found = search(title, original_title, year, media_type)
+    if not found:
+        return None
+    tmdb_id = int(found["id"])
+    zh = details(tmdb_id, media_type, "zh-CN") or found
+    en = details(tmdb_id, media_type, "en-US") or zh
+    cast = (zh.get("credits") or en.get("credits") or {}).get("cast") or []
+    crew = (zh.get("credits") or en.get("credits") or {}).get("crew") or []
+    directors = [c.get("name") for c in crew if c.get("job") == "Director" and c.get("name")]
+    writers = [c.get("name") for c in crew if c.get("job") in ("Writer", "Screenplay") and c.get("name")]
+    countries = [c.get("name") for c in (zh.get("production_countries") or []) if c.get("name")]
+    languages = [c.get("english_name") or c.get("name") for c in (zh.get("spoken_languages") or []) if c.get("name")]
+    alt = zh.get("alternative_titles") or {}
+    akas = [x.get("title") for x in (alt.get("titles") or alt.get("results") or []) if x.get("title")]
+    date = zh.get("release_date") or zh.get("first_air_date") or en.get("release_date") or en.get("first_air_date") or ""
+    poster = zh.get("poster_path") or en.get("poster_path") or ""
+    actors = [c.get("name") for c in cast if c.get("name")]
+    actor_images = {
+        c.get("name"): (IMAGE + c["profile_path"]) for c in cast
+        if c.get("name") and c.get("profile_path")
+    }
+    characters = {
+        c.get("name"): c.get("character") for c in cast
+        if c.get("name") and c.get("character")
+    }
+    meta = {
+        "tmdb_id": tmdb_id,
+        "directors": directors,
+        "writers": writers,
+        "actors": actors,
+        "actors_en": actors,
+        "actors_zh": [n for n in actors if re.search(r"[\u4e00-\u9fff]", n)],
+        "actor_images": actor_images,
+        "actor_images_en": actor_images,
+        "characters": characters,
+        "characters_en": characters,
+        "release_dates": [date] if date else [],
+        "aka": akas,
+        "tmdb_url": f"https://www.themoviedb.org/{'tv' if media_type == 'tv' else 'movie'}/{tmdb_id}",
+    }
+    return {
+        "media_type": "tv" if media_type == "tv" else "movie",
+        "tmdb_id": tmdb_id,
+        "title": zh.get("title") or zh.get("name") or title,
+        "original_title": en.get("original_title") or en.get("original_name") or original_title,
+        "year": _year(date) or year,
+        "creator": " / ".join(directors[:2]),
+        "creators": directors,
+        "genres": _names(zh.get("genres") or en.get("genres")),
+        "countries": countries,
+        "languages": [x for x in languages if x],
+        "tags": [],
+        "summary": en.get("overview") or zh.get("overview") or "",
+        "summary_zh": zh.get("overview") or "",
+        "summary_en": en.get("overview") or "",
+        "cover_url": IMAGE + poster if poster else "",
+        "tmdb_rating": zh.get("vote_average") if zh.get("vote_average") is not None else en.get("vote_average"),
+        "tmdb_votes": zh.get("vote_count") or en.get("vote_count"),
+        "tmdb_url": meta["tmdb_url"],
+        "runtime_minutes": zh.get("runtime") or ((zh.get("episode_run_time") or [None])[0]),
+        "episodes_count": zh.get("number_of_episodes"),
+        "seasons_count": zh.get("number_of_seasons"),
+        "imdb_id": ((zh.get("external_ids") or {}).get("imdb_id") or ""),
+        "metadata": meta,
+        "summary_source": "tmdb" if (zh.get("overview") or en.get("overview")) else "",
+        "type_label": "剧集" if media_type == "tv" else "电影",
+        "tmdb_source": "api",
+    }
+
+
+def find_person(name: str) -> Optional[dict[str, Any]]:
+    data = _get("/search/person", {"query": name, "language": "zh-CN", "include_adult": "false"})
+    target = _norm(name)
+    for item in (data or {}).get("results", []):
+        if _norm(item.get("name") or "") == target:
+            return item
+    return None
+
+
+def person(tmdb_id: int, lang: str = "zh-CN") -> Optional[dict[str, Any]]:
+    data = _get(f"/person/{tmdb_id}", {"language": lang, "append_to_response": "combined_credits,external_ids"})
+    if not data:
+        return None
+    works = []
+    for item in ((data.get("combined_credits") or {}).get("cast") or [])[:20]:
+        works.append({
+            "media_type": "tv" if item.get("media_type") == "tv" else "movie",
+            "title": item.get("title") or item.get("name") or "",
+            "year": _year(item.get("release_date") or item.get("first_air_date") or ""),
+            "cover_url": IMAGE + item["poster_path"] if item.get("poster_path") else "",
+            "imdb_id": None,
+            "douban_id": None,
+            "douban_rating": None,
+            "imdb_rating": None,
+            "tmdb_id": item.get("id"),
+            "summary": item.get("overview") or "",
+        })
+    return {
+        "tmdb_id": data.get("id"),
+        "name": data.get("name") or "",
+        "bio": data.get("biography") or "",
+        "image_url": IMAGE + data["profile_path"] if data.get("profile_path") else "",
+        "works": works,
+    }

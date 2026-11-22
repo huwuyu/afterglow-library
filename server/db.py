@@ -59,6 +59,10 @@ CREATE TABLE IF NOT EXISTS works (
     imdb_id TEXT,
     imdb_rating REAL,
     imdb_votes INTEGER,
+    tmdb_id TEXT,
+    tmdb_rating REAL,
+    tmdb_votes INTEGER,
+    tmdb_url TEXT DEFAULT '',
     runtime_minutes INTEGER,
     episodes_count INTEGER,
     seasons_count INTEGER,
@@ -201,6 +205,7 @@ def init_db(seed: bool = True) -> None:
         _migrate_rating_scale(conn)
         _migrate_favorite_10(conn)
         _migrate_source_actors(conn)
+        _migrate_source_tmdb(conn)
         _migrate_actor_languages(conn)
         _migrate_summaries(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
@@ -224,6 +229,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for name, sqltype in (
         ("summary_zh", "TEXT DEFAULT ''"), ("summary_en", "TEXT DEFAULT ''"),
         ("rt_rating", "REAL"), ("rt_votes", "INTEGER"), ("rt_url", "TEXT DEFAULT ''"),
+        ("tmdb_id", "TEXT"), ("tmdb_rating", "REAL"), ("tmdb_votes", "INTEGER"), ("tmdb_url", "TEXT DEFAULT ''"),
     ):
         if name not in wcols:
             conn.execute(f"ALTER TABLE works ADD COLUMN {name} {sqltype}")
@@ -277,6 +283,23 @@ def _migrate_source_actors(conn: sqlite3.Connection) -> None:
             pass
     conn.execute("INSERT INTO settings(key,value) VALUES('source_actors','1') "
                  "ON CONFLICT(key) DO UPDATE SET value='1'")
+
+
+def _migrate_source_tmdb(conn: sqlite3.Connection) -> None:
+    marker = conn.execute("SELECT value FROM settings WHERE key='source_tmdb'").fetchone()
+    if marker and marker[0] == "1":
+        return
+    for key in ("rating_sources", "persist_sources"):
+        row = conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        if row:
+            try:
+                sources = json.loads(row[0])
+                if isinstance(sources, list) and "tmdb" not in sources:
+                    sources.insert(0, "tmdb")
+                    conn.execute("UPDATE settings SET value=? WHERE key=?", (json.dumps(sources, ensure_ascii=False), key))
+            except Exception:
+                pass
+    conn.execute("INSERT INTO settings(key,value) VALUES('source_tmdb','1') ON CONFLICT(key) DO UPDATE SET value='1'")
 
 
 def _migrate_actor_languages(conn: sqlite3.Connection) -> None:
