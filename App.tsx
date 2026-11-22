@@ -1,6 +1,6 @@
 import { Scroll, Text, View, computed, mount, signal } from "nsh";
 import { importDouban, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync } from "./lib/api";
-import type { Bootstrap, ImportResult, Recommendation, Series, SyncResult, Work } from "./lib/types";
+import type { Bootstrap, ImportResult, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
 import { MobileNav, Sidebar, TopBar } from "./components/Shell";
 import { Library } from "./components/Library";
 import { SeriesPage } from "./components/Series";
@@ -11,6 +11,7 @@ import { SearchOverlay } from "./components/SearchOverlay";
 import { WorkDetail, RecommendationDetail } from "./components/Detail";
 import { RatingDialog } from "./components/RatingDialog";
 import { PersonPage } from "./components/PersonPage";
+import { ExternalDetail } from "./components/ExternalDetail";
 import { COLORS, BrandMark } from "./components/ui";
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
   const selectedRec = signal<Recommendation | null>(null);
   const ratingRec = signal<Recommendation | null>(null);
   const personName = signal("");
+  const searchItem = signal<SearchResult | null>(null);
   const syncResult = signal<SyncResult | null>(null);
   const syncing = signal(false);
   const returnView = signal<any>("library");
@@ -92,6 +94,17 @@ function App() {
   const openRec = (rec: Recommendation) => {
     selectedRec.set(rec);
     view.set("rec");
+  };
+
+  const openSearchResult = (item: SearchResult) => {
+    searchOpen.set(false);
+    if (item.library_id) {
+      openWork(item.library_id);
+      return;
+    }
+    selectedId.set(null);
+    searchItem.set(item);
+    view.set("external");
   };
 
   const openPerson = (name: string) => {
@@ -328,6 +341,13 @@ function App() {
                 <If when={view() === "person"}>
                   <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} />
                 </If>
+                <If when={view() === "external" && !!searchItem()}>
+                  <ExternalDetail
+                    item={searchItem()!}
+                    onBack={() => go("library")}
+                    onAdded={(id: number) => { searchItem.set(null); void refresh(); openWork(id); }}
+                  />
+                </If>
                 <If when={view() === "rec" && !!selectedRec()}>
                   <Each of={selectedRec() ? [selectedRec() as Recommendation] : []} key={(r: Recommendation) => r.candidate_id}>
                     {(r) => (
@@ -349,6 +369,7 @@ function App() {
                 onQueryChange={searchQ.set}
                 onClose={() => searchOpen.set(false)}
                 onAdded={() => { void refresh(); }}
+                onOpenResult={openSearchResult}
                 notify={notify}
               />
             </If>

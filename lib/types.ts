@@ -1,6 +1,6 @@
 export type MediaType = "movie" | "tv" | "music" | "book";
 export type EntryStatus = "done" | "wish" | "doing" | "dropped";
-export type View = "library" | "series" | "discover" | "import" | "settings" | "detail" | "rec" | "person";
+export type View = "library" | "series" | "discover" | "import" | "settings" | "detail" | "rec" | "person" | "external";
 
 export interface Entry {
   status: EntryStatus;

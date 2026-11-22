@@ -59,7 +59,7 @@ test("switches the library between film and books", async () => {
 });
 
 
-test("opens a live work preview from search", async () => {
+test("opens a work detail from search", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
   await app.waitFor("text:影视藏品", { timeout: 20000 });
   await app.press("id:top-search-open");
@@ -68,7 +68,7 @@ test("opens a live work preview from search", async () => {
   await app.press("text:搜索");
   await app.waitFor("id:search-result-3001114", { timeout: 20000 });
   await app.press("id:search-result-3001114");
-  await app.waitFor("text:作品详情（未加入馆藏）", { timeout: 20000 });
+  await app.waitFor("text:你的批注", { timeout: 20000 });
   expect(app.texts()).toContain("沙丘");
 });
 
