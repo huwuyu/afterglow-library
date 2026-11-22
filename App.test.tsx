@@ -29,11 +29,13 @@ test("explores series and the taste portrait", async () => {
   expect(app.texts()).toContain("暗房诗人");
 });
 
-test("opens the Douban token screen", async () => {
+test("opens the Douban connection screen", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
   await app.waitFor("text:全部藏品", { timeout: 20000 });
-  await app.press("豆瓣导入");
+  await app.press("豆瓣已连接");
   await app.waitFor("text:豆瓣已连接", { timeout: 10000 });
   expect(app.texts()).toContain("当前账户");
+  expect(app.texts()).toContain("豆瓣已连接");
+  expect(app.texts().filter((t) => t === "豆瓣导入").length).toBe(0);
   expect(app.texts()).toContain("HOW TO GET THE COOKIE");
 });

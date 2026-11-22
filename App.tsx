@@ -172,9 +172,9 @@ function App() {
       <If when={data()} else={<Splash error={error()} />}>
         {(model) => (
           <View class="flex-1 flex-row">
-            <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} />
+            <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} connected={model().auth.logged_in} />
             <View class="flex-1 flex-col min-w-0">
-              <TopBar view={view()} onSearch={() => searchOpen.set(true)} onImport={() => go("import")} onHome={() => go("library")} />
+              <TopBar view={view()} onSearch={() => searchOpen.set(true)} onImport={() => go("import")} onHome={() => go("library")} connected={model().auth.logged_in} />
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
                   <Library works={model().works} stats={model().stats} onOpen={openWork} onImport={() => go("import")} />
@@ -239,7 +239,7 @@ function App() {
                   </Each>
                 </If>
               </Scroll>
-              <MobileNav view={view()} onNavigate={go} />
+              <MobileNav view={view()} onNavigate={go} connected={model().auth.logged_in} />
             </View>
             <If when={searchOpen()}>
               <SearchOverlay

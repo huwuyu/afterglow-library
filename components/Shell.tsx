@@ -10,12 +10,21 @@ const NAV: { view: AppView; index: string; label: string; english: string }[] = 
   { view: "settings", index: "05", label: "设置", english: "SETTINGS" },
 ];
 
+function navLabel(view: AppView, label: string, connected: boolean): string {
+  return view === "import" && connected ? "豆瓣已连接" : label;
+}
+
+function navEnglish(view: AppView, english: string, connected: boolean): string {
+  return view === "import" && connected ? "CONNECTED" : english;
+}
+
 export function Sidebar(props: {
   view: AppView;
   onNavigate: (v: AppView) => void;
   profile: Persona;
   stats: Stats;
   displayName: string;
+  connected: boolean;
 }) {
   return (
     <View
@@ -57,10 +66,13 @@ export function Sidebar(props: {
                     {item.index}
                   </Text>
                   <Text style={{ fontSize: 13, fontWeight: "600", color: active ? "#19150f" : COLORS.muted, flex: 1 }}>
-                    {item.label}
+                    {navLabel(item.view, item.label, props.connected)}
                   </Text>
-                  <Text style={{ fontSize: 7, letterSpacing: 1.2, color: active ? "#8c785d" : "#4d463c" }}>
-                    {item.english}
+                  {item.view === "import" && props.connected && !active ? (
+                    <View style={{ width: 5, height: 5, borderRadius: 5, backgroundColor: COLORS.sage }} />
+                  ) : null}
+                  <Text style={{ fontSize: 7, letterSpacing: 1.2, color: item.view === "import" && props.connected ? (active ? "#5d6b5e" : COLORS.sage) : (active ? "#8c785d" : "#4d463c") }}>
+                    {navEnglish(item.view, item.english, props.connected)}
                   </Text>
                 </View>
               );
@@ -98,7 +110,7 @@ export function Sidebar(props: {
   );
 }
 
-export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => void }) {
+export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => void; connected: boolean }) {
   return (
     <View class="flex md:hidden flex-row items-center justify-around" style={{ height: 58, flexShrink: 0, borderTopWidth: 1, borderTopColor: COLORS.line, backgroundColor: "#12100d" }}>
       {NAV.map((item) => {
@@ -106,7 +118,7 @@ export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => vo
         return (
           <View onPress={() => props.onNavigate(item.view)} role="button" class="items-center gap-1 px-2 py-1">
             <Text style={{ fontSize: 8, color: active ? COLORS.amber : "#5d5346" }}>{item.index}</Text>
-            <Text style={{ fontSize: 9, color: active ? COLORS.text : COLORS.faint }}>{item.label}</Text>
+            <Text style={{ fontSize: 9, color: active ? COLORS.text : COLORS.faint }}>{navLabel(item.view, item.label, props.connected)}</Text>
           </View>
         );
       })}
@@ -119,9 +131,11 @@ export function TopBar(props: {
   onSearch: () => void;
   onImport: () => void;
   onHome: () => void;
+  connected: boolean;
 }) {
+  const baseLabel = ({ library: "图书馆", series: "系列", discover: "发现", import: "豆瓣导入", settings: "设置" } as Record<string, string>)[props.view] || "图书馆";
   const label = props.view === "detail" ? "作品档案" : props.view === "rec" ? "策展详情" :
-    ({ library: "图书馆", series: "系列", discover: "发现", import: "豆瓣导入", settings: "设置" } as Record<string, string>)[props.view] || "图书馆";
+    (props.view === "import" && props.connected ? "豆瓣已连接" : baseLabel);
   return (
     <View
       class="flex-row items-center justify-between"
@@ -152,7 +166,7 @@ export function TopBar(props: {
           <Text style={{ fontSize: 11, color: COLORS.faint, flex: 1 }}>搜索豆瓣作品</Text>
           <Text style={{ fontSize: 8, color: "#5d5346", letterSpacing: 0.5 }}>⌘ K</Text>
         </View>
-        <Button label="＋ 豆瓣导入" small tone="line" onPress={props.onImport} />
+        <Button label={props.connected ? "✓ 豆瓣已连接" : "＋ 豆瓣导入"} small tone="line" onPress={props.onImport} />
       </View>
     </View>
   );
