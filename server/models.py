@@ -62,6 +62,9 @@ class SettingPatch(BaseModel):
     poster_scale: Optional[str] = None
     rating_sources: Optional[str] = None
     persist_sources: Optional[str] = None
+    actor_sources: Optional[str] = None
+    show_ratings: Optional[str] = None
+    show_reviews: Optional[str] = None
     sync_douban: Optional[str] = None
 
 

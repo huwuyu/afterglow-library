@@ -80,6 +80,14 @@ def _run(limit: int, force: bool) -> None:
             probe_sources = set(json.loads(raw_sources[0])) if raw_sources else {"douban", "imdb", "rt"}
         except Exception:
             probe_sources = {"douban", "imdb", "rt"}
+        with db() as conn:
+            raw_actor_sources = conn.execute("SELECT value FROM settings WHERE key='actor_sources'").fetchone()
+        try:
+            actor_sources = set(json.loads(raw_actor_sources[0])) if raw_actor_sources else {"douban", "imdb"}
+        except Exception:
+            actor_sources = {"douban", "imdb"}
+        if "actors" in probe_sources:
+            probe_sources |= actor_sources
         if not probe_sources:
             with _lock:
                 _state["running"] = False
@@ -155,7 +163,7 @@ def _run(limit: int, force: bool) -> None:
             if data:
                 summary = (data.get("summary") or "").strip()
                 incoming_meta = data.get("metadata") or {}
-                if "actors" not in sources:
+                if "actors" not in sources or "douban" not in actor_sources:
                     incoming_meta = {k: v for k, v in incoming_meta.items() if k not in ("actors", "actor_images", "actor_ids", "characters")}
                 if summary or incoming_meta.get("actors"):
                     meta = json_load(row["metadata_json"], {})
@@ -202,7 +210,7 @@ def _run(limit: int, force: bool) -> None:
                     with _lock:
                         _state["summary_updated"] += 1
                         _state["message"] = f"IMDb 英文简介：{row['title']}"
-            if "actors" in sources and not actors_done:
+            if "actors" in sources and not actors_done and "imdb" in actor_sources:
                 existing_meta = json_load(row["metadata_json"], {})
                 if not existing_meta.get("actors"):
                     imdb_id = row["imdb_id"] or ""

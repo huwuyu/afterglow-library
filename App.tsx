@@ -307,7 +307,7 @@ function App() {
             <View class="flex-1 flex-col min-w-0">
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
-                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
+                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
                 </If>
                 <If when={view() === "series"}>
                   <SeriesPage series={model().series} onOpen={openWork} />
@@ -324,6 +324,7 @@ function App() {
                     onSave={requestRecSave}
                     onOpen={openRec}
                     onLibrary={() => go("library")}
+                    ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)}
                   />
                     )}
                   </Each>
@@ -360,19 +361,20 @@ function App() {
                         onPerson={openPerson}
                         canSync={model().auth.logged_in && !!w().douban_id}
                         syncDefault={(model().settings.sync_douban || "1") !== "0"}
-                        ratingSources={parseSources(model().settings.rating_sources)}
+                        showReviews={(model().settings.show_reviews || "1") !== "0"}
+                        ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)}
                         persistSources={parseSources(model().settings.persist_sources)}
                       />
                     )}
                   </Each>
                 </If>
                 <If when={view() === "person"}>
-                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} ratingSources={parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} onOpenExternal={openExternalWork} />
+                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} onOpenExternal={openExternalWork} />
                 </If>
                 <If when={view() === "external" && !!searchItem()}>
                   <ExternalDetail
                     item={searchItem()!}
-                    ratingSources={parseSources(model().settings.rating_sources)}
+                    ratingSources={(model().settings.show_ratings || "1") === "0" ? [] : parseSources(model().settings.rating_sources)}
                     onBack={() => go(externalBack())}
                     onAdded={(id: number) => {
                       const back = externalBack();

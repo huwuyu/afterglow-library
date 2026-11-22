@@ -207,6 +207,9 @@ export interface Settings {
   douban_last_sync?: string;
   rating_sources?: string;
   persist_sources?: string;
+  actor_sources?: string;
+  show_ratings?: string;
+  show_reviews?: string;
   sync_douban?: string;
 }
 

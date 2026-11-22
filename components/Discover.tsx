@@ -1,7 +1,7 @@
 import { Text, View } from "nsh";
 import type { Persona, Recommendation } from "../lib/types";
 import { asset, mediaLabel } from "../lib/api";
-import { Button, COLORS, Cover, Eyebrow, HoverSummary, ProgressBar, SectionTitle } from "./ui";
+import { Button, COLORS, Cover, Eyebrow, HoverSummary, ProgressBar, RatingLine, SectionTitle } from "./ui";
 
 export function Discover(props: {
   profile: Persona;
@@ -12,6 +12,7 @@ export function Discover(props: {
   onSave: (rec: Recommendation, status: string) => void;
   onOpen: (rec: Recommendation) => void;
   onLibrary: () => void;
+  ratingSources: string[];
 }) {
   const p = props.profile;
   return (
@@ -109,8 +110,7 @@ export function Discover(props: {
                       <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 19, color: COLORS.text, fontWeight: "600" }}>{rec().work.title}</Text>
                       <Text style={{ fontSize: 9, color: COLORS.faint }}>{[rec().work.year, rec().work.creator].filter(Boolean).join(" · ")}</Text>
                       <View class="flex-row items-center gap-2">
-                        {rec().work.douban_rating ? <Text style={{ fontSize: 9, color: COLORS.muted }}>豆瓣 {rec().work.douban_rating!.toFixed(1)}</Text> : null}
-                        {rec().work.imdb_rating ? <Text style={{ fontSize: 9, color: COLORS.muted }}>IMDb {rec().work.imdb_rating!.toFixed(1)}</Text> : null}
+                        <RatingLine work={{ ...rec().work, entry: null } as any} compact sources={props.ratingSources} />
                       </View>
                     </View>
                   </View>

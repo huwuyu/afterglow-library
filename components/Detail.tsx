@@ -16,6 +16,7 @@ export function WorkDetail(props: {
   onPerson: (name: string) => void;
   canSync: boolean;
   syncDefault: boolean;
+  showReviews: boolean;
   ratingSources: string[];
   persistSources: string[];
 }) {
@@ -215,7 +216,7 @@ export function WorkDetail(props: {
       </View>
 
       <View class="p-6 md:p-9 pt-2 gap-8">
-        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} />
+        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} showReviews={props.showReviews} />
 
         {episodes().length ? (
           <View class="gap-3">
@@ -351,7 +352,7 @@ export function WorkDetail(props: {
   );
 }
 
-function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean; syncDefault: boolean }) {
+function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean; syncDefault: boolean; showReviews: boolean }) {
   const status = signal(props.work.entry?.status ?? "wish");
   const rating = signal(props.work.entry?.rating ?? 0);
   const review = signal(props.work.entry?.review ?? "");
@@ -448,26 +449,28 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
         <Text style={{ fontSize: 9, color: COLORS.faint }}>10 分制 · 星星左半 0.5 / 右半 1 分</Text>
       </View>
 
-      <View class="gap-2">
-        <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>短评 / 笔记</Text>
-        <Input
-          value={review()}
-          onChange={({ value }) => review.set(value)}
-          multiline
-          placeholder="写下一句只属于你的话…"
-          style={{
-            minHeight: 92,
-            borderWidth: 1,
-            borderColor: COLORS.line,
-            borderRadius: 14,
-            padding: 13,
-            color: COLORS.text,
-            fontSize: 12,
-            lineHeight: 20,
-            backgroundColor: "#12100d",
-          }}
-        />
-      </View>
+      <If when={props.showReviews}>
+        <View class="gap-2">
+          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>短评 / 笔记</Text>
+          <Input
+            value={review()}
+            onChange={({ value }) => review.set(value)}
+            multiline
+            placeholder="写下一句只属于你的话…"
+            style={{
+              minHeight: 92,
+              borderWidth: 1,
+              borderColor: COLORS.line,
+              borderRadius: 14,
+              padding: 13,
+              color: COLORS.text,
+              fontSize: 12,
+              lineHeight: 20,
+              backgroundColor: "#12100d",
+            }}
+          />
+        </View>
+      </If>
 
       <View class="flex-row flex-wrap items-center justify-between gap-3">
         <View class="flex-row flex-wrap items-center gap-3">

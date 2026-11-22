@@ -16,24 +16,41 @@ export function SettingsPage(props: {
   const saving = signal(false);
   const message = signal("");
   const ratingSources = signal<string[]>(parseSources(props.data.settings.rating_sources));
-  const persistSources = signal<string[]>(parseSources(props.data.settings.persist_sources));
+  const actorSources = signal<string[]>(parseSources(props.data.settings.actor_sources, ["douban", "imdb"]));
+  const showRatings = signal<boolean>((props.data.settings.show_ratings || "1") !== "0");
+  const showReviews = signal<boolean>((props.data.settings.show_reviews || "1") !== "0");
   const syncDouban = signal<boolean>((props.data.settings.sync_douban || "1") !== "0");
 
   const toggleIn = (current: string[], key: string) => current.includes(key) ? current.filter((x) => x !== key) : [...current, key];
-  const togglePersist = (key: string) => {
-    const next = toggleIn(persistSources(), key);
-    persistSources.set(next);
-    void props.onSave({ persist_sources: JSON.stringify(next) });
+  const derivedPersist = (ratings = ratingSources(), actors = actorSources()) => [
+    ...ratings,
+    ...(actors.length ? ["actors"] : []),
+  ];
+  const saveSourceState = async (ratings: string[], actors: string[]) => {
+    await props.onSave({
+      rating_sources: JSON.stringify(ratings),
+      actor_sources: JSON.stringify(actors),
+      persist_sources: JSON.stringify(derivedPersist(ratings, actors)),
+      show_ratings: showRatings() ? "1" : "0",
+      show_reviews: showReviews() ? "1" : "0",
+      sync_douban: syncDouban() ? "1" : "0",
+    });
+  };
+  const toggleRatingSource = (key: string) => {
+    const next = toggleIn(ratingSources(), key);
+    ratingSources.set(next);
+    void saveSourceState(next, actorSources());
+  };
+  const toggleActorSource = (key: string) => {
+    const next = toggleIn(actorSources(), key);
+    actorSources.set(next);
+    void saveSourceState(ratingSources(), next);
   };
   const saveSources = async () => {
     saving.set(true);
     try {
-      await props.onSave({
-        rating_sources: JSON.stringify(ratingSources()),
-        persist_sources: JSON.stringify(persistSources()),
-        sync_douban: syncDouban() ? "1" : "0",
-      });
-      message.set("数据源设置已保存。");
+      await saveSourceState(ratingSources(), actorSources());
+      message.set("信息来源与显示设置已保存。");
     } catch (e: any) {
       message.set(e?.message || "保存失败");
     } finally {
@@ -84,32 +101,37 @@ export function SettingsPage(props: {
         <View class="flex-row flex-wrap items-center justify-between gap-3">
           <View class="gap-1">
             <Eyebrow color={COLORS.amber}>DATA SOURCES</Eyebrow>
-            <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>评分显示与固化来源</Text>
+            <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>信息来源</Text>
           </View>
           <Button label={saving() ? "保存中…" : "保存来源设置"} tone="line" small onPress={saveSources} disabled={saving()} />
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
-          <Text style={{ fontSize: 9, color: COLORS.faint, width: 56 }}>评分显示</Text>
-          <Chip label="豆瓣" active={ratingSources().includes("douban")} onPress={() => ratingSources.set(toggleIn(ratingSources(), "douban"))} color={COLORS.sage} />
-          <Chip label="IMDb" active={ratingSources().includes("imdb")} onPress={() => ratingSources.set(toggleIn(ratingSources(), "imdb"))} color={COLORS.amber} />
-          <Chip label="烂番茄" active={ratingSources().includes("rt")} onPress={() => ratingSources.set(toggleIn(ratingSources(), "rt"))} color={COLORS.clay} />
+          <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>评分来源</Text>
+          <Chip label="豆瓣" active={ratingSources().includes("douban")} onPress={() => toggleRatingSource("douban")} color={COLORS.sage} />
+          <Chip label="IMDb" active={ratingSources().includes("imdb")} onPress={() => toggleRatingSource("imdb")} color={COLORS.amber} />
+          <Chip label="烂番茄" active={ratingSources().includes("rt")} onPress={() => toggleRatingSource("rt")} color={COLORS.clay} />
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
-          <Text style={{ fontSize: 9, color: COLORS.faint, width: 56 }}>固化来源</Text>
-          <Chip label="豆瓣中文简介" active={persistSources().includes("douban")} onPress={() => togglePersist("douban")} color={COLORS.sage} />
-          <Chip label="IMDb 英文简介" active={persistSources().includes("imdb")} onPress={() => togglePersist("imdb")} color={COLORS.amber} />
-          <Chip label="烂番茄评分" active={persistSources().includes("rt")} onPress={() => togglePersist("rt")} color={COLORS.clay} />
-          <Chip label="演员资料" active={persistSources().includes("actors")} onPress={() => togglePersist("actors")} color={COLORS.amberSoft} />
-        </View>
-        <View class="flex-row flex-wrap items-center gap-2">
-          <Text style={{ fontSize: 9, color: COLORS.faint, width: 56 }}>豆瓣同步</Text>
-          <Chip label={syncDouban() ? "保存时同步" : "仅本地保存"} active={syncDouban()} onPress={() => syncDouban.set(!syncDouban())} color={syncDouban() ? COLORS.sage : COLORS.faint} />
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>控制详情页「保存修改」是否默认推送豆瓣。</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>演员资料来源</Text>
+          <Chip label="豆瓣" active={actorSources().includes("douban")} onPress={() => toggleActorSource("douban")} color={COLORS.sage} />
+          <Chip label="IMDb" active={actorSources().includes("imdb")} onPress={() => toggleActorSource("imdb")} color={COLORS.amber} />
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>豆瓣优先中文名，IMDb 提供英文名与头像。</Text>
         </View>
         {message() ? <Text style={{ fontSize: 9, color: message().includes("失败") ? COLORS.clay : COLORS.sage }}>{message()}</Text> : null}
       </View>
 
-      <MaintenanceCard sources={persistSources()} />
+      <View class="gap-4 rounded-[20px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
+        <Eyebrow color={COLORS.sage}>DISPLAY & SYNC</Eyebrow>
+        <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>显示与同步</Text>
+        <View class="flex-row flex-wrap gap-2">
+          <Chip label={showRatings() ? "评分显示：开" : "评分显示：关"} active={showRatings()} onPress={() => { showRatings.set(!showRatings()); void saveSourceState(ratingSources(), actorSources()); }} color={showRatings() ? COLORS.amber : COLORS.faint} />
+          <Chip label={showReviews() ? "评价显示：开" : "评价显示：关"} active={showReviews()} onPress={() => { showReviews.set(!showReviews()); void saveSourceState(ratingSources(), actorSources()); }} color={showReviews() ? COLORS.amber : COLORS.faint} />
+          <Chip label={syncDouban() ? "豆瓣同步：开" : "豆瓣同步：关"} active={syncDouban()} onPress={() => { syncDouban.set(!syncDouban()); void saveSourceState(ratingSources(), actorSources()); }} color={syncDouban() ? COLORS.sage : COLORS.faint} />
+        </View>
+        <Text style={{ fontSize: 9, color: COLORS.faint }}>显示控制只影响界面；豆瓣同步控制详情页「保存修改」是否默认推送豆瓣。</Text>
+      </View>
+
+      <MaintenanceCard sources={derivedPersist()} />
 
       <View class="flex-col xl:flex-row gap-6 items-start">
         <View class="flex-1 w-full gap-5 rounded-[22px] border border-[#3a3125] p-6" style={{ backgroundColor: "#17140f" }}>
