@@ -8,6 +8,7 @@ export function SettingsPage(props: {
   data: Bootstrap;
   onSave: (patch: any) => Promise<any>;
   onRefresh: () => Promise<any>;
+  onOpenDouban: () => void;
 }) {
   const name = signal(props.data.settings.display_name || "拾光的主人");
   const note = signal(props.data.settings.persona_note || "");
@@ -30,10 +31,28 @@ export function SettingsPage(props: {
   return (
     <View class="flex-1 gap-8 p-6 md:p-9">
       <SectionTitle
-        index="SETTINGS · 05"
+        index="SETTINGS · 04"
         title="这是你的房间。"
         description="名字、注解、数据出口。所有东西都在本机，随时可以带走。"
       />
+
+      <View class="flex-row flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#3a3125] p-5" style={{ backgroundColor: "#17140f" }}>
+        <View class="gap-1.5">
+          <Eyebrow color={props.data.auth.logged_in ? COLORS.sage : COLORS.amber}>DOUBAN ACCOUNT</Eyebrow>
+          <View class="flex-row items-center gap-2">
+            <View style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: props.data.auth.logged_in ? COLORS.sage : COLORS.clay }} />
+            <Text style={{ fontFamily: "Songti SC", fontSize: 22, color: COLORS.text }}>{props.data.auth.logged_in ? "豆瓣已连接" : "豆瓣未连接"}</Text>
+          </View>
+          <Text style={{ fontSize: 10, color: COLORS.muted }}>
+            {props.data.auth.logged_in
+              ? `${props.data.auth.user_name || "豆瓣用户"} · ID ${props.data.auth.user_id || "未知"} · 上次同步 ${props.data.settings.douban_last_sync ? props.data.settings.douban_last_sync.replace("T", " ").slice(0, 16) : "尚未同步"}`
+              : "在设置里接入 Cookie / Token，导入收藏并双向同步。"}
+          </Text>
+        </View>
+        <View testID="open-douban-settings" onPress={props.onOpenDouban} role="button">
+          <Button label="管理连接 / 导入 / 同步" tone="line" small onPress={props.onOpenDouban} />
+        </View>
+      </View>
 
       <View class="flex-col xl:flex-row gap-6 items-start">
         <View class="flex-1 w-full gap-5 rounded-[22px] border border-[#3a3125] p-6" style={{ backgroundColor: "#17140f" }}>

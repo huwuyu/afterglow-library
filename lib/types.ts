@@ -154,6 +154,7 @@ export interface Settings {
   douban_user_id: string;
   persona_note: string;
   poster_scale?: string;
+  douban_last_sync?: string;
 }
 
 export interface SyncConflict {

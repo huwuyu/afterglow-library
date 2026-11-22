@@ -91,7 +91,7 @@ export function ImportPage(props: {
   return (
     <View class="flex-1 gap-8 p-6 md:p-9">
       <SectionTitle
-        index="CONNECT DOUBAN · 04"
+        index="SETTINGS · DOUBAN"
         title="把你的豆瓣，搬进自己的房间。"
         description="豆瓣没有面向个人的公开 Token。这里使用你浏览器里已登录的 Cookie 作为凭证，或直接填写用户 ID 读取公开收藏。凭证只保存在本机。"
       />

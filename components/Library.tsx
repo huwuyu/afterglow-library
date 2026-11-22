@@ -94,7 +94,7 @@ export function Library(props: {
           </Text>
         </View>
         <View class="gap-2 items-end">
-          <Button label="＋ 从豆瓣导入" onPress={props.onImport} />
+          <Button label="豆瓣账户 / 同步" onPress={props.onImport} />
           <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 0.4 }}>支持 Cookie / Token 登录</Text>
         </View>
       </View>

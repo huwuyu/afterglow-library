@@ -30,14 +30,15 @@ test("explores series and the taste portrait", async () => {
   expect(app.texts()).toContain("暗房诗人");
 });
 
-test("opens the Douban connection screen", async () => {
+test("opens Douban account management from Settings", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
   await app.waitFor("text:影视藏品", { timeout: 20000 });
-  await app.press("豆瓣已连接");
+  await app.press("设置");
+  await app.waitFor("text:DOUBAN ACCOUNT", { timeout: 5000 });
+  expect(app.texts()).toContain("豆瓣已连接");
+  await app.press("id:open-douban-settings");
   await app.waitFor("text:豆瓣已连接", { timeout: 10000 });
   expect(app.texts()).toContain("当前账户");
-  expect(app.texts()).toContain("豆瓣已连接");
-  expect(app.texts().filter((t) => t === "豆瓣导入").length).toBe(0);
   expect(app.texts()).toContain("HOW TO GET THE COOKIE");
 });
 

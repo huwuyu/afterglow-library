@@ -256,12 +256,12 @@ function App() {
       <If when={data()} else={<Splash error={error()} />}>
         {(model) => (
           <View class="flex-1 flex-row">
-            <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} connected={model().auth.logged_in} />
+            <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} />
             <View class="flex-1 flex-col min-w-0">
-              <TopBar view={view()} query={searchQ()} onQueryChange={searchQ.set} onSearch={() => searchOpen.set(true)} onClear={() => searchQ.set("")} onImport={() => go("import")} onHome={() => go("library")} connected={model().auth.logged_in} />
+              <TopBar view={view()} query={searchQ()} onQueryChange={searchQ.set} onSearch={() => searchOpen.set(true)} onClear={() => searchQ.set("")} onHome={() => go("library")} />
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
-                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("import")} />
+                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
                 </If>
                 <If when={view() === "series"}>
                   <SeriesPage series={model().series} onOpen={openWork} />
@@ -297,7 +297,7 @@ function App() {
                   />
                 </If>
                 <If when={view() === "settings"}>
-                  <SettingsPage data={model()} onSave={doSaveSettings} onRefresh={() => refresh()} />
+                  <SettingsPage data={model()} onSave={doSaveSettings} onRefresh={() => refresh()} onOpenDouban={() => go("import")} />
                 </If>
                 <If when={view() === "detail" && !!selectedWork()}>
                   <Each of={selectedWork() ? [selectedWork() as Work] : []} key={(w: Work) => `${w.id}:${w.entry?.updated_at || ""}:${w.imdb_rating || ""}:${w.updated_at || ""}`}>
@@ -329,7 +329,7 @@ function App() {
                   </Each>
                 </If>
               </Scroll>
-              <MobileNav view={view()} onNavigate={go} connected={model().auth.logged_in} />
+              <MobileNav view={view()} onNavigate={go} />
             </View>
             <If when={searchOpen()}>
               <SearchOverlay
