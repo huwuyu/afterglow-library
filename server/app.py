@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from . import config  # noqa: F401 - loads afterglow/.env
+
 import hashlib
 import json
 import os
