@@ -15,6 +15,7 @@ export function Sidebar(props: {
   profile: Persona;
   stats: Stats;
   displayName: string;
+  onSearch: () => void;
 }) {
   return (
     <View
@@ -35,6 +36,16 @@ export function Sidebar(props: {
         <View onPress={() => props.onNavigate("library")} role="button" class="gap-3">
           <BrandMark />
           <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 0.4 }}>{props.displayName} 的暗房</Text>
+        </View>
+        <View
+          testID="top-search-open"
+          onPress={props.onSearch}
+          role="button"
+          class="flex-row items-center gap-2 rounded-full border border-[#4a3d2a] px-3 py-2 active:opacity-75"
+          style={{ backgroundColor: "#17140f" }}
+        >
+          <Text style={{ fontSize: 16, color: COLORS.amber }}>⌕</Text>
+          <Text style={{ fontSize: 10, color: COLORS.muted, letterSpacing: 1 }}>搜索</Text>
         </View>
         <View class="gap-2">
           <Eyebrow>YOUR PRIVATE ARCHIVE</Eyebrow>
@@ -97,7 +108,7 @@ export function Sidebar(props: {
   );
 }
 
-export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => void }) {
+export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => void; onSearch: () => void }) {
   return (
     <View class="flex md:hidden flex-row items-center justify-around" style={{ height: 58, flexShrink: 0, borderTopWidth: 1, borderTopColor: COLORS.line, backgroundColor: "#12100d" }}>
       {NAV.map((item) => {
@@ -109,6 +120,10 @@ export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => vo
           </View>
         );
       })}
+      <View onPress={props.onSearch} role="button" class="items-center gap-1 px-2 py-1">
+        <Text style={{ fontSize: 13, color: COLORS.amber }}>⌕</Text>
+        <Text style={{ fontSize: 9, color: COLORS.text }}>搜索</Text>
+      </View>
     </View>
   );
 }

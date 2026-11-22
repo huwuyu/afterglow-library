@@ -2,7 +2,7 @@ import { Scroll, Text, View, computed, mount, signal } from "nsh";
 import { Head } from "nsh/web";
 import { importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
 import type { Bootstrap, ImportResult, PersonWork, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
-import { FloatingSearch, MobileNav, Sidebar } from "./components/Shell";
+import { MobileNav, Sidebar } from "./components/Shell";
 import { Library } from "./components/Library";
 import { SeriesPage } from "./components/Series";
 import { Discover } from "./components/Discover";
@@ -310,7 +310,7 @@ function App() {
       <If when={data()} else={<Splash error={error()} />}>
         {(model) => (
           <View class="flex-1 flex-row">
-            <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} />
+            <Sidebar view={view()} onNavigate={go} onSearch={() => searchOpen.set(true)} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} />
             <View class="flex-1 flex-col min-w-0">
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
@@ -409,7 +409,7 @@ function App() {
                   </Each>
                 </If>
               </Scroll>
-              <MobileNav view={view()} onNavigate={go} />
+              <MobileNav view={view()} onNavigate={go} onSearch={() => searchOpen.set(true)} />
             </View>
             <If when={searchOpen()}>
               <SearchOverlay
@@ -453,7 +453,6 @@ function App() {
           </View>
         )}
       </If>
-      <FloatingSearch onSearch={() => searchOpen.set(true)} />
     </View>
   );
 }
