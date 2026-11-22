@@ -1,12 +1,18 @@
 import { Text, View, signal } from "nsh";
-import { startSummaryRefresh, summaryRefreshStatus } from "../lib/api";
+import { startSummaryRefresh, summaryRefreshStatus, summaryStats } from "../lib/api";
 import type { SummaryJob } from "../lib/types";
 import { Button, COLORS, Eyebrow, ProgressBar } from "./ui";
 
 export function MaintenanceCard() {
   const job = signal<SummaryJob | null>(null);
+  const stats = signal<any>(null);
   const busy = signal(false);
   let timer: any = null;
+
+  const loadStats = async () => {
+    try { stats.set(await summaryStats()); } catch {}
+  };
+  void loadStats();
 
   const poll = async () => {
     try {
@@ -15,6 +21,7 @@ export function MaintenanceCard() {
       if (!st.running && timer) {
         clearInterval(timer);
         timer = null;
+        void loadStats();
       }
     } catch {}
   };
@@ -42,6 +49,14 @@ export function MaintenanceCard() {
       <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
         存储压力很小：一条简介约 200–500 字，232 条约 100 KB；即使 10,000 条也约 4 MB。演员资料按需缓存，不预先拉全量。
       </Text>
+      {stats() ? (
+        <View class="flex-row flex-wrap gap-3 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
+          <Text style={{ fontSize: 9, color: COLORS.sage }}>已固化 {stats().solidified}</Text>
+          <Text style={{ fontSize: 9, color: COLORS.clay }}>待固化 {stats().pending}</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>豆瓣 {stats().douban} · IMDb {stats().imdb}</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>共 {stats().total}</Text>
+        </View>
+      ) : null}
       <View class="flex-row flex-wrap items-center gap-2">
         <Button label={j?.running ? "固化中…" : "批量固化豆瓣简介"} small onPress={start} disabled={busy() || !!j?.running} />
         <Text style={{ fontSize: 9, color: COLORS.faint }}>{j?.message || "尚未运行"}</Text>

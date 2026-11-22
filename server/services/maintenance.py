@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from ..db import db, json_load
-from ..providers import douban
+from ..providers import douban, imdb
 
 _state: dict[str, Any] = {
     "running": False, "total": 0, "done": 0, "updated": 0, "failed": 0,
@@ -21,6 +21,21 @@ _thread = None
 def status() -> dict[str, Any]:
     with _lock:
         return dict(_state)
+
+
+def stats() -> dict[str, Any]:
+    with db() as conn:
+        row = conn.execute(
+            """SELECT COUNT(*) AS total,
+                      SUM(CASE WHEN summary_source='douban' THEN 1 ELSE 0 END) AS douban,
+                      SUM(CASE WHEN summary_source='imdb' THEN 1 ELSE 0 END) AS imdb,
+                      SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS unknown,
+                      SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS pending
+               FROM works WHERE douban_id IS NOT NULL AND douban_id <> ''"""
+        ).fetchone()
+    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "unknown", "pending")}
+    data["solidified"] = data["douban"] + data["imdb"]
+    return data
 
 
 def start(limit: int = 400, force: bool = False) -> dict[str, Any]:
@@ -43,8 +58,8 @@ def _run(limit: int, force: bool) -> None:
         with db() as conn:
             where = "douban_id IS NOT NULL AND douban_id <> ''"
             if not force:
-                where += " AND (summary_source IS NULL OR summary_source <> 'douban')"
-            rows = conn.execute(f"SELECT id,title,media_type,douban_id,metadata_json FROM works WHERE {where} LIMIT ?", (limit,)).fetchall()
+                where += " AND (summary_source IS NULL OR summary_source NOT IN ('douban','imdb'))"
+            rows = conn.execute(f"SELECT id,title,original_title,year,media_type,douban_id,metadata_json FROM works WHERE {where} LIMIT ?", (limit,)).fetchall()
         with _lock:
             _state["total"] = len(rows)
             _state["message"] = f"共 {len(rows)} 条待固化"
@@ -75,9 +90,25 @@ def _run(limit: int, force: bool) -> None:
                     _state["updated"] += 1
                     _state["message"] = f"已固化：{row['title']}"
             else:
-                with _lock:
-                    _state["failed"] += 1
-                    _state["message"] = f"豆瓣无简介：{row['title']}"
+                imdb_data = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
+                                         "year": row["year"], "douban_id": row["douban_id"],
+                                         "media_type": row["media_type"]}, allow_headless=False)
+                if imdb_data and imdb_data.get("imdb_plot"):
+                    with db() as conn:
+                        conn.execute(
+                            """UPDATE works SET summary=?, summary_source='imdb', summary_synced_at=?,
+                               imdb_id=COALESCE(NULLIF(?,''),imdb_id), imdb_rating=COALESCE(?,imdb_rating),
+                               updated_at=CURRENT_TIMESTAMP WHERE id=?""",
+                            (imdb_data.get("imdb_plot"), datetime.utcnow().isoformat(timespec="seconds"),
+                             imdb_data.get("imdb_id"), imdb_data.get("imdb_rating"), row["id"]),
+                        )
+                    with _lock:
+                        _state["updated"] += 1
+                        _state["message"] = f"IMDb 兜底：{row['title']}"
+                else:
+                    with _lock:
+                        _state["failed"] += 1
+                        _state["message"] = f"两边都无简介：{row['title']}"
             with _lock:
                 _state["done"] += 1
             time.sleep(0.8)

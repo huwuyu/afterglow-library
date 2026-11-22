@@ -517,15 +517,16 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                 merged[key] = fresh[key]
         if fresh.get("summary"):
             merged["summary_source"] = "douban"
-        if work.get("media_type") in ("movie", "tv") and not merged.get("imdb_rating"):
+        if work.get("media_type") in ("movie", "tv") and (not merged.get("imdb_rating") or not merged.get("summary")):
             imdb_data = imdb.enrich(merged, allow_headless=True)
             if imdb_data:
-                merged["imdb_id"] = imdb_data.get("imdb_id")
-                merged["imdb_rating"] = imdb_data.get("imdb_rating")
-                merged["imdb_votes"] = imdb_data.get("imdb_votes")
+                merged["imdb_id"] = imdb_data.get("imdb_id") or merged.get("imdb_id")
+                merged["imdb_rating"] = imdb_data.get("imdb_rating") or merged.get("imdb_rating")
+                merged["imdb_votes"] = imdb_data.get("imdb_votes") or merged.get("imdb_votes")
                 if not merged.get("summary"):
                     merged["summary"] = imdb_data.get("imdb_plot") or ""
-                    merged["summary_source"] = "imdb"
+                    if merged["summary"]:
+                        merged["summary_source"] = "imdb"
         if persist:
             library.update_work(conn, work_id, merged)
             if merged.get("imdb_rating"):
@@ -599,6 +600,11 @@ def refresh_summaries(limit: int = 400, force: int = 0) -> dict[str, Any]:
 @app.get("/api/works/refresh-summaries/status")
 def refresh_summaries_status() -> dict[str, Any]:
     return maintenance.status()
+
+
+@app.get("/api/summary-stats")
+def summary_stats() -> dict[str, Any]:
+    return maintenance.stats()
 
 
 

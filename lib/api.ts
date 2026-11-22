@@ -72,6 +72,10 @@ export async function summaryRefreshStatus(): Promise<any> {
   return request("/api/works/refresh-summaries/status");
 }
 
+export async function summaryStats(): Promise<any> {
+  return request("/api/summary-stats");
+}
+
 export async function syncDouban(): Promise<any> {
   return request("/api/sync/douban?max_items=500", { method: "POST" });
 }

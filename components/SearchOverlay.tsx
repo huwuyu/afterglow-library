@@ -15,7 +15,7 @@ export function SearchOverlay(props: {
   onQueryChange: (value: string) => void;
   onClose: () => void;
   onAdded: (id: number) => void;
-  onOpenResult: (item: SearchResult) => void;
+  onOpenResult?: (item: SearchResult) => void;
   notify: (message: string) => void;
 }) {
   const type = signal("movie");
@@ -176,7 +176,10 @@ export function SearchOverlay(props: {
                   >
                     <View
                       testID={`search-result-${item().douban_id || item().title}`}
-                      onPress={() => props.onOpenResult(item())}
+                      onPress={() => {
+                      if (typeof props.onOpenResult === "function") props.onOpenResult(item());
+                      else void openPreview(item());
+                    }}
                       role="button"
                       class="flex-row items-center gap-3 flex-1 active:opacity-75"
                     >

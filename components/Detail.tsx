@@ -18,7 +18,6 @@ export function WorkDetail(props: {
 }) {
   const w = props.work;
   const color = mediaColor(w.media_type);
-  const liveSummary = signal("");
   const refreshing = signal(false);
   const cast = signal<CastMember[]>([]);
   const castLoading = signal(false);
@@ -36,11 +35,10 @@ export function WorkDetail(props: {
   };
   void loadCast();
 
-  const loadFresh = async (persist: boolean) => {
+  const loadFresh = async () => {
     refreshing.set(true);
     try {
-      const res = await props.onRefreshDetails(persist);
-      if (!persist && res?.work?.summary) liveSummary.set(res.work.summary);
+      await props.onRefreshDetails(true);
     } finally {
       refreshing.set(false);
     }
@@ -61,10 +59,7 @@ export function WorkDetail(props: {
             <Button label="← 返回图书馆" tone="quiet" small onPress={props.onBack} />
             <View class="flex-row flex-wrap items-center gap-2">
               {w.douban_id ? (
-                <Button label={refreshing() ? "拉取中…" : "实时简介"} tone="ghost" small onPress={() => loadFresh(false)} disabled={refreshing()} />
-              ) : null}
-              {w.douban_id ? (
-                <Button label="刷新并固化" tone="line" small onPress={() => loadFresh(true)} disabled={refreshing()} />
+                <Button label={refreshing() ? "更新中…" : "刷新简介（自动保存）"} tone="line" small onPress={loadFresh} disabled={refreshing()} />
               ) : null}
               {w.media_type === "movie" || w.media_type === "tv" ? (
                 <Button label="补全 IMDb" tone="line" small onPress={props.onEnrich} />
@@ -112,15 +107,7 @@ export function WorkDetail(props: {
               <Text style={{ fontSize: 8, color: COLORS.faint }}>
                 简介来源：{w.summary_source === "imdb" ? "IMDb（豆瓣暂无）" : w.summary_source === "douban" ? "豆瓣" : "待固化"}
               </Text>
-              {liveSummary() ? (
-                <View class="gap-2 rounded-[14px] border border-[#4c3e2a] p-4" style={{ backgroundColor: "#1f1a13" }}>
-                  <View class="flex-row items-center justify-between">
-                    <Eyebrow color={COLORS.amber}>LIVE FROM DOUBAN</Eyebrow>
-                    <View onPress={() => loadFresh(true)} role="button"><Text style={{ fontSize: 9, color: COLORS.amber }}>固化这段简介 →</Text></View>
-                  </View>
-                  <Text style={{ fontSize: 11, lineHeight: 20, color: COLORS.amberSoft }}>{liveSummary()}</Text>
-                </View>
-              ) : null}
+
             </View>
           </View>
         </View>
