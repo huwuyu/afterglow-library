@@ -18,6 +18,7 @@ export function Sidebar(props: {
   contentLanguage: string;
   onToggleLanguage: () => void;
 }) {
+  const en = props.contentLanguage === "en";
   return (
     <View
       class="hidden md:flex flex-col"
@@ -36,7 +37,7 @@ export function Sidebar(props: {
       <View class="gap-10">
         <View onPress={() => props.onNavigate("library")} role="button" class="gap-3">
           <BrandMark />
-          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 0.4 }}>{props.displayName} 的暗房</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 0.4 }}>{props.displayName}{en ? "'s darkroom" : " 的暗房"}</Text>
         </View>
         <View class="gap-2">
           <Eyebrow>YOUR PRIVATE ARCHIVE</Eyebrow>
@@ -58,10 +59,10 @@ export function Sidebar(props: {
                     {item.index}
                   </Text>
                   <Text style={{ fontSize: 13, fontWeight: "600", color: active ? "#19150f" : COLORS.muted, flex: 1 }}>
-                    {item.label}
+                    {en ? item.english : item.label}
                   </Text>
                   <Text style={{ fontSize: 7, letterSpacing: 1.2, color: active ? "#8c785d" : "#4d463c" }}>
-                    {item.english}
+                    {en ? item.label : item.english}
                   </Text>
                 </View>
               );
@@ -86,17 +87,17 @@ export function Sidebar(props: {
             {props.profile.epithet || props.profile.meaning}
           </Text>
           <View class="flex-row items-center justify-between pt-1">
-            <Text style={{ fontSize: 9, color: COLORS.muted }}>{props.stats.total} 件藏品</Text>
+            <Text style={{ fontSize: 9, color: COLORS.muted }}>{props.stats.total} {en ? "items" : "件藏品"}</Text>
             <Text style={{ fontSize: 13, color: COLORS.amber }}>→</Text>
           </View>
         </View>
         <View class="gap-2 px-1">
-          <Eyebrow>LANGUAGE · 语言</Eyebrow>
+          <Eyebrow>{en ? "LANGUAGE" : "LANGUAGE · 语言"}</Eyebrow>
           <View class="flex-row rounded-full border border-[#3a3125] p-1" style={{ backgroundColor: "#11100d" }}>
-            <View onPress={() => props.contentLanguage !== "zh" && props.onToggleLanguage()} role="button" class="flex-1 items-center rounded-full py-1.5" style={{ backgroundColor: props.contentLanguage === "zh" ? COLORS.amber : "transparent" }}>
+            <View testID="lang-zh" onPress={() => props.contentLanguage !== "zh" && props.onToggleLanguage()} role="button" class="flex-1 items-center rounded-full py-1.5" style={{ backgroundColor: props.contentLanguage === "zh" ? COLORS.amber : "transparent" }}>
               <Text style={{ fontSize: 9, color: props.contentLanguage === "zh" ? "#17130e" : COLORS.muted }}>中文</Text>
             </View>
-            <View onPress={() => props.contentLanguage !== "en" && props.onToggleLanguage()} role="button" class="flex-1 items-center rounded-full py-1.5" style={{ backgroundColor: props.contentLanguage === "en" ? COLORS.amber : "transparent" }}>
+            <View testID="lang-en" onPress={() => props.contentLanguage !== "en" && props.onToggleLanguage()} role="button" class="flex-1 items-center rounded-full py-1.5" style={{ backgroundColor: props.contentLanguage === "en" ? COLORS.amber : "transparent" }}>
               <Text style={{ fontSize: 9, color: props.contentLanguage === "en" ? "#17130e" : COLORS.muted }}>EN</Text>
             </View>
           </View>

@@ -44,6 +44,8 @@ export function SettingsPage(props: {
   };
 
   const toggleIn = (current: string[], key: string) => current.includes(key) ? current.filter((x) => x !== key) : [...current, key];
+  const en = contentLanguage() === "en";
+  const L = (zh: string, text: string) => en ? text : zh;
   const derivedPersist = (ratings = ratingSources(), actors = actorSources()) => [
     ...ratings,
     ...(actors.length ? ["actors"] : []),
@@ -104,8 +106,8 @@ export function SettingsPage(props: {
     <View class="flex-1 gap-8 p-6 md:p-9">
       <SectionTitle
         index="SETTINGS · 04"
-        title="这是你的房间。"
-        description="名字、注解、数据出口。所有东西都在本机，随时可以带走。"
+        title={L("这是你的房间。", "This is your room.")}
+        description={L("名字、注解、数据出口。所有东西都在本机，随时可以带走。", "Your name, your notes, your data exits. Everything is local and portable.")}
       />
 
       <View class="flex-row flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#3a3125] p-5" style={{ backgroundColor: "#17140f" }}>
@@ -113,16 +115,16 @@ export function SettingsPage(props: {
           <Eyebrow color={props.data.auth.logged_in ? COLORS.sage : COLORS.amber}>DOUBAN ACCOUNT</Eyebrow>
           <View class="flex-row items-center gap-2">
             <View style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: props.data.auth.logged_in ? COLORS.sage : COLORS.clay }} />
-            <Text style={{ fontFamily: "Songti SC", fontSize: 22, color: COLORS.text }}>{props.data.auth.logged_in ? "豆瓣已连接" : "豆瓣未连接"}</Text>
+            <Text style={{ fontFamily: "Songti SC", fontSize: 22, color: COLORS.text }}>{props.data.auth.logged_in ? L("豆瓣已连接", "Douban connected") : L("豆瓣未连接", "Douban not connected")}</Text>
           </View>
           <Text style={{ fontSize: 10, color: COLORS.muted }}>
             {props.data.auth.logged_in
-              ? `${props.data.auth.user_name || "豆瓣用户"} · ID ${props.data.auth.user_id || "未知"} · 上次同步 ${props.data.settings.douban_last_sync ? props.data.settings.douban_last_sync.replace("T", " ").slice(0, 16) : "尚未同步"}`
-              : "在设置里接入 Cookie / Token，导入收藏并双向同步。"}
+              ? `${props.data.auth.user_name || L("豆瓣用户", "Douban user")} · ID ${props.data.auth.user_id || L("未知", "unknown")} · ${L("上次同步", "last sync")} ${props.data.settings.douban_last_sync ? props.data.settings.douban_last_sync.replace("T", " ").slice(0, 16) : L("尚未同步", "never")}`
+              : L("在设置里接入 Cookie / Token，导入收藏并双向同步。", "Connect a Cookie / Token to import and sync your collection.")}
           </Text>
         </View>
         <View testID="open-douban-settings" onPress={props.onOpenDouban} role="button">
-          <Button label="管理连接 / 导入 / 同步" tone="line" small onPress={props.onOpenDouban} />
+          <Button label={L("管理连接 / 导入 / 同步", "Manage / Import / Sync")} tone="line" small onPress={props.onOpenDouban} />
         </View>
       </View>
 
@@ -132,15 +134,15 @@ export function SettingsPage(props: {
             <Eyebrow color={COLORS.sage}>TMDB</Eyebrow>
             <View class="flex-row items-center gap-2">
               <View style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: COLORS.sage }} />
-              <Text style={{ fontFamily: "Songti SC", fontSize: 22, color: COLORS.text }}>TMDB 已连接</Text>
+              <Text style={{ fontFamily: "Songti SC", fontSize: 22, color: COLORS.text }}>{L("TMDB 已连接", "TMDB connected")}</Text>
             </View>
             <Text style={{ fontSize: 10, color: COLORS.muted }}>
-              主资料已启用 · {tmdb()?.masked || "凭证已保存"} · 只保存在本机 .secrets
+              {L("主资料已启用", "Primary metadata enabled")} · {tmdb()?.masked || L("凭证已保存", "credential saved")} · {L("只保存在本机 .secrets", "local .secrets only")}
             </Text>
             {tmdbMessage() ? <Text style={{ fontSize: 9, color: COLORS.sage }}>{tmdbMessage()}</Text> : null}
           </View>
           <View testID="manage-tmdb" onPress={() => tmdbManage.set(true)} role="button">
-            <Button label="管理" tone="line" small onPress={() => tmdbManage.set(true)} />
+            <Button label={L("管理", "Manage")} tone="line" small onPress={() => tmdbManage.set(true)} />
           </View>
         </View>
       ) : (
@@ -148,26 +150,26 @@ export function SettingsPage(props: {
           <View class="flex-row flex-wrap items-center justify-between gap-3">
             <View class="gap-1">
               <Eyebrow color={COLORS.sage}>TMDB</Eyebrow>
-              <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>{tmdb()?.configured ? "更换 TMDB 凭证" : "TMDB 主资料"}</Text>
+              <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>{tmdb()?.configured ? L("更换 TMDB 凭证", "Replace TMDB credential") : L("TMDB 主资料", "TMDB primary metadata")}</Text>
             </View>
             <Text style={{ fontSize: 9, color: tmdb()?.configured ? COLORS.sage : COLORS.clay }}>
-              {tmdb()?.configured ? `已配置 · ${tmdb()?.masked || ""}` : "未配置"}
+              {tmdb()?.configured ? `${L("已配置", "configured")} · ${tmdb()?.masked || ""}` : L("未配置", "not configured")}
             </Text>
           </View>
           <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
-            填 TMDB v4 Read Access Token（推荐）或 v3 API Key，只保存在本机 .secrets，不写进数据库。
+            {L("填 TMDB v4 Read Access Token（推荐）或 v3 API Key，只保存在本机 .secrets，不写进数据库。", "Use a TMDB v4 Read Access Token (recommended) or v3 API key. Stored only in local .secrets.")}
           </Text>
           <View class="flex-row flex-wrap items-center gap-2">
             <Input
               value={tmdbValue()}
               onChange={({ value }) => tmdbValue.set(value)}
-              placeholder="粘贴 TMDB Read Access Token"
+              placeholder={L("粘贴 TMDB Read Access Token", "Paste TMDB Read Access Token")}
               style={{ flex: 1, minWidth: 260, borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, padding: 11, color: COLORS.text, fontSize: 11, backgroundColor: "#11100d" }}
             />
-            <Button label={tmdbBusy() ? "验证中…" : "保存 TMDB 凭证"} tone="line" small onPress={saveTmdb} disabled={tmdbBusy()} />
-            {tmdb()?.configured ? <Button label="取消" tone="quiet" small onPress={() => tmdbManage.set(false)} /> : null}
+            <Button label={tmdbBusy() ? L("验证中…", "Validating…") : L("保存 TMDB 凭证", "Save TMDB credential")} tone="line" small onPress={saveTmdb} disabled={tmdbBusy()} />
+            {tmdb()?.configured ? <Button label={L("取消", "Cancel")} tone="quiet" small onPress={() => tmdbManage.set(false)} /> : null}
             {tmdb()?.configured ? (
-              <Button label="清除" tone="quiet" small onPress={async () => { try { tmdb.set(await clearTmdbCredential()); tmdbManage.set(true); tmdbMessage.set("已清除页面凭证，将回退 .env。"); } catch (e: any) { tmdbMessage.set(e?.message || "清除失败"); } }} />
+              <Button label={L("清除", "Clear")} tone="quiet" small onPress={async () => { try { tmdb.set(await clearTmdbCredential()); tmdbManage.set(true); tmdbMessage.set("已清除页面凭证，将回退 .env。"); } catch (e: any) { tmdbMessage.set(e?.message || "清除失败"); } }} />
             ) : null}
           </View>
           {tmdbMessage() ? <Text style={{ fontSize: 9, color: tmdbMessage().includes("失败") ? COLORS.clay : COLORS.sage }}>{tmdbMessage()}</Text> : null}
@@ -178,13 +180,13 @@ export function SettingsPage(props: {
         <View class="flex-row flex-wrap items-center justify-between gap-3">
           <View class="gap-1">
             <Eyebrow color={COLORS.amber}>DATA SOURCES</Eyebrow>
-            <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>信息来源</Text>
+            <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>{L("信息来源", "Information sources")}</Text>
           </View>
-          <Button label={saving() ? "保存中…" : "保存来源设置"} tone="line" small onPress={saveSources} disabled={saving()} />
+          <Button label={saving() ? L("保存中…", "Saving…") : L("保存来源设置", "Save sources")} tone="line" small onPress={saveSources} disabled={saving()} />
         </View>
         <View class="gap-2">
           <View class="flex-row flex-wrap items-center gap-2">
-            <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>评分来源</Text>
+            <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>{L("评分来源", "Ratings")}</Text>
             <Each of={["tmdb", "douban", "imdb"]} key={(key: string) => key}>
               {(key) => (
                 <Chip label={RATING_META[key()].label} active={ratingSources().includes(key())} onPress={() => toggleRatingSource(key())} color={RATING_META[key()].color} />
@@ -194,53 +196,53 @@ export function SettingsPage(props: {
 
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
-          <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>演员资料来源</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint, width: 66 }}>{L("演员资料来源", "Cast sources")}</Text>
           <Chip label="TMDB" active={actorSources().includes("tmdb")} onPress={() => toggleActorSource("tmdb")} color={COLORS.amber} />
           <Chip label="豆瓣" active={actorSources().includes("douban")} onPress={() => toggleActorSource("douban")} color={COLORS.sage} />
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>TMDB 提供演员与头像；中文演员名优先豆瓣。</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>{L("TMDB 提供演员与头像；中文演员名优先豆瓣。", "TMDB provides cast and portraits; Douban supplies Chinese names first.")}</Text>
         </View>
         {message() ? <Text style={{ fontSize: 9, color: message().includes("失败") ? COLORS.clay : COLORS.sage }}>{message()}</Text> : null}
       </View>
 
       <View class="gap-4 rounded-[20px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
         <Eyebrow color={COLORS.sage}>DISPLAY & SYNC</Eyebrow>
-        <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>显示与同步</Text>
+        <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>{L("显示与同步", "Display & sync")}</Text>
         <View class="flex-row flex-wrap gap-2">
-          <Chip label={showRatings() ? "评分显示：开" : "评分显示：关"} active={showRatings()} onPress={() => { showRatings.set(!showRatings()); void saveSourceState(ratingSources(), actorSources()); }} color={showRatings() ? COLORS.amber : COLORS.faint} />
-          <Chip label={showReviews() ? "评价显示：开" : "评价显示：关"} active={showReviews()} onPress={() => { showReviews.set(!showReviews()); void saveSourceState(ratingSources(), actorSources()); }} color={showReviews() ? COLORS.amber : COLORS.faint} />
-          <Chip label={contentLanguage() === "en" ? "内容语言：English" : "内容语言：中文"} active={true} onPress={() => { contentLanguage.set(contentLanguage() === "en" ? "zh" : "en"); void saveSourceState(ratingSources(), actorSources()); }} color={COLORS.sage} />
-          <Chip label={syncDouban() ? "豆瓣同步：开" : "豆瓣同步：关"} active={syncDouban()} onPress={() => { syncDouban.set(!syncDouban()); void saveSourceState(ratingSources(), actorSources()); }} color={syncDouban() ? COLORS.sage : COLORS.faint} />
+          <Chip label={showRatings() ? L("评分显示：开", "Ratings: on") : L("评分显示：关", "Ratings: off")} active={showRatings()} onPress={() => { showRatings.set(!showRatings()); void saveSourceState(ratingSources(), actorSources()); }} color={showRatings() ? COLORS.amber : COLORS.faint} />
+          <Chip label={showReviews() ? L("评价显示：开", "Reviews: on") : L("评价显示：关", "Reviews: off")} active={showReviews()} onPress={() => { showReviews.set(!showReviews()); void saveSourceState(ratingSources(), actorSources()); }} color={showReviews() ? COLORS.amber : COLORS.faint} />
+          <Chip label={contentLanguage() === "en" ? "Content: English" : "内容语言：中文"} active={true} onPress={() => { contentLanguage.set(contentLanguage() === "en" ? "zh" : "en"); void saveSourceState(ratingSources(), actorSources()); }} color={COLORS.sage} />
+          <Chip label={syncDouban() ? L("豆瓣同步：开", "Douban sync: on") : L("豆瓣同步：关", "Douban sync: off")} active={syncDouban()} onPress={() => { syncDouban.set(!syncDouban()); void saveSourceState(ratingSources(), actorSources()); }} color={syncDouban() ? COLORS.sage : COLORS.faint} />
         </View>
-        <Text style={{ fontSize: 9, color: COLORS.faint }}>显示控制只影响界面；豆瓣同步控制详情页「保存修改」是否默认推送豆瓣。</Text>
+        <Text style={{ fontSize: 9, color: COLORS.faint }}>{L("显示控制只影响界面；豆瓣同步控制详情页「保存修改」是否默认推送豆瓣。", "Display options affect the UI only; Douban sync controls whether detail edits are pushed by default.")}</Text>
       </View>
 
-      <MaintenanceCard sources={derivedPersist()} />
+      <MaintenanceCard sources={derivedPersist()} lang={en ? "en" : "zh"} />
 
       <View class="flex-col xl:flex-row gap-6 items-start">
         <View class="flex-1 w-full gap-5 rounded-[22px] border border-[#3a3125] p-6" style={{ backgroundColor: "#17140f" }}>
           <Eyebrow color={COLORS.amber}>PROFILE</Eyebrow>
           <View class="gap-2">
-            <Text style={{ fontSize: 10, color: COLORS.muted }}>你希望被怎么称呼</Text>
+            <Text style={{ fontSize: 10, color: COLORS.muted }}>{L("你希望被怎么称呼", "What should we call you?")}</Text>
             <Input
               value={name()}
               onChange={({ value }) => name.set(value)}
-              placeholder="拾光的主人"
+              placeholder={L("拾光的主人", "Keeper of Afterglow")}
               style={{ borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, padding: 12, color: COLORS.text, fontSize: 13, backgroundColor: "#11100d" }}
             />
           </View>
           <View class="gap-2">
-            <Text style={{ fontSize: 10, color: COLORS.muted }}>给审美人格加一句注解（可选）</Text>
+            <Text style={{ fontSize: 10, color: COLORS.muted }}>{L("给审美人格加一句注解（可选）", "Add a note to your taste persona (optional)")}</Text>
             <Input
               value={note()}
               onChange={({ value }) => note.set(value)}
               multiline
-              placeholder="例如：我偏爱那些没有把话说满的作品。"
+              placeholder={L("例如：我偏爱那些没有把话说满的作品。", "e.g. I prefer works that leave something unsaid.")}
               style={{ minHeight: 96, borderWidth: 1, borderColor: COLORS.line, borderRadius: 14, padding: 12, color: COLORS.text, fontSize: 12, lineHeight: 20, backgroundColor: "#11100d" }}
             />
-            <Text style={{ fontSize: 9, color: COLORS.faint }}>这句话会出现在人格卡与推荐页，不参与算法评分。</Text>
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>{L("这句话会出现在人格卡与推荐页，不参与算法评分。", "This appears on your persona and discovery pages; it does not affect scoring.")}</Text>
           </View>
           <View class="flex-row flex-wrap items-center gap-3">
-            <Button label={saving() ? "保存中…" : "保存设置"} onPress={save} disabled={saving()} />
+            <Button label={saving() ? L("保存中…", "Saving…") : L("保存设置", "Save settings")} onPress={save} disabled={saving()} />
             {message() ? <Text style={{ fontSize: 10, color: message().includes("失败") ? COLORS.clay : COLORS.sage }}>{message()}</Text> : null}
           </View>
           <Divider />
@@ -250,8 +252,8 @@ export function SettingsPage(props: {
               数据库：afterglow/data/afterglow.db（SQLite，WAL）。封面缓存在 afterglow/server/static/。豆瓣凭证在 afterglow/.secrets/，权限 600，已加入 .gitignore。
             </Text>
             <View class="flex-row flex-wrap gap-2 pt-1">
-              <Button label="导出全部数据 (JSON)" tone="line" small onPress={() => openUrl(API_BASE + "/api/export")} />
-              <Button label="打开 API 文档" tone="ghost" small onPress={() => openUrl(API_BASE + "/docs")} />
+              <Button label={L("导出全部数据 (JSON)", "Export all data (JSON)")} tone="line" small onPress={() => openUrl(API_BASE + "/api/export")} />
+              <Button label={L("打开 API 文档", "Open API docs")} tone="ghost" small onPress={() => openUrl(API_BASE + "/docs")} />
             </View>
           </View>
         </View>

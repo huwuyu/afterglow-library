@@ -83,6 +83,9 @@ export function WorkDetail(props: {
   const posterLang = signal<"zh" | "en">("zh");
   const posterZoom = signal(false);
   const posterHover = signal(false);
+  const posterFor = (lang: "zh" | "en") => lang === "zh"
+    ? (posters().zh || w.cover_url || "")
+    : (posters().en || posters().neutral || posters().zh || w.cover_url || "");
   const episodes = signal<Episode[]>([]);
   const selectedEpisode = signal<Episode | null>(null);
   const episodesLoading = signal(false);
@@ -150,7 +153,7 @@ export function WorkDetail(props: {
     <View class="flex-1" style={{ position: "relative" }}>
       <If when={posterZoom()}>
         <View style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, zIndex: 90, backgroundColor: "rgba(8,7,5,0.93)", alignItems: "center", justifyContent: "center" }} onPress={() => posterZoom.set(false)}>
-          <Image src={asset(posters()[posterLang()] || w.cover_url || "")} style={{ width: "78%", height: "86%", objectFit: "contain" }} />
+          <Image src={asset(posterFor(posterLang()))} style={{ width: "78%", height: "86%", objectFit: "contain" }} />
           <View style={{ position: "absolute", right: 20, top: 18, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: "rgba(30,26,20,0.9)" }}>
             <Text style={{ fontSize: 10, color: COLORS.text }}>关闭</Text>
           </View>
@@ -167,10 +170,10 @@ export function WorkDetail(props: {
         <View style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", backgroundImage: "linear-gradient(to bottom, rgba(15,14,12,0.45), #0f0e0c 92%)" }} />
         <View class="p-6 md:p-9 gap-6" style={{ position: "relative" }}>
           <View class="flex-row items-center justify-between">
-            <Button label="← 返回图书馆" tone="quiet" small onPress={props.onBack} />
+            <Button label={contentLang === "en" ? "← Back to library" : "← 返回图书馆"} tone="quiet" small onPress={props.onBack} />
             <View class="flex-row flex-wrap items-center gap-2">
               {w.douban_id && w.media_type !== "book" ? (
-                <Button label={refreshing() ? "更新中…" : "刷新资料（自动保存）"} tone="line" small onPress={loadFresh} disabled={refreshing()} />
+                <Button label={refreshing() ? (contentLang === "en" ? "Updating…" : "更新中…") : (contentLang === "en" ? "Refresh metadata (autosave)" : "刷新资料（自动保存）")} tone="line" small onPress={loadFresh} disabled={refreshing()} />
               ) : null}
               <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>ARCHIVE #{String(w.id).padStart(4, "0")}</Text>
             </View>
@@ -184,15 +187,15 @@ export function WorkDetail(props: {
                 onMouseEnter={() => posterHover.set(true)}
                 onMouseLeave={() => posterHover.set(false)}
                 onPanEnd={(e: any) => {
-                  if (posters().zh && posters().en && Math.abs(Number(e?.translation?.x || 0)) > 36) {
+                  if (posters().zh && (posters().en || posters().neutral) && Math.abs(Number(e?.translation?.x || 0)) > 36) {
                     posterLang.set(posterLang() === "zh" ? "en" : "zh");
                   }
                 }}
                 style={{ position: "relative" }}
               >
-                <Cover work={{ ...w, cover_url: posters()[posterLang()] || w.cover_url }} ratio={0.68} rounded={22} />
+                <Cover work={{ ...w, cover_url: posterFor(posterLang()) }} ratio={0.68} rounded={22} />
                 <View testID="poster-zoom" onPress={() => posterZoom.set(true)} role="button" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 1 }} />
-                {posters().zh && posters().en && posterHover() ? (
+                {posters().zh && (posters().en || posters().neutral) && posterHover() ? (
                   <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 2 }}>
                     <View onPress={() => posterLang.set("zh")} role="button" style={{ position: "absolute", left: 8, top: "46%", width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(15,14,12,0.72)", alignItems: "center", justifyContent: "center" }}>
                       <Text style={{ fontSize: 18, color: COLORS.text }}>‹</Text>
@@ -249,7 +252,7 @@ export function WorkDetail(props: {
                 <Eyebrow color={COLORS.amber}>STORY · 简介</Eyebrow>
                 <View class="gap-1">
                   <Text style={{ fontSize: 9, color: COLORS.faint }}>{summaryLabel}</Text>
-                  <Text style={{ fontFamily: contentLang === "en" ? "Iowan Old Style" : "Songti SC", fontSize: 13, lineHeight: 24, color: "#c3b7a5" }}>{summaryMain || "暂无简介。"}</Text>
+                  <Text style={{ fontFamily: contentLang === "en" ? "Iowan Old Style" : "Songti SC", fontSize: 13, lineHeight: 24, color: "#c3b7a5" }}>{summaryMain || (contentLang === "en" ? "No synopsis." : "暂无简介。")}</Text>
                 </View>
               </View>
 
@@ -260,7 +263,7 @@ export function WorkDetail(props: {
       </View>
 
       <View class="p-6 md:p-9 pt-2 gap-8">
-        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} showReviews={props.showReviews} />
+        <EntryEditor work={w} lang={contentLang} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} showReviews={props.showReviews} />
 
         {episodes().length ? (
           <View class="gap-3">
@@ -397,7 +400,8 @@ export function WorkDetail(props: {
 }
 
 
-function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean; syncDefault: boolean; showReviews: boolean }) {
+function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean; syncDefault: boolean; showReviews: boolean }) {
+  const en = props.lang === "en";
   const status = signal(props.work.entry?.status ?? "wish");
   const rating = signal(props.work.entry?.rating ?? 0);
   const review = signal(props.work.entry?.review ?? "");
@@ -438,7 +442,7 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
       <View class="flex-row flex-wrap items-center justify-between gap-4">
         <View class="gap-1">
           <Eyebrow color={COLORS.amber}>YOUR MARGIN</Eyebrow>
-          <Text style={{ fontFamily: "Songti SC", fontSize: 23, color: COLORS.text }}>你的批注</Text>
+          <Text style={{ fontFamily: "Songti SC", fontSize: 23, color: COLORS.text }}>{en ? "Your notes" : "你的批注"}</Text>
         </View>
         <View class="flex-row items-center gap-2">
           <View
@@ -447,7 +451,7 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
             class="rounded-full border px-3 py-1.5"
             style={{ borderColor: favorite() ? COLORS.clay : COLORS.line, backgroundColor: favorite() ? "#2a1714" : "transparent" }}
           >
-            <Text style={{ fontSize: 10, color: favorite() ? COLORS.clay : COLORS.faint }}>{favorite() ? "♥ 心爱" : "♡ 标记心爱"}</Text>
+            <Text style={{ fontSize: 10, color: favorite() ? COLORS.clay : COLORS.faint }}>{favorite() ? (en ? "♥ Favorite" : "♥ 心爱") : (en ? "♡ Favorite" : "♡ 标记心爱")}</Text>
           </View>
           <StatusPill status={status()} type={props.work.media_type} />
         </View>
@@ -464,14 +468,14 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
               backgroundColor: status() === s ? COLORS.amber : "transparent",
             }}
           >
-            <Text style={{ fontSize: 10, color: status() === s ? "#17130e" : COLORS.muted }}>{statusLabel(props.work.media_type, s)}</Text>
+            <Text style={{ fontSize: 10, color: status() === s ? "#17130e" : COLORS.muted }}>{en ? ({wish:"Wishlist",doing:"Watching",done:"Watched",dropped:"Dropped"} as any)[s] : statusLabel(props.work.media_type, s)}</Text>
           </View>
         ))}
       </View>
 
       <View class="flex-row flex-wrap items-center gap-5">
         <View class="gap-1">
-          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>你的评分</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>{en ? "Your rating" : "你的评分"}</Text>
           <View class="flex-row items-center gap-2">
             <Stars value={rating()} size={22} onPick={(v) => rating.set(v)} />
             <View onPress={() => rating.set(Math.max(0, rating() - 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
@@ -491,17 +495,17 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
           </View>
         </View>
         <View class="flex-1" />
-        <Text style={{ fontSize: 9, color: COLORS.faint }}>10 分制 · 星星左半 0.5 / 右半 1 分</Text>
+        <Text style={{ fontSize: 9, color: COLORS.faint }}>{en ? "10-point scale · left half 0.5 / right half 1" : "10 分制 · 星星左半 0.5 / 右半 1 分"}</Text>
       </View>
 
       <If when={props.showReviews}>
         <View class="gap-2">
-          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>短评 / 笔记</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>{en ? "REVIEW / NOTES" : "短评 / 笔记"}</Text>
           <Input
             value={review()}
             onChange={({ value }) => review.set(value)}
             multiline
-            placeholder="写下一句只属于你的话…"
+            placeholder={en ? "Write something that belongs only to you…" : "写下一句只属于你的话…"}
             style={{
               minHeight: 92,
               borderWidth: 1,
@@ -519,7 +523,7 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
 
       <View class="flex-row flex-wrap items-center justify-between gap-3">
         <View class="flex-row flex-wrap items-center gap-3">
-          <Button label={saving() ? "保存中…" : "保存修改"} onPress={save} disabled={saving()} />
+          <Button label={saving() ? (en ? "Saving…" : "保存中…") : (en ? "Save changes" : "保存修改")} onPress={save} disabled={saving()} />
           {props.canSync ? (
             <View
               onPress={() => syncRemote.set(!syncRemote())}
@@ -527,10 +531,10 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
               class="flex-row items-center gap-2 rounded-full border px-3 py-1.5"
               style={{ borderColor: syncRemote() ? COLORS.sage : COLORS.line, backgroundColor: syncRemote() ? "#1d2a24" : "transparent" }}
             >
-              <Text style={{ fontSize: 9, color: syncRemote() ? COLORS.sage : COLORS.faint }}>{syncRemote() ? "✓ 同时同步到豆瓣" : "仅保存本地"}</Text>
+              <Text style={{ fontSize: 9, color: syncRemote() ? COLORS.sage : COLORS.faint }}>{syncRemote() ? (en ? "✓ Also sync to Douban" : "✓ 同时同步到豆瓣") : (en ? "Local only" : "仅保存本地")}</Text>
             </View>
           ) : (
-            <Text style={{ fontSize: 9, color: COLORS.faint }}>豆瓣未连接，仅保存本地</Text>
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>{en ? "Douban is not connected; local only" : "豆瓣未连接，仅保存本地"}</Text>
           )}
         </View>
         <View
@@ -538,7 +542,7 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
           role="button"
           class="px-2 py-1"
         >
-          <Text style={{ fontSize: 9, color: "#775e53" }}>{removing() ? "移除中…" : "从图书馆移除"}</Text>
+          <Text style={{ fontSize: 9, color: "#775e53" }}>{removing() ? (en ? "Removing…" : "移除中…") : (en ? "Remove from library" : "从图书馆移除")}</Text>
         </View>
       </View>
     </View>
