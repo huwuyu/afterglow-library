@@ -128,6 +128,10 @@ def details(tmdb_id: int, media_type: str, lang: str = "zh-CN") -> Optional[dict
     })
 
 
+def season_details(tmdb_id: int, season_number: int, lang: str = "zh-CN") -> Optional[dict[str, Any]]:
+    return _get(f"/tv/{int(tmdb_id)}/season/{int(season_number)}", {"language": lang})
+
+
 def find_by_imdb(imdb_id: str, media_type: str = "movie") -> Optional[dict[str, Any]]:
     if not imdb_id:
         return None

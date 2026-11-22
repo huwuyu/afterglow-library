@@ -516,6 +516,60 @@ def preview(media_type: str, douban_id: str = "", title: str = "", year: int = 0
     return {"work": data, "persisted": False}
 
 
+
+
+def _year(value: str) -> Optional[int]:
+    m = re.search(r"(19|20)\d{2}", value or "")
+    return int(m.group(0)) if m else None
+
+
+def _season_tmdb_data(work: dict[str, Any], season_no: int) -> tuple[Optional[dict[str, Any]], list[dict[str, Any]]]:
+    tmdb_id = int(work["tmdb_id"])
+    zh = tmdb.details(tmdb_id, "tv", "zh-CN") or {}
+    en = tmdb.details(tmdb_id, "tv", "en-US") or {}
+    sz = tmdb.season_details(tmdb_id, season_no, "zh-CN") or {}
+    se = tmdb.season_details(tmdb_id, season_no, "en-US") or {}
+    if not zh or not sz:
+        return None, []
+    zh_name = zh.get("name") or work.get("title", "")
+    en_name = en.get("name") or zh.get("original_name") or zh_name
+    title_zh = f"{zh_name} 第{season_no}季"
+    title_en = f"{en_name} Season {season_no}"
+    poster = sz.get("poster_path") or zh.get("poster_path")
+    cover = (tmdb.IMAGE + poster) if poster else (work.get("cover_url") or "")
+    episodes = []
+    for e in sz.get("episodes") or []:
+        ee = next((x for x in (se.get("episodes") or []) if x.get("episode_number") == e.get("episode_number")), {})
+        still = e.get("still_path")
+        episodes.append({
+            "season": season_no, "episode": e.get("episode_number") or 0,
+            "title": e.get("name") or "", "title_zh": e.get("name") or "",
+            "title_en": ee.get("name") or e.get("name") or "",
+            "summary": e.get("overview") or "", "summary_zh": e.get("overview") or "",
+            "summary_en": ee.get("overview") or "", "air_date": e.get("air_date") or "",
+            "cover_url": (tmdb.IMAGE + still) if still else "",
+            "source": "tmdb", "tmdb_id": str(e.get("id") or ""),
+        })
+    data = {
+        "tmdb_id": str(tmdb_id), "tmdb_rating": zh.get("vote_average"),
+        "tmdb_votes": zh.get("vote_count"), "tmdb_url": f"https://www.themoviedb.org/tv/{tmdb_id}/season/{season_no}",
+        "title": title_zh, "title_zh": title_zh, "title_en": title_en,
+        "original_title": en_name, "year": _year(sz.get("air_date") or zh.get("first_air_date") or ""),
+        "summary_zh": sz.get("overview") or zh.get("overview") or "",
+        "summary_en": se.get("overview") or en.get("overview") or "",
+        "summary": sz.get("overview") or zh.get("overview") or "",
+        "cover_url": cover, "runtime_minutes": None,
+        "episodes_count": len(episodes), "seasons_count": 1,
+        "metadata": {
+            "genres": [g.get("name") for g in (zh.get("genres") or []) if g.get("name")],
+            "countries": [c.get("name") for c in (zh.get("production_countries") or []) if c.get("name")],
+            "languages": [l.get("name") for l in (zh.get("spoken_languages") or []) if l.get("name")],
+            "creators": [c.get("name") for c in (zh.get("created_by") or []) if c.get("name")],
+            "release_dates": [sz.get("air_date")] if sz.get("air_date") else [],
+        },
+    }
+    return data, episodes
+
 @app.post("/api/works/{work_id}/refresh")
 def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
     with db() as conn:
@@ -534,11 +588,16 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             raise HTTPException(400, "没有启用任何缓存来源")
         warnings: list[str] = []
         original_cover = work.get("cover_url", "")
-        tmdb_data = tmdb.full(work.get("title", ""), work.get("original_title", ""),
-                              work.get("year"), work.get("media_type", "movie"),
-                              str(work.get("imdb_id") or "")) if (
-            "tmdb" in sources and tmdb.configured() and work.get("media_type") in ("movie", "tv")
-        ) else None
+        season_no = library.season_number(conn, work) if "tmdb" in sources else 0
+        season_episodes: list[dict[str, Any]] = []
+        if season_no and work.get("tmdb_id") and work.get("media_type") == "tv":
+            tmdb_data, season_episodes = _season_tmdb_data(work, season_no)
+        else:
+            tmdb_data = tmdb.full(work.get("title", ""), work.get("original_title", ""),
+                                  work.get("year"), work.get("media_type", "movie"),
+                                  str(work.get("imdb_id") or "")) if (
+                "tmdb" in sources and tmdb.configured() and work.get("media_type") in ("movie", "tv")
+            ) else None
         merged = library.apply_tmdb(work, tmdb_data) if tmdb_data else dict(work)
         if original_cover:
             merged["cover_url"] = original_cover
@@ -558,6 +617,8 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                       "character": (tmeta.get("characters") or {}).get(n, "")} for n in (tmeta.get("actors") or [])]
             library.save_credits(conn, work_id, "tmdb", "en", tcast, tmeta.get("directors") or [], tmeta.get("writers") or [])
             library.save_credits(conn, work_id, "tmdb", "zh", tcast, tmeta.get("directors") or [], tmeta.get("writers") or [])
+            if season_episodes:
+                library.replace_episodes(conn, work_id, season_episodes)
         changed = bool(tmdb_data)
         fresh = douban.subject(
             work.get("media_type", "movie"), str(work.get("douban_id") or ""),
@@ -614,7 +675,7 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         if not changed:
             return {"ok": False, "persisted": False, "changed": False,
                     "message": "；".join(warnings) or "没有拿到新的资料", "work": work}
-        if work.get("media_type") == "tv" and work.get("douban_id") and not library.get_episodes(conn, work_id):
+        if work.get("media_type") == "tv" and work.get("douban_id") and not season_episodes and not library.get_episodes(conn, work_id):
             episodes = douban.tv_episodes(str(work["douban_id"]))
             if episodes:
                 library.replace_episodes(conn, work_id, episodes)

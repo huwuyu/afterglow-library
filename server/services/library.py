@@ -380,16 +380,35 @@ def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> No
                      (json.dumps(w.get("metadata", {}), ensure_ascii=False), work_id))
 
 
+def season_number(conn: sqlite3.Connection, work: dict[str, Any]) -> int:
+    """Return 1-based season rank among works sharing the same series and TMDB id."""
+    if work.get("media_type") != "tv" or not work.get("series_id") or not work.get("tmdb_id"):
+        return 0
+    rows = conn.execute(
+        "SELECT id FROM works WHERE series_id=? AND tmdb_id=? ORDER BY series_order,id",
+        (work["series_id"], work["tmdb_id"]),
+    ).fetchall()
+    if len(rows) < 2:
+        return 0
+    for index, row in enumerate(rows, 1):
+        if row["id"] == work["id"]:
+            return index
+    return 0
+
+
 def replace_episodes(conn: sqlite3.Connection, work_id: int, episodes: list[dict[str, Any]]) -> None:
     conn.execute("DELETE FROM episodes WHERE work_id=?", (work_id,))
     for ep in episodes:
         conn.execute(
             """INSERT OR REPLACE INTO episodes
-               (work_id,season,episode,title,summary,air_date,cover_url,cast_json,douban_id)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
+               (work_id,season,episode,title,title_zh,title_en,summary,summary_zh,summary_en,
+                air_date,cover_url,cast_json,douban_id,source,tmdb_id)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (work_id, ep.get("season") or 1, ep.get("episode") or 1, ep.get("title", ""),
-             ep.get("summary", ""), ep.get("air_date", ""), ep.get("cover_url", ""),
-             json.dumps(ep.get("cast", []), ensure_ascii=False), ep.get("douban_id", "")),
+             ep.get("title_zh", ""), ep.get("title_en", ""), ep.get("summary", ""),
+             ep.get("summary_zh", ""), ep.get("summary_en", ""), ep.get("air_date", ""),
+             ep.get("cover_url", ""), json.dumps(ep.get("cast", []), ensure_ascii=False),
+             ep.get("douban_id", ""), ep.get("source", "tmdb"), ep.get("tmdb_id", "")),
         )
 
 
