@@ -50,8 +50,8 @@ export function WorkDetail(props: {
   ];
   const visibleInfoRows = infoRows.filter((x) => x.value);
   const ratingRows = [
-    { key: "douban", label: "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)} / 10` : "" },
-    { key: "imdb", label: "IMDb", value: w.imdb_rating ? `${w.imdb_rating.toFixed(1)} / 10` : "" },
+    { key: "douban", label: "豆瓣", value: w.douban_rating ? `${w.douban_rating.toFixed(1)}/10` : "" },
+    { key: "imdb", label: "IMDb", value: w.imdb_rating ? `${w.imdb_rating.toFixed(1)}/10` : "" },
     { key: "rt", label: "烂番茄", value: w.rt_rating ? `${Math.round(w.rt_rating)}%` : "" },
   ].filter((x) => x.value && props.ratingSources.includes(x.key));
   const refreshing = signal(false);
@@ -161,12 +161,13 @@ export function WorkDetail(props: {
                   )}
                 </Each>
                 {ratingRows.length ? (
-                  <View class="gap-y-2 pt-2" style={{ borderTopWidth: 1, borderTopColor: "#2e281f", marginTop: 2 }}>
+                  <View class="flex-row flex-wrap items-center gap-x-3 gap-y-1 pt-1">
+                    <Text style={{ fontSize: 9, color: COLORS.faint, width: 68, flexShrink: 0 }}>评分</Text>
                     <Each of={ratingRows} key={(row: any) => row.key}>
                       {(row) => (
-                        <View class="flex-row items-center gap-3">
-                          <Text style={{ fontSize: 9, color: COLORS.faint, width: 68, flexShrink: 0 }}>{row().label}</Text>
+                        <View class="flex-row items-baseline gap-1">
                           <Text style={{ fontSize: 11, color: COLORS.text, fontWeight: "600" }}>{row().value}</Text>
+                          <Text style={{ fontSize: 9, color: COLORS.faint }}>{row().label}</Text>
                         </View>
                       )}
                     </Each>
@@ -182,7 +183,7 @@ export function WorkDetail(props: {
                   </View>
                 ) : null}
                 {w.summary_en ? (
-                  <View class="gap-1" style={{ borderTopWidth: w.summary_zh ? 1 : 0, borderTopColor: "#2e281f", paddingTop: w.summary_zh ? 12 : 0 }}>
+                  <View class="gap-1">
                     <Text style={{ fontSize: 9, color: COLORS.faint }}>ENGLISH · IMDb</Text>
                     <Text style={{ fontFamily: "Iowan Old Style", fontSize: 12, lineHeight: 21, color: "#a79b8a" }}>{w.summary_en}</Text>
                   </View>
