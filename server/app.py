@@ -1,0 +1,466 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Optional
+from urllib.parse import urlparse
+
+import httpx
+from fastapi import Body, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import auth
+from .db import APP_ROOT, DB_PATH, IMAGE_CACHE_DIR, db, init_db, json_load, work_from_row
+from .models import EntryPatch, ImportRequest, RecommendationSave, SettingPatch, WorkCreate
+from .providers import douban, imdb
+from .services import library, persona, recommend
+
+APP_NAME = "拾光 Afterglow"
+VERSION = "1.0.0"
+
+app = FastAPI(title=APP_NAME, version=VERSION)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"http://(127\.0\.0\.1|localhost)(:\d+)?$",
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.mount("/static", StaticFiles(directory=str(APP_ROOT / "server" / "static")), name="static")
+
+
+class DoubanAuthIn(BaseModel):
+    cookie: str = Field(min_length=1, max_length=12000)
+    user_id: Optional[str] = None
+
+
+class ImportOut(BaseModel):
+    ok: bool
+    imported: int
+    updated: int
+    skipped: int
+    failed: int
+    by_type: dict[str, int]
+    message: str = ""
+
+
+@app.on_event("startup")
+def startup() -> None:
+    init_db(seed=True)
+    with db() as conn:
+        refresh_profile(conn)
+
+
+def refresh_profile(conn: sqlite3.Connection) -> dict[str, Any]:
+    st = library.settings(conn)
+    profile = persona.build_profile(conn, st.get("persona_note", ""))
+    conn.execute(
+        "INSERT INTO profile(id,data_json,updated_at) VALUES (1,?,?) "
+        "ON CONFLICT(id) DO UPDATE SET data_json=excluded.data_json, updated_at=excluded.updated_at",
+        (json.dumps(profile, ensure_ascii=False), datetime.utcnow().isoformat(timespec="seconds")),
+    )
+    return profile
+
+
+def series_payload(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    rows = conn.execute("SELECT * FROM series ORDER BY media_type, title").fetchall()
+    out = []
+    for row in rows:
+        s = dict(row)
+        works = library.list_works(conn, series_id=row["id"], limit=100)
+        if not works:
+            continue
+        s["works"] = works
+        s["count"] = len(works)
+        s["done_count"] = sum(1 for w in works if (w.get("entry") or {}).get("status") == "done")
+        s["type_label"] = library.media_label(row["media_type"])
+        s["cover_url"] = works[0].get("cover_url") or library.image_url(row["cover_url"] or "")
+        out.append(s)
+    return out
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    return {
+        "ok": True, "name": APP_NAME, "version": VERSION,
+        "db": str(DB_PATH), "seeded": DB_PATH.exists(),
+        "lightpanda": imdb.headless_available(),
+        "imdb": "GraphQL + Lightpanda fallback",
+        "douban": "rexxar JSON + HTML search fallback",
+        "now": datetime.utcnow().isoformat(timespec="seconds") + "Z",
+    }
+
+
+@app.get("/api/bootstrap")
+def bootstrap() -> dict[str, Any]:
+    with db() as conn:
+        works = library.list_works(conn)
+        stats = library.stats(conn)
+        st = library.settings(conn)
+        profile = refresh_profile(conn)
+        series = series_payload(conn)
+        return {
+            "app": {"name": APP_NAME, "version": VERSION},
+            "works": works,
+            "series": series,
+            "stats": stats,
+            "profile": profile,
+            "settings": st,
+            "auth": auth.status(),
+            "capabilities": {
+                "lightpanda": imdb.headless_available(),
+                "douban_login": bool(auth.cookie()),
+            },
+        }
+
+
+@app.get("/api/stats")
+def get_stats() -> dict[str, Any]:
+    with db() as conn:
+        return library.stats(conn)
+
+
+@app.get("/api/works")
+def get_works(media_type: str = "", status: str = "", q: str = "", limit: int = 300) -> dict[str, Any]:
+    with db() as conn:
+        return {"works": library.list_works(conn, media_type, status, q, limit=min(limit, 500))}
+
+
+@app.get("/api/works/{work_id}")
+def get_work(work_id: int, enrich: int = 0) -> dict[str, Any]:
+    with db() as conn:
+        work = library.get_work(conn, work_id)
+        if not work:
+            raise HTTPException(404, "作品不存在")
+        if enrich and work["media_type"] in ("movie", "tv") and not work.get("imdb_rating"):
+            library.apply_imdb(conn, work_id, work)
+            conn.commit()
+            work = library.get_work(conn, work_id)
+        return {"work": work}
+
+
+@app.post("/api/works")
+def create_work(body: WorkCreate) -> dict[str, Any]:
+    with db() as conn:
+        data: dict[str, Any] = {
+            "media_type": body.media_type,
+            "title": body.title or "",
+            "year": body.year,
+            "creator": body.creator or "",
+            "creators": [body.creator] if body.creator else [],
+            "genres": body.genres,
+            "tags": body.genres,
+            "summary": body.summary or "",
+            "cover_url": body.cover_url or "",
+            "douban_id": body.douban_id or "",
+            "imdb_id": body.imdb_id or "",
+        }
+        douban_ok = False
+        if body.douban_id:
+            fetched = douban.subject(body.media_type, body.douban_id)
+            if fetched:
+                data.update({k: v for k, v in fetched.items() if v not in (None, "", [])})
+                douban_ok = True
+        if not data.get("title"):
+            raise HTTPException(400, "需要标题或豆瓣 ID")
+        existing = library.find_existing(
+            conn, data.get("douban_id", ""), data.get("imdb_id", ""), data["title"], data.get("year")
+        )
+        if existing:
+            work_id = existing
+            library.update_work(conn, work_id, data)
+        else:
+            work_id = library.insert_work(conn, data)
+        if body.enrich and data["media_type"] in ("movie", "tv"):
+            work = library.get_work(conn, work_id) or data
+            library.apply_imdb(conn, work_id, work)
+        library.upsert_entry(conn, work_id, {
+            "status": body.status, "rating": body.rating, "review": body.review, "favorite": False,
+        })
+        refresh_profile(conn)
+        work = library.get_work(conn, work_id)
+        return {"ok": True, "work": work, "douban": douban_ok}
+
+
+@app.patch("/api/works/{work_id}/entry")
+def patch_entry(work_id: int, body: EntryPatch) -> dict[str, Any]:
+    with db() as conn:
+        work = library.get_work(conn, work_id)
+        if not work:
+            raise HTTPException(404, "作品不存在")
+        current = work.get("entry") or {"status": "wish", "rating": None, "review": "", "favorite": False, "progress": 0}
+        fields = body.model_fields_set
+        incoming = dict(current)
+        for field in fields:
+            incoming[field] = getattr(body, field)
+        if incoming.get("status") not in ("done", "wish", "doing", "dropped"):
+            raise HTTPException(400, "状态不正确")
+        library.upsert_entry(conn, work_id, incoming)
+        refresh_profile(conn)
+        return {"ok": True, "work": library.get_work(conn, work_id)}
+
+
+@app.delete("/api/works/{work_id}/entry")
+def remove_entry(work_id: int) -> dict[str, Any]:
+    with db() as conn:
+        library.delete_entry(conn, work_id)
+        refresh_profile(conn)
+        return {"ok": True, "work": library.get_work(conn, work_id)}
+
+
+@app.post("/api/works/{work_id}/enrich")
+def enrich_work(work_id: int) -> dict[str, Any]:
+    with db() as conn:
+        work = library.get_work(conn, work_id)
+        if not work:
+            raise HTTPException(404, "作品不存在")
+        result = library.apply_imdb(conn, work_id, work)
+        refresh_profile(conn)
+        return {"ok": bool(result.get("ok")), "message": result.get("message", "IMDb 信息已补全"), "work": library.get_work(conn, work_id)}
+
+
+@app.get("/api/series")
+def get_series() -> dict[str, Any]:
+    with db() as conn:
+        return {"series": series_payload(conn)}
+
+
+@app.get("/api/search")
+def search(q: str = Query(min_length=1), media_type: str = "movie", limit: int = 12) -> dict[str, Any]:
+    items = douban.search(q, media_type, min(limit, 20))
+    with db() as conn:
+        for item in items:
+            existing = library.find_existing(conn, item.get("douban_id", ""), item.get("imdb_id", ""),
+                                             item.get("title", ""), item.get("year"))
+            item["in_library"] = bool(existing)
+            item["library_id"] = existing
+            item["cover_url"] = library.image_url(item.get("cover_url", ""))
+            item["type_label"] = library.media_label(item.get("media_type", ""))
+    return {"results": items, "source": "douban", "query": q}
+
+
+@app.get("/api/profile")
+def get_profile() -> dict[str, Any]:
+    with db() as conn:
+        return {"profile": refresh_profile(conn)}
+
+
+@app.get("/api/recommendations")
+def get_recommendations(limit: int = 8, refresh: int = 0) -> dict[str, Any]:
+    with db() as conn:
+        recs = recommend.recommendations(conn, min(limit, 12), bool(refresh))
+        refresh_profile(conn)
+        profile_row = conn.execute("SELECT data_json FROM profile WHERE id=1").fetchone()
+        profile = json.loads(profile_row[0]) if profile_row else {}
+        return {"recommendations": recs, "profile": profile}
+
+
+@app.post("/api/recommendations/{candidate_id}/save")
+def save_recommendation(candidate_id: int, body: RecommendationSave) -> dict[str, Any]:
+    with db() as conn:
+        row = conn.execute("SELECT * FROM candidates WHERE id=?", (candidate_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "推荐不存在或已过期")
+        existing = library.find_existing(conn, row["douban_id"] or "", row["imdb_id"] or "", row["title"], row["year"])
+        if existing:
+            library.upsert_entry(conn, existing, {
+                "status": body.status, "rating": body.rating, "review": body.review,
+            })
+            conn.execute("UPDATE candidates SET used=1 WHERE id=?", (candidate_id,))
+            work_id = existing
+        else:
+            work_id = recommend.save_recommendation(conn, candidate_id, body.status, body.rating, body.review)
+        refresh_profile(conn)
+        return {"ok": True, "work": library.get_work(conn, work_id) if work_id else None}
+
+
+@app.get("/api/auth/douban/status")
+def douban_status() -> dict[str, Any]:
+    return auth.status()
+
+
+@app.post("/api/auth/douban")
+def douban_login(body: DoubanAuthIn) -> dict[str, Any]:
+    result = auth.validate(body.cookie)
+    if not result.get("ok"):
+        return JSONResponse(status_code=400, content={"ok": False, "message": result.get("message", "验证失败")})
+    user_id = body.user_id or result.get("user_id", "")
+    auth.save(body.cookie, user_id, result.get("user_name", ""))
+    with db() as conn:
+        conn.execute("INSERT INTO settings(key,value) VALUES('douban_user_id',?) "
+                     "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (user_id,))
+    return {"ok": True, "message": "豆瓣凭证已保存", "auth": auth.status()}
+
+
+@app.delete("/api/auth/douban")
+def douban_logout() -> dict[str, Any]:
+    auth.clear()
+    return {"ok": True, "auth": auth.status()}
+
+
+@app.post("/api/import/douban")
+def import_douban(body: ImportRequest) -> dict[str, Any]:
+    st = auth.status()
+    user_id = body.user_id or st.get("user_id") or ""
+    if not user_id:
+        raise HTTPException(400, "请填写豆瓣用户 ID，或先设置豆瓣凭证")
+    if not st.get("logged_in"):
+        # Public collections can still be read; the UI tells the user that login
+        # is needed for private / complete data.
+        pass
+    counters = {"imported": 0, "updated": 0, "skipped": 0, "failed": 0}
+    by_type: dict[str, int] = {}
+    with db() as conn:
+        for media_type in body.types:
+            if media_type not in ("movie", "tv", "music", "book"):
+                continue
+            statuses = ["done", "wish", "doing"]
+            seen_subjects: set[str] = set()
+            for status in statuses:
+                try:
+                    total, items = douban.interests(user_id, media_type, status, 0, min(100, body.max_items))
+                except Exception:
+                    counters["failed"] += 1
+                    continue
+                if total == 0 and not items:
+                    continue
+                for w in items:
+                    if w.get("media_type") == "movie" and media_type == "tv":
+                        continue
+                    if media_type == "movie" and w.get("media_type") == "tv":
+                        continue
+                    key = f"{w.get('media_type')}:{w.get('douban_id')}"
+                    if key in seen_subjects:
+                        continue
+                    seen_subjects.add(key)
+                    if counters["imported"] + counters["updated"] >= body.max_items * max(1, len(body.types)):
+                        break
+                    try:
+                        existing = library.find_existing(conn, w.get("douban_id", ""), "", w.get("title", ""), w.get("year"))
+                        if existing:
+                            library.update_work(conn, existing, w)
+                            counters["updated"] += 1
+                        else:
+                            library.insert_work(conn, w, w.get("entry"))
+                            counters["imported"] += 1
+                        by_type[w.get("media_type", "")] = by_type.get(w.get("media_type", ""), 0) + 1
+                    except Exception:
+                        counters["failed"] += 1
+        rebuild_tv_series(conn)
+        refresh_profile(conn)
+        conn.execute(
+            "INSERT INTO import_runs(source,user_id,imported,skipped,failed,detail_json) VALUES ('douban',?,?,?,?,?)",
+            (user_id, counters["imported"], counters["skipped"], counters["failed"],
+             json.dumps({"updated": counters["updated"], "by_type": by_type}, ensure_ascii=False)),
+        )
+    return {"ok": True, **counters, "by_type": by_type,
+            "message": f"已导入 {counters['imported']} 部，更新 {counters['updated']} 部"}
+
+
+def rebuild_tv_series(conn: sqlite3.Connection) -> None:
+    """Group imported TV seasons by their show title, so the Series shelf works
+    for a real Douban library without hand-maintained links."""
+    rows = conn.execute("SELECT id,title,series_id FROM works WHERE media_type='tv' AND series_id IS NULL").fetchall()
+    groups: dict[str, list[sqlite3.Row]] = {}
+    for row in rows:
+        base = re.sub(r"\s*第[一二三四五六七八九十百\d]+季.*$", "", row["title"]).strip()
+        if base and base != row["title"]:
+            groups.setdefault(base, []).append(row)
+    for base, seasons in groups.items():
+        if len(seasons) < 2:
+            continue
+        slug = "tv-" + hashlib.sha1(base.encode("utf-8")).hexdigest()[:10]
+        conn.execute(
+            "INSERT OR IGNORE INTO series(slug,title,media_type,kind,overview) VALUES (?,?,?,?,?)",
+            (slug, base, "tv", "show", f"{base} 的季播收藏。"),
+        )
+        sid = conn.execute("SELECT id FROM series WHERE slug=?", (slug,)).fetchone()[0]
+        for i, row in enumerate(sorted(seasons, key=lambda r: r["title"]), 1):
+            conn.execute("UPDATE works SET series_id=?, series_order=? WHERE id=?", (sid, i, row["id"]))
+
+
+@app.get("/api/settings")
+def get_settings() -> dict[str, Any]:
+    with db() as conn:
+        return {"settings": library.settings(conn)}
+
+
+@app.patch("/api/settings")
+def patch_settings(body: SettingPatch) -> dict[str, Any]:
+    with db() as conn:
+        for key, value in body.model_dump(exclude_none=True).items():
+            conn.execute("INSERT INTO settings(key,value) VALUES(?,?) "
+                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, str(value)))
+        if body.persona_note is not None:
+            refresh_profile(conn)
+        return {"ok": True, "settings": library.settings(conn)}
+
+
+@app.get("/api/export")
+def export_json() -> Response:
+    with db() as conn:
+        works = library.list_works(conn, limit=1000)
+        series = series_payload(conn)
+        payload = {
+            "exported_at": datetime.utcnow().isoformat(timespec="seconds") + "Z",
+            "app": APP_NAME, "version": VERSION,
+            "works": works, "series": series,
+        }
+    return Response(
+        content=json.dumps(payload, ensure_ascii=False, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="afterglow-export.json"'},
+    )
+
+
+@app.get("/api/image")
+def proxy_image(url: str) -> Response:
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    allowed = (
+        host in ("douban.com", "www.douban.com", "m.douban.com", "movie.douban.com",
+                 "book.douban.com", "music.douban.com", "img1.doubanio.com", "img2.doubanio.com",
+                 "img3.doubanio.com", "img9.doubanio.com", "qnmob3.doubanio.com")
+        or host.endswith(".douban.com") or host.endswith(".doubanio.com")
+        or host in ("imdb.com", "www.imdb.com", "m.media-amazon.com")
+        or host.endswith(".media-amazon.com")
+    )
+    if parsed.scheme not in ("http", "https") or not allowed:
+        raise HTTPException(403, "不允许的图片域名")
+    IMAGE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    key = hashlib.sha256(url.encode("utf-8")).hexdigest()
+    path = IMAGE_CACHE_DIR / key
+    if path.exists():
+        data = path.read_bytes()
+        media_type = "image/jpeg"
+        if data[:4] == b"\x89PNG":
+            media_type = "image/png"
+        elif data[:4] == b"RIFF":
+            media_type = "image/webp"
+        return Response(data, media_type=media_type, headers={"Cache-Control": "public, max-age=86400"})
+    try:
+        with httpx.Client(headers={"User-Agent": douban.UA, "Referer": "https://movie.douban.com/"}, timeout=25) as c:
+            r = c.get(url)
+            if r.status_code != 200 or len(r.content) > 12 * 1024 * 1024:
+                raise HTTPException(404, "图片获取失败")
+            path.write_bytes(r.content)
+            return Response(r.content, media_type=r.headers.get("content-type", "image/jpeg"),
+                            headers={"Cache-Control": "public, max-age=86400"})
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, f"图片代理失败：{exc}")
+
+
+@app.get("/")
+def index() -> dict[str, Any]:
+    return {"app": APP_NAME, "docs": "/docs", "health": "/api/health"}

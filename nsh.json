@@ -1,0 +1,34 @@
+{
+  "name": "拾光 Afterglow",
+  "id": "com.afterglow.library",
+  "version": "1.0.0",
+  "build": 1,
+  "capabilities": {
+    "network": {
+      "hosts": [
+        "127.0.0.1",
+        "localhost"
+      ]
+    },
+    "openUrl": {
+      "schemes": [
+        "https",
+        "http"
+      ]
+    },
+    "statusBar": true
+  },
+  "tailwind": {
+    "colors": {
+      "ink": "#11100e",
+      "paper": "#f1e9dc",
+      "ember": "#e0a45a",
+      "sage": "#8fae9d",
+      "clay": "#c97961"
+    },
+    "radius": {
+      "card": 20,
+      "pill": 999
+    }
+  }
+}

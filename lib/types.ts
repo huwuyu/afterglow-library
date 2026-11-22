@@ -1,0 +1,191 @@
+export type MediaType = "movie" | "tv" | "music" | "book";
+export type EntryStatus = "done" | "wish" | "doing" | "dropped";
+export type View = "library" | "series" | "discover" | "import" | "settings" | "detail" | "rec";
+
+export interface Entry {
+  status: EntryStatus;
+  status_label?: string;
+  rating: number | null;
+  review: string;
+  favorite: boolean;
+  progress: number;
+  started_at?: string | null;
+  finished_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface Work {
+  id: number;
+  media_type: MediaType;
+  type_label?: string;
+  title: string;
+  original_title?: string;
+  year?: number | null;
+  creator?: string;
+  creators?: string[];
+  genres?: string[];
+  countries?: string[];
+  languages?: string[];
+  tags?: string[];
+  summary?: string;
+  cover_url?: string;
+  douban_id?: string | null;
+  douban_url?: string;
+  douban_rating?: number | null;
+  douban_votes?: number | null;
+  imdb_id?: string | null;
+  imdb_rating?: number | null;
+  imdb_votes?: number | null;
+  runtime_minutes?: number | null;
+  episodes_count?: number | null;
+  seasons_count?: number | null;
+  series_id?: number | null;
+  series_order?: number | null;
+  entry: Entry | null;
+  series_works?: Work[];
+  series?: Series | null;
+  source?: string;
+}
+
+export interface Series {
+  id: number;
+  slug: string;
+  title: string;
+  original_title?: string;
+  media_type: MediaType;
+  type_label?: string;
+  kind: string;
+  overview: string;
+  cover_url: string;
+  count?: number;
+  done_count?: number;
+  works: Work[];
+}
+
+export interface Stats {
+  total: number;
+  status: Record<string, number>;
+  rated: number;
+  avg_rating: number;
+  favorites: number;
+  reviews: number;
+  by_type: Record<string, { total: number; done: number; wish: number; doing: number; dropped: number; rating: number; rated: number }>;
+  top_genres: [string, number][];
+  top_creators: [string, number][];
+}
+
+export interface PersonaAxis {
+  key: string;
+  label: string;
+  left: string;
+  right: string;
+  value: number;
+  letter: string;
+}
+
+export interface Persona {
+  code: string;
+  name: string;
+  epithet: string;
+  meaning: string;
+  summary: string;
+  shadow: string;
+  note: string;
+  axes: PersonaAxis[];
+  keywords: string[];
+  top_genres: { name: string; count: number }[];
+  top_creators: { name: string; count: number }[];
+  top_countries: { name: string; count: number }[];
+  media_mix: { type: MediaType; label: string; count: number; percent: number }[];
+  stats: {
+    total: number; rated: number; avg_rating: number; favorites: number;
+    reviews: number; review_avg: number; rating_style: string;
+  };
+  evidence: string[];
+  top_works: { id: number; title: string; media_type: MediaType; rating: number; cover_url: string; year?: number }[];
+}
+
+export interface Candidate {
+  media_type: MediaType;
+  type_label?: string;
+  title: string;
+  original_title?: string;
+  year?: number | null;
+  creator?: string;
+  creators?: string[];
+  genres?: string[];
+  countries?: string[];
+  tags?: string[];
+  summary?: string;
+  cover_url?: string;
+  douban_id?: string | null;
+  imdb_id?: string | null;
+  douban_rating?: number | null;
+  imdb_rating?: number | null;
+  runtime_minutes?: number | null;
+  episodes_count?: number | null;
+}
+
+export interface Recommendation {
+  candidate_id: number;
+  rank: number;
+  score: number;
+  reason: string;
+  shared: string[];
+  work: Candidate;
+}
+
+export interface AuthStatus {
+  logged_in: boolean;
+  user_id: string;
+  user_name: string;
+  cookie_names: string[];
+  masked: string;
+  storage: string;
+}
+
+export interface Settings {
+  display_name: string;
+  douban_user_id: string;
+  persona_note: string;
+}
+
+export interface Bootstrap {
+  app: { name: string; version: string };
+  works: Work[];
+  series: Series[];
+  stats: Stats;
+  profile: Persona;
+  settings: Settings;
+  auth: AuthStatus;
+  capabilities: { lightpanda: boolean; douban_login: boolean };
+}
+
+export interface SearchResult {
+  media_type: MediaType;
+  type_label?: string;
+  title: string;
+  original_title?: string;
+  year?: number | null;
+  creator?: string;
+  creators?: string[];
+  genres?: string[];
+  countries?: string[];
+  summary?: string;
+  cover_url?: string;
+  douban_id?: string | null;
+  douban_rating?: number | null;
+  in_library?: boolean;
+  library_id?: number | null;
+}
+
+export interface ImportResult {
+  ok: boolean;
+  imported: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  by_type: Record<string, number>;
+  message: string;
+}

@@ -1,0 +1,255 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any, Optional
+from urllib.parse import quote
+
+import httpx
+
+from ..db import APP_ROOT
+
+UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Firefox/145.0"
+)
+GRAPHQL = "https://api.graphql.imdb.com/"
+SUGGEST = "https://v2.sg.media-imdb.com/suggestion/x/{query}.json"
+HEADERS = {
+    "content-type": "application/json",
+    "x-imdb-client-name": "imdb-web-next",
+    "x-imdb-user-country": "US",
+    "x-imdb-user-language": "en-US",
+    "User-Agent": UA,
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+QUERY = """
+query Title($id: ID!) {
+  title(id: $id) {
+    id
+    titleText { text }
+    originalTitleText { text }
+    releaseYear { year }
+    titleType { id text }
+    ratingsSummary { aggregateRating voteCount }
+    plot { plotText { plainText } }
+    genres { genres { text } }
+    runtime { seconds }
+    primaryImage { url }
+    episodes { episodes { total } }
+    series { series { id titleText { text } } episodeNumber { seasonNumber episodeNumber } }
+  }
+}
+"""
+
+
+def _client() -> httpx.Client:
+    return httpx.Client(headers={"User-Agent": UA}, timeout=25, follow_redirects=True)
+
+
+def search_suggestions(query: str) -> list[dict[str, Any]]:
+    q = (query or "").strip()
+    if not q:
+        return []
+    try:
+        with _client() as c:
+            r = c.get(SUGGEST.format(query=quote(q)))
+            if r.status_code != 200:
+                return []
+            return r.json().get("d", []) or []
+    except Exception:
+        return []
+
+
+def find_id(title: str, original_title: str = "", year: Optional[int] = None,
+            media_type: str = "movie") -> Optional[str]:
+    candidates: list[dict[str, Any]] = []
+    for q in [original_title, title]:
+        if not q:
+            continue
+        for item in search_suggestions(q):
+            if str(item.get("id", "")).startswith("tt") and item not in candidates:
+                candidates.append(item)
+        if candidates:
+            break
+    wanted = ("tvSeries", "tvMiniSeries", "tvMovie") if media_type == "tv" else ("movie", "tvMovie", "short")
+    scored: list[tuple[int, str]] = []
+    for item in candidates:
+        qid = str(item.get("qid") or "")
+        iid = str(item.get("id") or "")
+        iy = item.get("y")
+        score = 0
+        if qid in wanted or (media_type == "tv" and qid.startswith("tv")):
+            score += 5
+        elif qid == "movie":
+            score += 2
+        if year and iy:
+            if int(iy) == int(year):
+                score += 5
+            elif abs(int(iy) - int(year)) <= 1:
+                score += 2
+        label = str(item.get("l") or "").lower()
+        for qq in (original_title, title):
+            if qq and (qq.lower() in label or label in qq.lower()):
+                score += 3
+        if item.get("rank"):
+            try:
+                score += max(0, 5 - int(item["rank"]) // 100000)
+            except Exception:
+                pass
+        scored.append((score, iid))
+    if not scored:
+        return None
+    scored.sort(key=lambda x: x[0], reverse=True)
+    best_score, best_id = scored[0]
+    return best_id if best_score >= 4 else None
+
+
+def by_id(imdb_id: str) -> Optional[dict[str, Any]]:
+    if not imdb_id.startswith("tt"):
+        return None
+    try:
+        with _client() as c:
+            r = c.post(GRAPHQL, headers=HEADERS, json={"query": QUERY, "variables": {"id": imdb_id}})
+            if r.status_code == 200:
+                data = (r.json().get("data") or {}).get("title")
+                if data:
+                    return _normalize_graphql(data)
+    except Exception:
+        pass
+    return headless_title(imdb_id)
+
+
+def _normalize_graphql(t: dict[str, Any]) -> dict[str, Any]:
+    runtime = t.get("runtime") or {}
+    seconds = runtime.get("seconds")
+    episodes = ((t.get("episodes") or {}).get("episodes") or {}).get("total")
+    return {
+        "imdb_id": t.get("id"),
+        "imdb_title": ((t.get("titleText") or {}).get("text") or ""),
+        "imdb_original_title": ((t.get("originalTitleText") or {}).get("text") or ""),
+        "imdb_year": ((t.get("releaseYear") or {}).get("year")),
+        "imdb_type": (t.get("titleType") or {}).get("id"),
+        "imdb_rating": (t.get("ratingsSummary") or {}).get("aggregateRating"),
+        "imdb_votes": (t.get("ratingsSummary") or {}).get("voteCount"),
+        "imdb_plot": (((t.get("plot") or {}).get("plotText") or {}).get("plainText") or ""),
+        "imdb_genres": [g.get("text") for g in ((t.get("genres") or {}).get("genres") or []) if g.get("text")],
+        "imdb_runtime_minutes": round(seconds / 60) if seconds else None,
+        "imdb_cover": (t.get("primaryImage") or {}).get("url"),
+        "imdb_episodes": episodes,
+        "imdb_parent_series": (((t.get("series") or {}).get("series") or {}).get("titleText") or {}).get("text"),
+        "imdb_source": "graphql",
+    }
+
+
+def _find_binary() -> Optional[str]:
+    env = os.environ.get("LIGHTPANDA_BIN", "").strip()
+    if env and Path(env).exists():
+        return env
+    for candidate in (
+        APP_ROOT / ".tools" / "lightpanda",
+        APP_ROOT.parent / ".tools" / "lightpanda",
+        Path.home() / ".local" / "bin" / "lightpanda",
+    ):
+        if candidate.exists() and os.access(str(candidate), os.X_OK):
+            return str(candidate)
+    found = shutil.which("lightpanda")
+    return found
+
+
+def headless_available() -> bool:
+    return bool(_find_binary())
+
+
+def headless_title(imdb_id: str) -> Optional[dict[str, Any]]:
+    """Fallback for pages whose GraphQL response is blocked.
+
+    Uses Lightpanda, a non-Chromium headless browser, and reads the page's
+    JSON-LD. No screenshots, no LLM, one process per cold lookup.
+    """
+    if os.environ.get("IMDB_HEADLESS", "1") == "0":
+        return None
+    binary = _find_binary()
+    if not binary:
+        return None
+    home = APP_ROOT / ".tools" / "home"
+    cache = APP_ROOT / ".tools" / "cache"
+    home.mkdir(parents=True, exist_ok=True)
+    cache.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env["HOME"] = str(home)
+    env["XDG_CACHE_HOME"] = str(cache)
+    url = f"https://www.imdb.com/title/{imdb_id}/"
+    cmd = [
+        binary, "fetch", "--dump", "html", "--wait-until", "networkidle",
+        "--wait-ms", "20000", "--dump-max-bytes", "500000", url,
+    ]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90, env=env)
+    except Exception:
+        return None
+    if proc.returncode != 0 or not proc.stdout:
+        return None
+    return parse_jsonld(proc.stdout)
+
+
+def parse_jsonld(html: str) -> Optional[dict[str, Any]]:
+    for match in re.finditer(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S):
+        try:
+            data = json.loads(match.group(1))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        if data.get("@type") not in ("Movie", "TVSeries", "TVEpisode", "VideoObject"):
+            continue
+        rating = data.get("aggregateRating") or {}
+        duration = str(data.get("duration") or "")
+        minutes = None
+        m = re.search(r"PT(?:(\d+)H)?(?:(\d+)M)?", duration)
+        if m:
+            minutes = int(m.group(1) or 0) * 60 + int(m.group(2) or 0)
+        cover = data.get("image")
+        if isinstance(cover, list):
+            cover = cover[0] if cover else None
+        return {
+            "imdb_id": (data.get("url") or "").rstrip("/").split("/")[-1],
+            "imdb_title": data.get("name") or "",
+            "imdb_original_title": data.get("alternateName") or "",
+            "imdb_year": (data.get("datePublished") or "")[:4] or None,
+            "imdb_type": "tvSeries" if data.get("@type") == "TVSeries" else "movie",
+            "imdb_rating": rating.get("ratingValue"),
+            "imdb_votes": rating.get("ratingCount"),
+            "imdb_plot": data.get("description") or "",
+            "imdb_genres": data.get("genre") if isinstance(data.get("genre"), list) else ([data["genre"]] if data.get("genre") else []),
+            "imdb_runtime_minutes": minutes,
+            "imdb_cover": cover,
+            "imdb_episodes": None,
+            "imdb_parent_series": None,
+            "imdb_source": "lightpanda",
+        }
+    return None
+
+
+def enrich(work: dict[str, Any], allow_headless: bool = True) -> Optional[dict[str, Any]]:
+    imdb_id = work.get("imdb_id") or ""
+    if not imdb_id:
+        imdb_id = find_id(
+            work.get("title", ""), work.get("original_title", ""),
+            work.get("year"), work.get("media_type", "movie"),
+        )
+    if not imdb_id:
+        return None
+    data = by_id(imdb_id)
+    if not data and allow_headless:
+        data = headless_title(imdb_id)
+    if not data:
+        return None
+    data["imdb_id"] = data.get("imdb_id") or imdb_id
+    return data

@@ -1,0 +1,338 @@
+import { Image, Text, View } from "nsh";
+import { asset, mediaLabel, statusLabel } from "../lib/api";
+import type { MediaType, Work } from "../lib/types";
+
+export const COLORS = {
+  bg: "#0f0e0c",
+  panel: "#17140f",
+  card: "#1b1813",
+  card2: "#211d17",
+  line: "#302a21",
+  line2: "#40382c",
+  text: "#f2ebde",
+  muted: "#9c9283",
+  faint: "#6f675b",
+  amber: "#e0a45a",
+  amberSoft: "#f1c98d",
+  sage: "#8fae9d",
+  clay: "#c97961",
+  blue: "#91a9c2",
+  plum: "#b89ac4",
+};
+
+export function mediaColor(type: MediaType): string {
+  return ({ movie: COLORS.amber, tv: COLORS.sage, music: COLORS.plum, book: COLORS.clay } as Record<string, string>)[type] || COLORS.amber;
+}
+
+export function statusColor(status: string): string {
+  return ({ done: COLORS.sage, wish: COLORS.amber, doing: COLORS.blue, dropped: COLORS.faint } as Record<string, string>)[status] || COLORS.muted;
+}
+
+export function BrandMark(props: { size?: number }) {
+  return (
+    <View class="flex-row items-center gap-3">
+      <View
+        class="rounded-full"
+        style={{ width: props.size ?? 34, height: props.size ?? 34, backgroundColor: COLORS.amber }}
+      />
+      <View class="gap-1">
+        <Text style={{ fontFamily: "Songti SC", fontSize: 25, fontWeight: "600", color: COLORS.text, letterSpacing: 2 }}>
+          拾光
+        </Text>
+        <Text style={{ fontSize: 8, letterSpacing: 3.5, color: COLORS.faint, fontWeight: "600" }}>AFTERGLOW</Text>
+      </View>
+    </View>
+  );
+}
+
+export function Button(props: {
+  label: string;
+  onPress: () => void;
+  tone?: "solid" | "ghost" | "line" | "quiet";
+  disabled?: boolean;
+  small?: boolean;
+  accent?: string;
+}) {
+  const tone = props.tone ?? "solid";
+  const accent = props.accent ?? COLORS.amber;
+  const solid = tone === "solid";
+  const line = tone === "line";
+  return (
+    <View
+      role="button"
+      onPress={props.disabled ? undefined : props.onPress}
+      disabled={props.disabled}
+      class="flex-row items-center justify-center gap-2 rounded-full transition-all active:scale-[0.98]"
+      classList={{
+        "bg-[#e0a45a]": solid,
+        "border border-[#4a4032] bg-transparent": line,
+        "bg-[#211d17]": tone === "ghost",
+        "bg-transparent": tone === "quiet",
+        "opacity-40": !!props.disabled,
+      }}
+      style={{
+        paddingHorizontal: props.small ? 13 : 20,
+        paddingVertical: props.small ? 8 : 11,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: props.small ? 12 : 13,
+          fontWeight: "600",
+          letterSpacing: 0.4,
+          color: solid ? "#17130e" : (tone === "quiet" ? COLORS.muted : COLORS.text),
+        }}
+      >
+        {props.label}
+      </Text>
+    </View>
+  );
+}
+
+export function Chip(props: {
+  label: string;
+  active?: boolean;
+  onPress?: () => void;
+  color?: string;
+  count?: number;
+}) {
+  return (
+    <View
+      onPress={props.onPress}
+      role={props.onPress ? "button" : undefined}
+      class="flex-row items-center gap-2 rounded-full border transition-colors"
+      style={{
+        paddingHorizontal: 13,
+        paddingVertical: 7,
+        borderColor: props.active ? (props.color ?? COLORS.amber) : COLORS.line,
+        backgroundColor: props.active ? (props.color ?? COLORS.amber) : "transparent",
+      }}
+    >
+      <Text style={{
+        fontSize: 12,
+        fontWeight: "600",
+        letterSpacing: 0.3,
+        color: props.active ? "#15120e" : COLORS.muted,
+      }}>
+        {props.label}
+      </Text>
+      {props.count !== undefined ? (
+        <Text style={{
+          fontSize: 10,
+          color: props.active ? "#3a2b18" : COLORS.faint,
+        }}>
+          {String(props.count).padStart(2, "0")}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function StatusPill(props: { status: string; type: string; small?: boolean }) {
+  const color = statusColor(props.status);
+  return (
+    <View
+      class="rounded-full"
+      style={{
+        paddingHorizontal: props.small ? 7 : 9,
+        paddingVertical: props.small ? 3 : 4,
+        backgroundColor: color + "22",
+        borderWidth: 1,
+        borderColor: color + "66",
+      }}
+    >
+      <Text style={{ fontSize: props.small ? 9 : 10, color, fontWeight: "700", letterSpacing: 0.4 }}>
+        {statusLabel(props.type, props.status)}
+      </Text>
+    </View>
+  );
+}
+
+export function Stars(props: { value: number | null; size?: number; onPick?: (v: number) => void }) {
+  const value = props.value ?? 0;
+  return (
+    <View class="flex-row items-center gap-1">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <View
+          onPress={props.onPick ? () => { const pick = props.onPick; if (pick) pick(n === value ? 0 : n); } : undefined}
+          role={props.onPick ? "button" : undefined}
+          style={{ padding: props.onPick ? 2 : 0 }}
+        >
+          <Text style={{
+            fontSize: props.size ?? 12,
+            color: n <= Math.round(value) ? COLORS.amber : COLORS.line2,
+          }}>
+            ★
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function RatingLine(props: { work: Work; compact?: boolean }) {
+  const work = props.work;
+  return (
+    <View class="flex-row items-center gap-2">
+      {work.douban_rating ? (
+        <View class="flex-row items-center gap-1">
+          <Text style={{ fontSize: 9, color: COLORS.sage, fontWeight: "700" }}>豆瓣</Text>
+          <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{work.douban_rating.toFixed(1)}</Text>
+        </View>
+      ) : null}
+      {work.imdb_rating ? (
+        <View class="flex-row items-center gap-1">
+          <Text style={{ fontSize: 9, color: COLORS.amber, fontWeight: "700" }}>IMDb</Text>
+          <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{work.imdb_rating.toFixed(1)}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export function Cover(props: { work: Work; ratio?: number; rounded?: number; showGrade?: boolean }) {
+  const work = props.work;
+  const color = mediaColor(work.media_type);
+  return (
+    <View
+      class="relative overflow-hidden"
+      style={{
+        width: "100%",
+        aspectRatio: props.ratio ?? 0.68,
+        borderRadius: props.rounded ?? 16,
+        backgroundColor: "#242019",
+      }}
+    >
+      {work.cover_url ? (
+        <Image
+          src={asset(work.cover_url)}
+          style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      ) : (
+        <View
+          class="absolute inset-0 items-center justify-center"
+          style={{
+            backgroundImage: work.media_type === "music"
+              ? "linear-gradient(145deg, #332840, #14110f)"
+              : work.media_type === "book"
+                ? "linear-gradient(145deg, #342a1c, #14110f)"
+                : work.media_type === "tv"
+                  ? "linear-gradient(145deg, #1f332d, #14110f)"
+                  : "linear-gradient(145deg, #3a2619, #14110f)",
+          }}
+        >
+          <Text style={{ fontFamily: "Songti SC", fontSize: 50, color: color + "aa" }}>
+            {work.title.slice(0, 1)}
+          </Text>
+          <Text style={{ marginTop: 8, fontSize: 8, letterSpacing: 2, color: COLORS.faint }}>
+            AFTERGLOW ARCHIVE
+          </Text>
+        </View>
+      )}
+      <View
+        class="absolute inset-0"
+        style={{ backgroundImage: "linear-gradient(to top, rgba(10,9,7,0.9) 0%, rgba(10,9,7,0.05) 55%, rgba(10,9,7,0.06) 100%)" }}
+      />
+      {work.entry ? (
+        <View style={{ position: "absolute", left: 10, top: 10 }}>
+          <StatusPill status={work.entry.status} type={work.media_type} small />
+        </View>
+      ) : null}
+      {work.entry?.rating ? (
+        <View
+          style={{ position: "absolute", right: 10, bottom: 10, backgroundColor: "rgba(15,14,12,0.78)" }}
+          class="flex-row items-center gap-1 rounded-full"
+        >
+          <View style={{ paddingHorizontal: 8, paddingVertical: 4 }} class="flex-row items-center gap-1">
+            <Text style={{ fontSize: 10, color: COLORS.amber }}>★</Text>
+            <Text style={{ fontSize: 11, color: COLORS.text, fontWeight: "700" }}>{work.entry.rating.toFixed(1)}</Text>
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export function WorkCard(props: { work: Work; onOpen: (id: number) => void }) {
+  return (
+    <View
+      onPress={() => props.onOpen(props.work.id)}
+      role="button"
+      class="gap-3 transition-all hover:-translate-y-1 active:scale-[0.99]"
+    >
+      <Cover work={props.work} />
+      <View class="gap-1 px-1">
+        <Text
+          class="line-clamp-2"
+          style={{ fontFamily: "Songti SC", fontSize: 17, lineHeight: 23, color: COLORS.text, fontWeight: "600" }}
+        >
+          {props.work.title}
+        </Text>
+        <Text class="truncate" style={{ fontSize: 10, color: COLORS.faint, letterSpacing: 0.3 }}>
+          {[props.work.year, props.work.creator].filter(Boolean).join("  ·  ")}
+        </Text>
+        <View class="flex-row items-center justify-between pt-1">
+          <RatingLine work={props.work} compact />
+          <Text style={{ fontSize: 9, color: mediaColor(props.work.media_type), letterSpacing: 1 }}>
+            {mediaLabel(props.work.media_type)}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function Eyebrow(props: { children: string; color?: string }) {
+  return (
+    <Text style={{ fontSize: 9, letterSpacing: 3.4, color: props.color ?? COLORS.faint, fontWeight: "600" }}>
+      {props.children}
+    </Text>
+  );
+}
+
+export function SectionTitle(props: { index: string; title: string; description?: string; right?: any }) {
+  return (
+    <View class="flex-row items-end justify-between gap-6">
+      <View class="gap-2 flex-1">
+        <Eyebrow>{props.index}</Eyebrow>
+        <Text style={{ fontFamily: "Songti SC", fontSize: 34, lineHeight: 42, color: COLORS.text, fontWeight: "600" }}>
+          {props.title}
+        </Text>
+        {props.description ? (
+          <Text style={{ fontSize: 12, lineHeight: 20, color: COLORS.muted, maxWidth: 560 }}>
+            {props.description}
+          </Text>
+        ) : null}
+      </View>
+      {props.right}
+    </View>
+  );
+}
+
+export function Divider() {
+  return <View style={{ height: 1, width: "100%", backgroundColor: COLORS.line }} />;
+}
+
+export function EmptyState(props: { title: string; hint: string; action?: any }) {
+  return (
+    <View class="items-center justify-center gap-4 rounded-[24px] border border-dashed border-[#3b3328] px-8 py-16">
+      <Text style={{ fontFamily: "Songti SC", fontSize: 24, color: COLORS.text }}>{props.title}</Text>
+      <Text style={{ fontSize: 12, color: COLORS.muted, textAlign: "center", maxWidth: 420, lineHeight: 20 }}>{props.hint}</Text>
+      {props.action}
+    </View>
+  );
+}
+
+export function ProgressBar(props: { value: number; color?: string; height?: number }) {
+  return (
+    <View
+      class="w-full overflow-hidden rounded-full"
+      style={{ height: props.height ?? 4, backgroundColor: COLORS.line }}
+    >
+      <View
+        class="rounded-full"
+        style={{ height: props.height ?? 4, width: `${Math.max(0, Math.min(100, props.value))}%`, backgroundColor: props.color ?? COLORS.amber }}
+      />
+    </View>
+  );
+}

@@ -1,0 +1,122 @@
+import { Text, View, openUrl, signal } from "nsh";
+import { Input } from "nsh/base";
+import { API_BASE } from "../lib/api";
+import type { Bootstrap, Settings } from "../lib/types";
+import { Button, COLORS, Divider, Eyebrow, SectionTitle } from "./ui";
+
+export function SettingsPage(props: {
+  data: Bootstrap;
+  onSave: (patch: any) => Promise<any>;
+  onRefresh: () => Promise<any>;
+}) {
+  const name = signal(props.data.settings.display_name || "拾光的主人");
+  const note = signal(props.data.settings.persona_note || "");
+  const saving = signal(false);
+  const message = signal("");
+
+  const save = async () => {
+    saving.set(true);
+    message.set("");
+    try {
+      await props.onSave({ display_name: name(), persona_note: note() });
+      message.set("设置已保存，人格档案已重新计算。");
+    } catch (e: any) {
+      message.set(e?.message || "保存失败");
+    } finally {
+      saving.set(false);
+    }
+  };
+
+  return (
+    <View class="flex-1 gap-8 p-6 md:p-9">
+      <SectionTitle
+        index="SETTINGS · 05"
+        title="这是你的房间。"
+        description="名字、注解、数据出口。所有东西都在本机，随时可以带走。"
+      />
+
+      <View class="flex-col xl:flex-row gap-6 items-start">
+        <View class="flex-1 w-full gap-5 rounded-[22px] border border-[#3a3125] p-6" style={{ backgroundColor: "#17140f" }}>
+          <Eyebrow color={COLORS.amber}>PROFILE</Eyebrow>
+          <View class="gap-2">
+            <Text style={{ fontSize: 10, color: COLORS.muted }}>你希望被怎么称呼</Text>
+            <Input
+              value={name()}
+              onChange={({ value }) => name.set(value)}
+              placeholder="拾光的主人"
+              style={{ borderWidth: 1, borderColor: COLORS.line, borderRadius: 12, padding: 12, color: COLORS.text, fontSize: 13, backgroundColor: "#11100d" }}
+            />
+          </View>
+          <View class="gap-2">
+            <Text style={{ fontSize: 10, color: COLORS.muted }}>给审美人格加一句注解（可选）</Text>
+            <Input
+              value={note()}
+              onChange={({ value }) => note.set(value)}
+              multiline
+              placeholder="例如：我偏爱那些没有把话说满的作品。"
+              style={{ minHeight: 96, borderWidth: 1, borderColor: COLORS.line, borderRadius: 14, padding: 12, color: COLORS.text, fontSize: 12, lineHeight: 20, backgroundColor: "#11100d" }}
+            />
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>这句话会出现在人格卡与推荐页，不参与算法评分。</Text>
+          </View>
+          <View class="flex-row flex-wrap items-center gap-3">
+            <Button label={saving() ? "保存中…" : "保存设置"} onPress={save} disabled={saving()} />
+            <Button label="重新计算人格" tone="line" small onPress={async () => { await props.onRefresh(); message.set("已重新计算。"); }} />
+            {message() ? <Text style={{ fontSize: 10, color: message().includes("失败") ? COLORS.clay : COLORS.sage }}>{message()}</Text> : null}
+          </View>
+          <Divider />
+          <View class="gap-2">
+            <Eyebrow>DATA SOVEREIGNTY</Eyebrow>
+            <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.muted }}>
+              数据库：afterglow/data/afterglow.db（SQLite，WAL）。封面缓存在 afterglow/server/static/。豆瓣凭证在 afterglow/.secrets/，权限 600，已加入 .gitignore。
+            </Text>
+            <View class="flex-row flex-wrap gap-2 pt-1">
+              <Button label="导出全部数据 (JSON)" tone="line" small onPress={() => openUrl(API_BASE + "/api/export")} />
+              <Button label="打开 API 文档" tone="ghost" small onPress={() => openUrl(API_BASE + "/docs")} />
+            </View>
+          </View>
+        </View>
+
+        <View class="w-full xl:w-[360px] gap-4">
+          <InfoCard
+            title="数据来源"
+            lines={[
+              "豆瓣：作品元数据 / 评分 / 收藏 / 评论",
+              "IMDb：影视评分 / 简介 / 海报补充",
+              "Lightpanda：非 Chromium 无头浏览器兜底",
+              "前端：nsh (Native Shell) Web 目标",
+            ]}
+          />
+          <InfoCard
+            title="关于推荐"
+            lines={[
+              "100% 本地算法，0 次模型调用",
+              "特征：类型、标签、国别、创作者、年代",
+              "刻意保留 6% 的媒介新鲜度",
+              "推荐项可直接转为想看 / 已看并评分",
+            ]}
+          />
+          <InfoCard
+            title="边界"
+            lines={[
+              "仅用于个人、非商业的本地收藏",
+              "不提供豆瓣密码登录，只接收 Cookie",
+              "不绕过付费墙，不批量分发数据",
+              "IMDb 数据仅作个人参考",
+            ]}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function InfoCard(props: { title: string; lines: string[] }) {
+  return (
+    <View class="gap-3 rounded-[18px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
+      <Eyebrow>{props.title}</Eyebrow>
+      {props.lines.map((line, i) => (
+        <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.muted }}>· {line}</Text>
+      ))}
+    </View>
+  );
+}

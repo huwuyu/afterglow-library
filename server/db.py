@@ -1,0 +1,294 @@
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Iterable, Iterator, Optional
+
+APP_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = APP_ROOT / "data"
+DB_PATH = Path(os.environ.get("AFTERGLOW_DB", DATA_DIR / "afterglow.db"))
+SEED_PATH = APP_ROOT / "server" / "data" / "seed.json"
+COVER_DIR = APP_ROOT / "server" / "static" / "covers"
+IMAGE_CACHE_DIR = APP_ROOT / "server" / "static" / "cache"
+
+SCHEMA = """
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS series (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    original_title TEXT DEFAULT '',
+    media_type TEXT NOT NULL DEFAULT 'movie',
+    kind TEXT NOT NULL DEFAULT 'franchise',
+    overview TEXT DEFAULT '',
+    cover_url TEXT DEFAULT '',
+    douban_id TEXT,
+    imdb_id TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS works (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    media_type TEXT NOT NULL CHECK (media_type IN ('movie','tv','music','book')),
+    title TEXT NOT NULL,
+    original_title TEXT DEFAULT '',
+    year INTEGER,
+    creator TEXT DEFAULT '',
+    creators_json TEXT DEFAULT '[]',
+    genres_json TEXT DEFAULT '[]',
+    countries_json TEXT DEFAULT '[]',
+    languages_json TEXT DEFAULT '[]',
+    tags_json TEXT DEFAULT '[]',
+    summary TEXT DEFAULT '',
+    cover_url TEXT DEFAULT '',
+    douban_id TEXT,
+    douban_url TEXT DEFAULT '',
+    douban_rating REAL,
+    douban_votes INTEGER,
+    imdb_id TEXT,
+    imdb_rating REAL,
+    imdb_votes INTEGER,
+    runtime_minutes INTEGER,
+    episodes_count INTEGER,
+    seasons_count INTEGER,
+    series_id INTEGER REFERENCES series(id) ON DELETE SET NULL,
+    series_order INTEGER,
+    source TEXT DEFAULT 'douban',
+    metadata_json TEXT DEFAULT '{}',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_works_douban ON works(douban_id) WHERE douban_id IS NOT NULL AND douban_id <> '';
+CREATE INDEX IF NOT EXISTS idx_works_imdb ON works(imdb_id);
+CREATE INDEX IF NOT EXISTS idx_works_type ON works(media_type);
+
+CREATE TABLE IF NOT EXISTS entries (
+    work_id INTEGER PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK (status IN ('done','wish','doing','dropped')),
+    rating REAL,
+    review TEXT DEFAULT '',
+    favorite INTEGER DEFAULT 0,
+    progress REAL DEFAULT 0,
+    started_at TEXT,
+    finished_at TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS profile (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    data_json TEXT NOT NULL,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS candidates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    media_type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    year INTEGER,
+    creator TEXT DEFAULT '',
+    douban_id TEXT,
+    imdb_id TEXT,
+    cover_url TEXT DEFAULT '',
+    douban_rating REAL,
+    imdb_rating REAL,
+    genres_json TEXT DEFAULT '[]',
+    countries_json TEXT DEFAULT '[]',
+    tags_json TEXT DEFAULT '[]',
+    summary TEXT DEFAULT '',
+    payload_json TEXT DEFAULT '{}',
+    used INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS rec_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    candidate_id INTEGER REFERENCES candidates(id) ON DELETE SET NULL,
+    media_type TEXT,
+    title TEXT,
+    score REAL,
+    reason TEXT,
+    batch INTEGER DEFAULT 1,
+    action TEXT DEFAULT 'shown',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS import_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source TEXT NOT NULL,
+    user_id TEXT,
+    imported INTEGER DEFAULT 0,
+    skipped INTEGER DEFAULT 0,
+    failed INTEGER DEFAULT 0,
+    detail_json TEXT DEFAULT '{}',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+"""
+
+
+def connect() -> sqlite3.Connection:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(DB_PATH), timeout=30)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+@contextmanager
+def db() -> Iterator[sqlite3.Connection]:
+    conn = connect()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def init_db(seed: bool = True) -> None:
+    COVER_DIR.mkdir(parents=True, exist_ok=True)
+    IMAGE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    with db() as conn:
+        conn.executescript(SCHEMA)
+        count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
+    if seed and count == 0 and SEED_PATH.exists():
+        load_seed()
+
+
+def load_seed() -> None:
+    payload = json.loads(SEED_PATH.read_text("utf-8"))
+    with db() as conn:
+        series_ids: dict[str, int] = {}
+        for s in payload.get("series", []):
+            cur = conn.execute(
+                """INSERT OR IGNORE INTO series
+                (slug,title,original_title,media_type,kind,overview,cover_url,douban_id,imdb_id)
+                VALUES (?,?,?,?,?,?,?,?,?)""",
+                (
+                    s["slug"], s["title"], s.get("original_title", ""), s.get("media_type", "movie"),
+                    s.get("kind", "franchise"), s.get("overview", ""), s.get("cover_url", ""),
+                    s.get("douban_id"), s.get("imdb_id"),
+                ),
+            )
+            if cur.lastrowid:
+                series_ids[s["slug"]] = cur.lastrowid
+            else:
+                row = conn.execute("SELECT id FROM series WHERE slug=?", (s["slug"],)).fetchone()
+                if row:
+                    series_ids[s["slug"]] = row[0]
+
+        work_ids: dict[str, int] = {}
+        for w in payload.get("works", []):
+            series_id = series_ids.get(w.get("series_slug", "")) if w.get("series_slug") else None
+            cur = conn.execute(
+                """INSERT OR IGNORE INTO works
+                (media_type,title,original_title,year,creator,creators_json,genres_json,countries_json,
+                 languages_json,tags_json,summary,cover_url,douban_id,douban_url,douban_rating,douban_votes,
+                 imdb_id,imdb_rating,imdb_votes,runtime_minutes,episodes_count,seasons_count,series_id,
+                 series_order,source,metadata_json)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    w["media_type"], w["title"], w.get("original_title", ""), w.get("year"),
+                    w.get("creator", ""), json.dumps(w.get("creators", []), ensure_ascii=False),
+                    json.dumps(w.get("genres", []), ensure_ascii=False),
+                    json.dumps(w.get("countries", []), ensure_ascii=False),
+                    json.dumps(w.get("languages", []), ensure_ascii=False),
+                    json.dumps(w.get("tags", []), ensure_ascii=False), w.get("summary", ""),
+                    w.get("cover_url", ""), w.get("douban_id"), w.get("douban_url", ""),
+                    w.get("douban_rating"), w.get("douban_votes"), w.get("imdb_id"),
+                    w.get("imdb_rating"), w.get("imdb_votes"), w.get("runtime_minutes"),
+                    w.get("episodes_count"), w.get("seasons_count"), series_id,
+                    w.get("series_order"), w.get("source", "douban"),
+                    json.dumps(w.get("metadata", {}), ensure_ascii=False),
+                ),
+            )
+            if cur.lastrowid:
+                work_ids[w.get("key") or w.get("douban_id") or w["title"]] = cur.lastrowid
+            else:
+                row = conn.execute("SELECT id FROM works WHERE douban_id=?", (w.get("douban_id"),)).fetchone()
+                if row:
+                    work_ids[w.get("key") or w.get("douban_id") or w["title"]] = row[0]
+            entry = w.get("entry")
+            if entry:
+                wid = work_ids.get(w.get("key") or w.get("douban_id") or w["title"])
+                if wid:
+                    conn.execute(
+                        """INSERT OR IGNORE INTO entries
+                        (work_id,status,rating,review,favorite,progress,started_at,finished_at)
+                        VALUES (?,?,?,?,?,?,?,?)""",
+                        (
+                            wid, entry.get("status", "wish"), entry.get("rating"), entry.get("review", ""),
+                            1 if entry.get("favorite") else 0, entry.get("progress", 0),
+                            entry.get("started_at"), entry.get("finished_at"),
+                        ),
+                    )
+        for c in payload.get("candidates", []):
+            conn.execute(
+                """INSERT INTO candidates
+                (media_type,title,year,creator,douban_id,imdb_id,cover_url,douban_rating,imdb_rating,
+                 genres_json,countries_json,tags_json,summary,payload_json,used)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)""",
+                (
+                    c["media_type"], c["title"], c.get("year"), c.get("creator", ""),
+                    c.get("douban_id"), c.get("imdb_id"), c.get("cover_url", ""),
+                    c.get("douban_rating"), c.get("imdb_rating"),
+                    json.dumps(c.get("genres", []), ensure_ascii=False),
+                    json.dumps(c.get("countries", []), ensure_ascii=False),
+                    json.dumps(c.get("tags", []), ensure_ascii=False),
+                    c.get("summary", ""), json.dumps(c, ensure_ascii=False),
+                ),
+            )
+        conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES ('display_name','拾光的主人')")
+
+
+def rows(conn: sqlite3.Connection, sql: str, params: Iterable[Any] = ()) -> list[sqlite3.Row]:
+    return conn.execute(sql, tuple(params)).fetchall()
+
+
+def json_load(value: Optional[str], fallback: Any) -> Any:
+    if not value:
+        return fallback
+    try:
+        return json.loads(value)
+    except Exception:
+        return fallback
+
+
+def work_from_row(row: sqlite3.Row, with_entry: bool = True) -> dict[str, Any]:
+    d = dict(row)
+    for key, target in (
+        ("creators_json", "creators"), ("genres_json", "genres"), ("countries_json", "countries"),
+        ("languages_json", "languages"), ("tags_json", "tags"), ("metadata_json", "metadata"),
+    ):
+        d[target] = json_load(d.pop(key, None), [] if target != "metadata" else {})
+    if with_entry:
+        status = d.pop("entry_status", None)
+        d["entry"] = None
+        if status is not None:
+            d["entry"] = {
+                "status": status,
+                "rating": d.pop("entry_rating", None),
+                "review": d.pop("entry_review", "") or "",
+                "favorite": bool(d.pop("entry_favorite", 0)),
+                "progress": d.pop("entry_progress", 0) or 0,
+                "started_at": d.pop("entry_started_at", None),
+                "finished_at": d.pop("entry_finished_at", None),
+                "created_at": d.pop("entry_created_at", None),
+                "updated_at": d.pop("entry_updated_at", None),
+            }
+    for k in ("entry_rating", "entry_review", "entry_favorite", "entry_progress",
+              "entry_started_at", "entry_finished_at", "entry_created_at", "entry_updated_at"):
+        d.pop(k, None)
+    return d

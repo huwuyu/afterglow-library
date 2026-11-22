@@ -1,0 +1,4726 @@
+{
+  "generated_at": "2026-11-22T14:31:27+0800",
+  "source_note": "Demo metadata from public Douban pages and IMDb ratings; covers are cached locally for this personal demo.",
+  "series": [
+    {
+      "slug": "godfather",
+      "title": "教父三部曲",
+      "original_title": "The Godfather Trilogy",
+      "media_type": "movie",
+      "kind": "franchise",
+      "overview": "科波拉用三部电影写尽一个家族的崛起、繁荣与孤独。权力越大，餐桌越空。",
+      "cover_url": "/static/covers/1291841.jpg",
+      "douban_id": "1291841",
+      "imdb_id": "tt0068646"
+    },
+    {
+      "slug": "lotr",
+      "title": "指环王三部曲",
+      "original_title": "The Lord of the Rings",
+      "media_type": "movie",
+      "kind": "franchise",
+      "overview": "从夏尔到末日火山，一部关于友谊、诱惑与微小者承担大命运的史诗。",
+      "cover_url": "/static/covers/1291571.jpg",
+      "douban_id": "1291571",
+      "imdb_id": "tt0120737"
+    },
+    {
+      "slug": "before",
+      "title": "爱在系列",
+      "original_title": "The Before Trilogy",
+      "media_type": "movie",
+      "kind": "franchise",
+      "overview": "十八年，三次相遇。理查德·林克莱特把爱情拍成了一场持续一生的对话。",
+      "cover_url": "/static/covers/1296339.jpg",
+      "douban_id": "1296339",
+      "imdb_id": "tt0112471"
+    },
+    {
+      "slug": "dune",
+      "title": "沙丘",
+      "original_title": "Dune",
+      "media_type": "movie",
+      "kind": "franchise",
+      "overview": "厄拉科斯的沙、香料与预言。维伦纽瓦把太空歌剧拍成了缓慢而庄严的宿命。",
+      "cover_url": "/static/covers/3001114.jpg",
+      "douban_id": "3001114",
+      "imdb_id": "tt1160419"
+    },
+    {
+      "slug": "threebody",
+      "title": "三体三部曲",
+      "original_title": "Remembrance of Earth's Past",
+      "media_type": "book",
+      "kind": "franchise",
+      "overview": "从红岸基地到宇宙尽头，刘慈欣把人类文明放进黑暗森林，逼我们重新想象尺度。",
+      "cover_url": "/static/covers/2567698.jpg",
+      "douban_id": "2567698",
+      "imdb_id": null
+    },
+    {
+      "slug": "blackmirror",
+      "title": "黑镜",
+      "original_title": "Black Mirror",
+      "media_type": "tv",
+      "kind": "show",
+      "overview": "每一集都是一则关于技术、欲望与观看的现代寓言。",
+      "cover_url": "/static/covers/7054120.jpg",
+      "douban_id": "7054120",
+      "imdb_id": "tt2085059"
+    }
+  ],
+  "works": [
+    {
+      "media_type": "movie",
+      "title": "肖申克的救赎",
+      "original_title": "The Shawshank Redemption",
+      "year": 1994,
+      "creator": "弗兰克·德拉邦特",
+      "creators": [
+        "弗兰克·德拉邦特"
+      ],
+      "genres": [
+        "剧情",
+        "犯罪"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [
+        "英语"
+      ],
+      "tags": [
+        "剧情",
+        "犯罪",
+        "越狱",
+        "励志",
+        "信念"
+      ],
+      "summary": "一场谋杀案使银行家安迪（蒂姆·罗宾斯 Tim Robbins 饰）蒙冤入狱，谋杀妻子及其情人的指控将囚禁他终生。在肖申克监狱的首次现身就让监狱“大哥”瑞德（摩根·弗里曼 Morgan Freeman 饰）对他另眼相看。瑞德帮助他搞到一把石锤和一幅女明星海报，两人渐成患难 之交。很快，安迪在监狱里大显其才，担当监狱图书管理员，并利用自己的金融知识帮助监狱官避税，引起了典狱长的注意，被招致麾下帮助典狱长洗黑钱。偶然一次，他得知一名新入狱的小偷能够作证帮他洗脱谋杀罪。燃起一丝希望的安迪找到了典狱长，希望他能帮自己翻案。阴险伪善的狱长假装答应安迪，背后却派人杀死小偷，让他唯一能合法出狱的希望泯灭。沮丧的安迪并没有绝望，在一个电闪雷鸣的风雨夜，一场暗藏几十年的越狱计划让他自我救赎，重获自由！老朋友瑞德在他的鼓舞和帮助下，也勇敢地奔向自由。\n影片获得1995年奥斯卡7项提名，以及金球奖、土星奖等多项提名。",
+      "cover_url": "/static/covers/1292052.jpg",
+      "douban_id": "1292052",
+      "douban_url": "https://movie.douban.com/subject/1292052/",
+      "douban_rating": 9.7,
+      "douban_votes": 3367063,
+      "runtime_minutes": 142,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2026-08-28(中国大陆)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "月黑高飞(港)",
+          "刺激1995(台)",
+          "地狱诺言",
+          "铁窗岁月",
+          "消香克的救赎"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "shawshank",
+      "imdb_id": "tt0111161",
+      "imdb_rating": 9.3,
+      "imdb_votes": 3267256,
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "重看时最动人的不再是越狱，而是安迪在广播里放莫扎特的那两分钟。自由先发生在耳朵里。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "教父",
+      "original_title": "The Godfather",
+      "year": 1972,
+      "creator": "弗朗西斯·福特·科波拉",
+      "creators": [
+        "弗朗西斯·福特·科波拉"
+      ],
+      "genres": [
+        "剧情",
+        "犯罪"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [
+        "英语",
+        "意大利语",
+        "拉丁语"
+      ],
+      "tags": [
+        "剧情",
+        "犯罪"
+      ],
+      "summary": "40年代的美国，“教父”维托·柯里昂（马龙·白兰度 饰）是黑手党柯里昂家族的首领，带领家族从事非法的勾当，但同时他也是许多弱小平民的保护神，深得人们爱戴。\n因为拒绝了毒枭索洛索的毒品交易要求，柯里昂家族和纽约其他几个黑手党家族的矛盾激化。圣诞前夕，索洛索劫持了“教父”的参谋汤姆，并派人暗杀“教父”；因为内奸的出卖，“教父”的大儿子逊尼被仇家杀害；小儿子麦克（阿尔·帕西诺 饰）也被卷了进来，失去爱妻。黑手党家族之间的矛盾越来越白热化。\n年老的“教父”面对丧子之痛怎样统领全局？黑手党之间的仇杀如何落幕？谁是家族的内奸？谁又能够成为新一代的“教父”？\n血雨腥风和温情脉脉，在这部里程碑式的黑帮史诗巨片里真实上演。",
+      "cover_url": "/static/covers/1291841.jpg",
+      "douban_id": "1291841",
+      "douban_url": "https://movie.douban.com/subject/1291841/",
+      "douban_rating": 9.3,
+      "douban_votes": 1130540,
+      "runtime_minutes": 175,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "1972-03-15(纽约首映)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "Mario Puzo's The Godfather"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "godfather",
+      "series_slug": "godfather",
+      "series_order": 1,
+      "imdb_id": "tt0068646",
+      "imdb_rating": 9.2,
+      "imdb_votes": 2273909,
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "每一场婚礼都在谈生意，每一次拥抱都在标价。科波拉把家族拍成了国家。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "教父2",
+      "original_title": "The Godfather: Part II",
+      "year": 1974,
+      "creator": "弗朗西斯·福特·科波拉",
+      "creators": [
+        "弗朗西斯·福特·科波拉"
+      ],
+      "genres": [
+        "剧情",
+        "犯罪"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [
+        "英语",
+        "意大利语",
+        "西班牙语",
+        "拉丁语",
+        "西西里语"
+      ],
+      "tags": [
+        "剧情",
+        "犯罪"
+      ],
+      "summary": "迈克尔（阿尔·帕西诺 饰）是美利坚黑手党科利昂家族的头目。 迈克尔的父亲维托·安多里尼（罗伯特·德尼罗 饰）出生于意大利科利昂镇。1901年，维托的父亲安东尼奥、兄长保罗、母亲（玛丽亚·卡塔 饰）都死于黑手党西乔家族之手。9岁的维托只得漂洋过海逃亡美利坚谋生。入境时，海关官员（理查德·沃森 饰）将其名姓登记为维托·科利昂。 1958年，迈克尔为儿子安东尼（詹姆斯·古纳瑞斯 饰）举办了初领圣体的聚会，不想当晚便遭遇暗杀。迈克尔侥幸躲过一劫，两名杀手却被人灭口。 维托在异国他乡如何生存？他身负的血海深仇能否得报？想要迈克尔性命的是谁？将杀手灭口的又是谁？",
+      "cover_url": "/static/covers/1299131.jpg",
+      "douban_id": "1299131",
+      "douban_url": "https://movie.douban.com/subject/1299131/",
+      "douban_rating": 9.3,
+      "douban_votes": 655942,
+      "runtime_minutes": 202,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "1974-12-12(纽约首映)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "教父续集(港)",
+          "教父II"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "godfather2",
+      "series_slug": "godfather",
+      "series_order": 2,
+      "imdb_id": "tt0071562",
+      "imdb_rating": 9,
+      "imdb_votes": 1524961,
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "review": "父与子两条时间线互相照亮：一个在建立帝国，一个在失去灵魂。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "教父3",
+      "original_title": "The Godfather: Part III",
+      "year": 1990,
+      "creator": "弗朗西斯·福特·科波拉",
+      "creators": [
+        "弗朗西斯·福特·科波拉"
+      ],
+      "genres": [
+        "剧情",
+        "犯罪"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [
+        "英语",
+        "意大利语",
+        "德语",
+        "拉丁语"
+      ],
+      "tags": [
+        "剧情",
+        "犯罪"
+      ],
+      "summary": "转眼间已经是1979年，第二代教父麦克•柯里昂（阿尔•帕西诺 饰）到了垂暮之年，为了灵魂的救赎，麦克慢慢结束家族的黑道事业，转投正当生意。\n麦克的儿子托尼酷爱艺术，无意接手家族事业，迈克尔决定让大哥逊尼的私生子，火爆好色的文森（安迪•加西亚 饰）继承家业，当第三代教父。麦克的爱女玛丽（索菲娅•科波拉 饰）和文森相恋，遭到父亲的反对，父女渐渐疏远。\n为了使家族资产合法化，麦克通过在梵蒂冈教廷的关系网，准备投资“屹立”集团，却遭到敌人的暗中阻挠，教皇的去世也让事情更加扑朔迷离。\n麦克无奈之下，只能重新选择用暴力解决问题，他的亲人也被卷入了这场血雨腥风。",
+      "cover_url": "/static/covers/1294240.jpg",
+      "douban_id": "1294240",
+      "douban_url": "https://movie.douban.com/subject/1294240/",
+      "douban_rating": 9.0,
+      "douban_votes": 444852,
+      "runtime_minutes": 162,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "1990-12-25(美国)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "教父第三集",
+          "教父 III",
+          "马里奥·普佐的教父终章：迈克·柯里昂之死",
+          "Mario Puzo’s The Godfather, Coda: The Death of Michael Corleone"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "godfather3",
+      "series_slug": "godfather",
+      "series_order": 3,
+      "imdb_id": "tt0099674",
+      "imdb_rating": 7.5,
+      "imdb_votes": 463452,
+      "entry": {
+        "status": "done",
+        "rating": 3.5,
+        "review": "晚年的迈克尔终于想赎罪，但权力早已替他写好了结局。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "盗梦空间",
+      "original_title": "Inception",
+      "year": 2010,
+      "creator": "克里斯托弗·诺兰",
+      "creators": [
+        "克里斯托弗·诺兰"
+      ],
+      "genres": [
+        "剧情",
+        "科幻",
+        "悬疑"
+      ],
+      "countries": [
+        "美国",
+        "英国"
+      ],
+      "languages": [
+        "英语",
+        "日语",
+        "法语"
+      ],
+      "tags": [
+        "剧情",
+        "科幻",
+        "悬疑"
+      ],
+      "summary": "道姆·柯布（莱昂纳多·迪卡普里奥 Leonardo DiCaprio 饰）与同事阿瑟（约瑟夫·戈登-莱维特 Joseph Gordon-Levitt 饰）和纳什（卢卡斯·哈斯 Lukas Haas 饰）在一次针对日本能源大亨齐藤（渡边谦 饰）的盗梦行动中失败，反被齐藤利用。齐藤威逼利诱因遭通缉而流亡海外的柯布帮他拆分他竞争对手的公司，采取极端措施在其唯一继承人罗伯特·费希尔（希里安·墨菲 Cillian Murphy 饰）的深层潜意识中种下放弃家族公司、自立门户的想法。为了重返美国，柯布偷偷求助于岳父迈尔斯（迈克尔·凯恩 Michael Caine 饰），吸收了年轻的梦境设计师艾里阿德妮（艾伦·佩吉 Ellen Page 饰）、梦境演员艾姆斯（汤姆·哈迪 Tom Hardy 饰）和药剂师约瑟夫（迪利普·劳 Dileep Rao 饰）加入行动。在一层层递进的梦境中，柯布不仅要对付费希尔潜意识的本能反抗，还必须直面已逝妻子梅尔（玛丽昂·歌迪亚 Marion Cotillard 饰）的处处破坏，实际情况远比预想危险得多……",
+      "cover_url": "/static/covers/3541415.jpg",
+      "douban_id": "3541415",
+      "douban_url": "https://movie.douban.com/subject/3541415/",
+      "douban_rating": 9.4,
+      "douban_votes": 2369987,
+      "runtime_minutes": 148,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2010-09-01(中国大陆)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "潜行凶间(港)",
+          "全面启动(台)",
+          "奠基",
+          "心灵犯案",
+          "记忆迷阵",
+          "记忆魔方"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "inception",
+      "imdb_id": "tt1375666",
+      "imdb_rating": 8.8,
+      "imdb_votes": 2891947,
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "诺兰把影院变成了一台离心机。散场后你还在辨认哪一层是现实。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "星际穿越",
+      "original_title": "Interstellar",
+      "year": 2014,
+      "creator": "克里斯托弗·诺兰",
+      "creators": [
+        "克里斯托弗·诺兰"
+      ],
+      "genres": [
+        "剧情",
+        "科幻",
+        "冒险"
+      ],
+      "countries": [
+        "美国",
+        "英国",
+        "加拿大"
+      ],
+      "languages": [
+        "英语"
+      ],
+      "tags": [
+        "剧情",
+        "科幻",
+        "冒险"
+      ],
+      "summary": "近未来的地球黄沙遍野，小麦、秋葵等基础农作物相继因枯萎病灭绝，人类不再像从前那样仰望星空，放纵想象力和灵感的迸发，而是每日在沙尘暴的肆虐下倒数着所剩不多的光景。在家务农的前NASA宇航员库珀（马修·麦康纳 Matthew McConaughey 饰）接连在女儿墨菲（麦肯吉·弗依 Mackenzie Foy 饰）的书房发现奇怪的重力场现象，随即得知在某个未知区域内前NASA成员仍秘密进行一个拯救人类的计划。多年以前土星附近出现神秘虫洞，NASA借机将数名宇航员派遣到遥远的星系寻找适合居住的星球。在布兰德教授（迈克尔·凯恩 Michael Caine 饰）的劝说下，库珀忍痛告别了女儿，和其他三名专家教授女儿艾米莉亚·布兰德（安妮·海瑟薇 Anne Hathaway 饰）、罗米利（大卫·吉雅西 David Gyasi 饰）、多伊尔（韦斯·本特利 Wes Bentley 饰）搭乘宇宙飞船前往目前已知的最有希望的三颗星球考察。\n他们穿越遥远的星系银河，感受了一小时七年光阴的沧海桑田，窥见了未知星球和黑洞的壮伟与神秘。在浩瀚宇宙的绝望而孤独角落，总有一份超越了时空的笃定情怀将他们紧紧相连……",
+      "cover_url": "/static/covers/1889243.jpg",
+      "douban_id": "1889243",
+      "douban_url": "https://movie.douban.com/subject/1889243/",
+      "douban_rating": 9.4,
+      "douban_votes": 2242239,
+      "runtime_minutes": 169,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2014-11-12(中国大陆)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "星际启示录(港)",
+          "星际效应(台)",
+          "星际空间",
+          "星际之间",
+          "星际远航",
+          "星际",
+          "Flora's Letter"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "interstellar",
+      "imdb_id": "tt0816692",
+      "imdb_rating": 8.7,
+      "imdb_votes": 2637447,
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "最宏大的东西最后落在一封没寄出的家书上。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "花样年华",
+      "original_title": "花樣年華",
+      "year": 2000,
+      "creator": "王家卫",
+      "creators": [
+        "王家卫"
+      ],
+      "genres": [
+        "剧情",
+        "爱情"
+      ],
+      "countries": [
+        "中国香港"
+      ],
+      "languages": [
+        "粤语",
+        "沪语",
+        "法语"
+      ],
+      "tags": [
+        "剧情",
+        "爱情"
+      ],
+      "summary": "1960年代的香港，报馆编辑周慕云（梁朝伟 饰）与太太搬进一间住户多是上海人的公寓，和某家日资公司的贸易代表陈先生与太太苏丽珍（张曼玉 饰）成了邻居。因为发现各自在外工作的配偶背着他们有了婚外情，周慕云和苏丽珍开始见面商讨未来可能发生的事情以及相应对策。\n起初两人是君子之交淡如水就事谈事，可是日子一日接一日过去后，在周围一帮上海邻居的闲言碎语中，他们发现配偶的事早空出了他们的脑袋，彼此眼里只剩下了对方，而刻意回避已生出的感情的结果，是更加刻骨的相思。",
+      "cover_url": "/static/covers/1291557.jpg",
+      "douban_id": "1291557",
+      "douban_url": "https://movie.douban.com/subject/1291557/",
+      "douban_rating": 8.8,
+      "douban_votes": 828733,
+      "runtime_minutes": 103,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2000-11-24(中国大陆)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "花样年华导演特别版",
+          "花样年华4K修复版",
+          "花样年华导演剪辑版",
+          "In the Mood for Love",
+          "秘密",
+          "对倒"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "mood",
+      "imdb_id": "tt0118694",
+      "imdb_rating": 8,
+      "imdb_votes": 193173,
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "旗袍、走廊、雨声。两个人始终没有把爱说出口，于是整部电影都成了那句话的回声。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "重庆森林",
+      "original_title": "重慶森林",
+      "year": 1994,
+      "creator": "王家卫",
+      "creators": [
+        "王家卫"
+      ],
+      "genres": [
+        "剧情",
+        "爱情"
+      ],
+      "countries": [
+        "中国香港"
+      ],
+      "languages": [
+        "粤语",
+        "汉语普通话",
+        "英语",
+        "印地语",
+        "日语"
+      ],
+      "tags": [
+        "剧情",
+        "爱情"
+      ],
+      "summary": "编号为223的警察（金城武）失恋后患上失恋综合症，在与金发女杀手（林青霞）擦肩而过又离奇相遇并有了一晚温情后，原本以为包括“爱情”在内的所有东西都有保质期的他意外地迎来心灵的短暂温暖。可是，他们的爱情还是结束了。\n快餐店新来的女招待阿菲（王菲）爱上了时常光顾快餐店的编号 为663的警察（梁朝伟），因拆了他的女友（周嘉玲）留在快餐店给他的“分手” 信，阿菲知晓了他的心情，偷拿到他的钥匙趁他不在时常潜入他家，一边梦游一边悄悄地改变他的生活，终在被他撞见时令其感受到情感的回归。然而，这才是他们爱情的开始。",
+      "cover_url": "/static/covers/1291999.jpg",
+      "douban_id": "1291999",
+      "douban_url": "https://movie.douban.com/subject/1291999/",
+      "douban_rating": 8.8,
+      "douban_votes": 942063,
+      "runtime_minutes": 102,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "1994-07-14(中国香港)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "Chungking Express"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "chungking",
+      "imdb_id": "tt0109424",
+      "imdb_rating": 7.9,
+      "imdb_votes": 115284,
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "城市很快，感情很慢。凤梨罐头会过期，暗恋不会。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "一一",
+      "original_title": "",
+      "year": 2000,
+      "creator": "杨德昌",
+      "creators": [
+        "杨德昌"
+      ],
+      "genres": [
+        "剧情",
+        "爱情",
+        "家庭"
+      ],
+      "countries": [
+        "中国台湾",
+        "日本"
+      ],
+      "languages": [
+        "汉语普通话",
+        "闽南语",
+        "英语",
+        "日语"
+      ],
+      "tags": [
+        "剧情",
+        "爱情",
+        "家庭"
+      ],
+      "summary": "NJ（吴念真）是个很有原则的生意人，同妻子敏敏（金燕玲）、女儿婷婷（李凯莉）、儿子洋洋（张杨洋）以及外婆住在台北某所普通公寓里。小舅子的一场麻烦婚礼过后，因为外婆突然中风昏迷，他迎来更加混乱的日子。\n敏敏公司、家里两头跑，时常感觉自己要被耗空；婷婷一直为外婆的中风内疚，恋爱谈到中途发现自己不过是替代品；NJ更是麻烦重重，公司面临破产，他又不愿放下别人眼里一文不值的自尊。一家人里，似乎只有洋洋没有烦恼，他平静地用照相机拍着各种人的背面，帮他们长出另一双眼睛，然而，洋洋简简单单的一句话，道出更深的悲凉。",
+      "cover_url": "/static/covers/1292434.jpg",
+      "douban_id": "1292434",
+      "douban_url": "https://movie.douban.com/subject/1292434/",
+      "douban_rating": 9.1,
+      "douban_votes": 535817,
+      "runtime_minutes": 173,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2017-07-28(中国台湾)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "Yi yi",
+          "Yi yi: A One and a Two"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "yiyi",
+      "imdb_id": "tt0244316",
+      "imdb_rating": 8.1,
+      "imdb_votes": 35509,
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "从婚礼到葬礼，杨德昌把一生装进两个多小时里，然后轻声说：你看，就是这样。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "燃烧",
+      "original_title": "버닝",
+      "year": 2018,
+      "creator": "李沧东",
+      "creators": [
+        "李沧东"
+      ],
+      "genres": [
+        "剧情",
+        "悬疑",
+        "犯罪"
+      ],
+      "countries": [
+        "韩国"
+      ],
+      "languages": [
+        "韩语"
+      ],
+      "tags": [
+        "剧情",
+        "悬疑",
+        "犯罪"
+      ],
+      "summary": "目标成为作家的青年李钟秀（刘亚仁 饰），平日里靠兼职养活自己。经营畜牧业的父亲不谙人情，官司缠身，迫使钟秀又要为了搭救父亲而四处奔走。这一日，钟秀在某大型卖场重逢了当年的同学申惠美（全钟淑 饰）。惠美计划近期前往非洲旅行，于是拜托钟秀照看爱猫Boil。不久后惠美回国，与之一同下飞机的还有名叫本（史蒂文·元 饰）的男子。本驾驶保时捷，居住在高级公寓内，优哉游哉，不见工作，四处玩乐，和钟秀相比有如天上地下。不知为何，本走入平民钟秀和惠美的生活，更向新朋友讲述了他奇特的癖好。在钟秀家小聚的那个晚上过后，惠美仿佛人间蒸发了一般无影无踪……\n本片根据村上春树的短篇小说《烧仓房》改编。",
+      "cover_url": "/static/covers/26842702.jpg",
+      "douban_id": "26842702",
+      "douban_url": "https://movie.douban.com/subject/26842702/",
+      "douban_rating": 8.1,
+      "douban_votes": 457333,
+      "runtime_minutes": 148,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2018-05-16(戛纳电影节)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "烧失乐园(港)",
+          "燃烧烈爱(台)",
+          "烧仓房(原著)",
+          "Burning",
+          "Beoning"
+        ],
+        "honors": [
+          "韩国犯罪片榜"
+        ]
+      },
+      "type_label": "电影",
+      "key": "burning",
+      "imdb_id": "tt7282468",
+      "imdb_rating": 7.4,
+      "imdb_votes": 88476,
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "夕阳下的舞蹈像一场无声的审判。阶级不是背景，是空气。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "驾驶我的车",
+      "original_title": "ドライブ・マイ・カー",
+      "year": 2021,
+      "creator": "滨口龙介",
+      "creators": [
+        "滨口龙介"
+      ],
+      "genres": [
+        "剧情"
+      ],
+      "countries": [
+        "日本"
+      ],
+      "languages": [
+        "日语"
+      ],
+      "tags": [
+        "剧情"
+      ],
+      "summary": "中年舞台剧演员家福撞破了身为编剧的妻子音的一次出轨，然而，他安静地关门悄然离开，仿佛什么都没发生过一样，一如往常与妻子融洽且恩爱地生活在一起。直到妻子去世，家福都没能对妻子坦诚，这变成他的心结。随后，尚未从悲伤中走出来的家福开始准备《万尼亚舅舅》的话剧演出，准备把自己沉 浸在工作里。不同国籍的演员们在家福的指导下，以各自的母语反复研读剧本，还加入了手语的表达，感人深切。剧场为家福雇佣了一位女性司机渡利，每天接送家福前往排练场地。渡利性格沉默，但车技高超。在相处中，家福开始逐渐和渡利交流自己的内心世界，渡利心中也有一段不愿面对的秘密往事，两人的创伤在最后的返乡之旅中坦然拨开，彼此的相拥与宽慰使尘封的往事得以重新审视，一丝慰藉与释怀在心中升腾。",
+      "cover_url": "/static/covers/35235502.jpg",
+      "douban_id": "35235502",
+      "douban_url": "https://movie.douban.com/subject/35235502/",
+      "douban_rating": 7.9,
+      "douban_votes": 144700,
+      "runtime_minutes": 179,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2021-07-11(戛纳电影节)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "在车上(台)",
+          "Drive My Car"
+        ],
+        "honors": [
+          "第74届戛纳电影节主竞赛单元入围名单"
+        ]
+      },
+      "type_label": "电影",
+      "key": "drive",
+      "imdb_id": "tt14039582",
+      "imdb_rating": 7.5,
+      "imdb_votes": 78812,
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "车在开，人却在原地。滨口龙介让沉默比台词更响。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "沙丘",
+      "original_title": "Dune",
+      "year": 2021,
+      "creator": "丹尼斯·维伦纽瓦",
+      "creators": [
+        "丹尼斯·维伦纽瓦"
+      ],
+      "genres": [
+        "剧情",
+        "科幻",
+        "冒险"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [
+        "英语",
+        "汉语普通话"
+      ],
+      "tags": [
+        "剧情",
+        "科幻",
+        "冒险"
+      ],
+      "summary": "电影《沙丘》为观众呈现了一段神秘而感人至深的英雄之旅。天赋异禀的少年保罗·厄崔迪（提莫西·查拉梅 饰）被命运指引，为了保卫自己的家族和人民，决心前往浩瀚宇宙间最危险的星球，开启一场惊心动魄的冒险。与此同时，各路势力为了抢夺这颗星球上一种能够释放人类最大潜力的珍贵资源而纷纷加入战场。最终，唯有那些能够战胜内心恐惧的人才能生存下去。",
+      "cover_url": "/static/covers/3001114.jpg",
+      "douban_id": "3001114",
+      "douban_url": "https://movie.douban.com/subject/3001114/",
+      "douban_rating": 7.7,
+      "douban_votes": 790958,
+      "runtime_minutes": 156,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2021-10-22(美国/中国大陆)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "沙丘瀚战(港)",
+          "Dune: Part One"
+        ],
+        "honors": [
+          "美国科幻片榜"
+        ]
+      },
+      "type_label": "电影",
+      "key": "dune1",
+      "series_slug": "dune",
+      "series_order": 1,
+      "imdb_id": "tt1160419",
+      "imdb_rating": 8,
+      "imdb_votes": 1104625,
+      "entry": {
+        "status": "done",
+        "rating": 4.0,
+        "review": "沙丘不是冒险故事，是一则关于预言、殖民与权力的缓慢噩梦。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "沙丘2",
+      "original_title": "Dune: Part Two",
+      "year": 2024,
+      "creator": "丹尼斯·维伦纽瓦",
+      "creators": [
+        "丹尼斯·维伦纽瓦"
+      ],
+      "genres": [
+        "剧情",
+        "动作",
+        "科幻"
+      ],
+      "countries": [
+        "美国",
+        "加拿大"
+      ],
+      "languages": [
+        "英语"
+      ],
+      "tags": [
+        "剧情",
+        "动作",
+        "科幻"
+      ],
+      "summary": "《沙丘2》承接第一部剧情，讲述保罗·厄崔迪（提莫西·查拉梅 Timothée Chalamet 饰）被帕迪沙皇帝和哈克南人联手灭族后，在厄拉科斯星球遇到弗雷曼女战士契妮（赞达亚 Zendaya 饰）以及加入弗雷曼人后展开的传奇旅程。保罗与让他家破人亡的阴谋家们开战，同时面临着一生所爱与已知宇宙命运的两难选择。",
+      "cover_url": "/static/covers/35575567.jpg",
+      "douban_id": "35575567",
+      "douban_url": "https://movie.douban.com/subject/35575567/",
+      "douban_rating": 8.1,
+      "douban_votes": 564215,
+      "runtime_minutes": 166,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2024-03-08(中国大陆)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "沙丘：第二部(台)",
+          "沙丘瀚战：第二章(港)",
+          "沙丘II",
+          "Dune 2"
+        ],
+        "honors": [
+          "美国科幻片榜"
+        ]
+      },
+      "type_label": "电影",
+      "key": "dune2",
+      "series_slug": "dune",
+      "series_order": 2,
+      "imdb_id": "tt15239678",
+      "imdb_rating": 8.4,
+      "imdb_votes": 808331,
+      "entry": {
+        "status": "wish",
+        "rating": null,
+        "review": "",
+        "favorite": false,
+        "progress": 0
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "指环王1：护戒使者",
+      "original_title": "The Lord of the Rings: The Fellowship of the Ring",
+      "year": 2001,
+      "creator": "彼得·杰克逊",
+      "creators": [
+        "彼得·杰克逊"
+      ],
+      "genres": [
+        "剧情",
+        "动作",
+        "奇幻"
+      ],
+      "countries": [
+        "新西兰",
+        "美国",
+        "英国"
+      ],
+      "languages": [
+        "英语",
+        "辛达林语"
+      ],
+      "tags": [
+        "剧情",
+        "动作",
+        "奇幻"
+      ],
+      "summary": "比尔博·巴金斯是100多岁的霍比特人，住在故乡夏尔，生性喜欢冒险，在年轻时的一次探险经历中，他从怪物咕噜手中得到了至尊魔戒，这枚戒指是黑暗魔君索伦打造的至尊魔戒，拥有奴役世界的邪恶力量，能够统领其他几枚力量之戒，在3000年前的人类联盟和半兽人大军的战役中，联盟取得了胜利 ，并得到了至尊魔戒，数千年的辗转后，魔戒落到咕噜手中，被比尔博碰巧得到。\n因为和魔戒的朝夕相处，比尔博的心性也受到了影响，在他111岁的生日宴会上，他决定把一切都留给侄子佛罗多（伊利亚‧伍德 饰)，继续冒险。\n比尔博的好朋友灰袍巫师甘道夫（伊恩·麦克莱恩 饰）知道至尊魔戒的秘密，同时，黑暗魔君索伦已经知道他的魔戒落在哈比族的手中。索伦正在重新建造要塞巴拉多，集结无数的半兽人，准备以大军 夺取魔戒，并且征服全世界。\n甘道夫说服佛罗多将魔戒护送到精灵王国瑞文希尔，佛罗多在好朋友山姆、皮平和梅利的陪同下，在跃马旅店得到了刚铎王子阿拉贡的帮助，历经艰难，终于到达了精灵王国。\n然而，精灵族并不愿意保管这个邪恶的至尊魔戒，中土各国代表开会讨论，达成意见，准备将至尊魔戒送到末日山脉的烈焰中彻底销毁，佛罗多挺身而出接受了这个任务，这次，陪伴他的除了三个好朋友，还有甘道夫、阿拉贡、精灵莱戈拉斯（奥兰多‧布鲁姆 饰）、人类博罗米尔、侏儒金利。\n一路上，魔戒远征军除了要逃避索伦爪牙黑骑士和半兽人的追杀之外，更要抵抗至尊魔戒本身的邪恶诱惑，前途困难重重。",
+      "cover_url": "/static/covers/1291571.jpg",
+      "douban_id": "1291571",
+      "douban_url": "https://movie.douban.com/subject/1291571/",
+      "douban_rating": 9.1,
+      "douban_votes": 980873,
+      "runtime_minutes": 179,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2002-04-04(中国大陆)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "指环王1：魔戒再现",
+          "指环王I：护戒使者",
+          "魔戒首部曲：魔戒现身",
+          "魔戒1：护戒联盟"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "lotr1",
+      "series_slug": "lotr",
+      "series_order": 1,
+      "imdb_id": "tt0120737",
+      "imdb_rating": 8.9,
+      "imdb_votes": 2254133,
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "review": "第一次意识到，史诗也可以有如此温柔的脚步。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "指环王2：双塔奇兵",
+      "original_title": "The Lord of the Rings: The Two Towers",
+      "year": 2002,
+      "creator": "彼得·杰克逊",
+      "creators": [
+        "彼得·杰克逊"
+      ],
+      "genres": [
+        "剧情",
+        "动作",
+        "奇幻"
+      ],
+      "countries": [
+        "美国",
+        "新西兰"
+      ],
+      "languages": [
+        "英语",
+        "辛达林语",
+        "古代英语"
+      ],
+      "tags": [
+        "剧情",
+        "动作",
+        "奇幻"
+      ],
+      "summary": "第二部在延续第一部风格的同时，故事呈现出多线发展的格局，情节有了更高的观赏性。\n第一部结尾，博罗米尔被强兽人杀死之后，两个霍比特人皮平和梅利也被强兽人绑架，阿拉贡、精灵莱戈拉斯（奥兰多·布鲁姆 饰）、侏儒金利一路追踪强兽人，营救皮平和梅利，遇到了“复活”的白袍巫师甘道夫 （伊恩·麦克莱恩 饰）。此时，投降索伦的白袍巫师萨鲁曼控制了人类洛汉王国的国王，并派出大量的强兽人军队，准备消灭人类。阿拉贡、莱戈拉斯和金利在甘道夫的带领下，帮助洛汉王国对抗邪恶力量的入侵。\n幸运的皮平和梅利被会说话的树精救了出来，并且遇到“复活”的甘道夫，在甘道夫的授意下，树精保护了两人的安全，并且带他们参加树精大会，大会上，树精们讨论对待中土大战的态度：是继续当中立者，逆来顺受，还是奋起反抗？\n身负重任的佛罗多（伊利亚·伍德 饰）和山姆继续向末日山脉前进，一路上被咕噜跟踪，弗罗多依靠至尊魔戒的力量，成为了咕噜的主人，在咕噜的带领下，他们到了末日山脉的入口，黑门。就在他们准备进入之时，博罗米尔的弟弟法莫尔出现，将他们带回了刚铎。弗罗多又遇上了新的危机：法莫尔想利用至尊魔戒的力量对抗萨鲁曼的攻击……",
+      "cover_url": "/static/covers/1291572.jpg",
+      "douban_id": "1291572",
+      "douban_url": "https://movie.douban.com/subject/1291572/",
+      "douban_rating": 9.2,
+      "douban_votes": 875875,
+      "runtime_minutes": 180,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2003-04-25(中国大陆)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "魔戒二部曲：双城奇谋",
+          "指环王II：双塔",
+          "魔戒2：双塔奇谋",
+          "指环王2：双塔奇兵"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "lotr2",
+      "series_slug": "lotr",
+      "series_order": 2,
+      "imdb_id": "tt0167261",
+      "imdb_rating": 8.8,
+      "imdb_votes": 1998454,
+      "entry": {
+        "status": "wish",
+        "rating": null,
+        "review": "",
+        "favorite": false,
+        "progress": 0
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "指环王3：王者无敌",
+      "original_title": "The Lord of the Rings: The Return of the King",
+      "year": 2003,
+      "creator": "彼得·杰克逊",
+      "creators": [
+        "彼得·杰克逊"
+      ],
+      "genres": [
+        "剧情",
+        "动作",
+        "奇幻"
+      ],
+      "countries": [
+        "美国",
+        "新西兰"
+      ],
+      "languages": [
+        "英语",
+        "昆雅语",
+        "古英语",
+        "辛达林语"
+      ],
+      "tags": [
+        "剧情",
+        "动作",
+        "奇幻"
+      ],
+      "summary": "魔幻战争逐渐进入高潮阶段。霍比特人佛罗多（伊利亚·伍德 Elijah Wood 饰）携带着魔戒，与伙伴山姆（西恩·奥斯汀 Sean Astin 饰）以及狡猾阴暗的咕噜等前往末日山，一路上艰难险阻不断，魔君索伦为阻止魔戒被销毁用尽全力阻挠。另一方面，白袍巫师甘道夫（伊恩·麦克莱恩 Ian McKellen 饰）率中土勇士们镇守刚铎首都——白城米那斯提里斯。魔兽大军压境，黑暗与光明的决战即将来临……\n本片是“指环王三部曲”的终结篇，根据英国作家J.R.R.托尔金（J.R.R. Tolkien）同名魔幻巨著《指环王》（The Lord of the Rings）改编，并荣获2004年第76届奥斯卡最佳影片、最佳导演、最佳改编剧本、最佳剪辑、最佳艺术指导、最佳服装设计、最佳化妆、最佳视觉效果、最佳音效、最佳配乐和最佳歌曲等11项大奖。",
+      "cover_url": "/static/covers/1291552.jpg",
+      "douban_id": "1291552",
+      "douban_url": "https://movie.douban.com/subject/1291552/",
+      "douban_rating": 9.3,
+      "douban_votes": 929292,
+      "runtime_minutes": 201,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [
+          "2004-03-12(中国大陆)"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [
+          "魔戒三部曲：王者再临(台/港)",
+          "指环王III：王者无敌",
+          "魔戒3：王者归来",
+          "指环王3：国王归来",
+          "指环王3：皇上回宫(豆友译名)"
+        ],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影",
+      "key": "lotr3",
+      "series_slug": "lotr",
+      "series_order": 3,
+      "imdb_id": "tt0167260",
+      "imdb_rating": 9,
+      "imdb_votes": 2209437,
+      "entry": {
+        "status": "wish",
+        "rating": null,
+        "review": "",
+        "favorite": false,
+        "progress": 0
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "爱在黎明破晓前",
+      "original_title": "Before Sunrise",
+      "year": 1995,
+      "creator": "理查德·林克莱特",
+      "creators": [
+        "理查德·林克莱特"
+      ],
+      "genres": [
+        "剧情",
+        "爱情"
+      ],
+      "countries": [
+        "美国",
+        "奥地利",
+        "瑞士"
+      ],
+      "languages": [
+        "英语",
+        "德语",
+        "法语"
+      ],
+      "tags": [
+        "爱情",
+        "对话",
+        "旅行",
+        "维也纳"
+      ],
+      "summary": "火车上的偶遇变成维也纳的一夜漫步。两个年轻人谈死亡、爱情、上帝与时间，天亮前必须告别。",
+      "douban_rating": 8.8,
+      "douban_votes": 480000,
+      "imdb_id": "tt0112471",
+      "douban_id": "1296339",
+      "key": "before1",
+      "series_slug": "before",
+      "series_order": 1,
+      "imdb_rating": 8.1,
+      "imdb_votes": 387336,
+      "runtime_minutes": 101,
+      "cover_url": "/static/covers/1296339.jpg",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "整部电影就是一场散步，却把一生都谈完了。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "爱在日落黄昏时",
+      "original_title": "Before Sunset",
+      "year": 2004,
+      "creator": "理查德·林克莱特",
+      "creators": [
+        "理查德·林克莱特"
+      ],
+      "genres": [
+        "剧情",
+        "爱情"
+      ],
+      "countries": [
+        "美国",
+        "法国"
+      ],
+      "languages": [
+        "英语",
+        "法语"
+      ],
+      "tags": [
+        "爱情",
+        "对话",
+        "巴黎",
+        "重逢"
+      ],
+      "summary": "九年后在巴黎重逢，他们只有一个下午。所有没说完的话，都变成了更快的语速。",
+      "douban_rating": 8.8,
+      "douban_votes": 390000,
+      "imdb_id": "tt0381681",
+      "douban_id": "1291990",
+      "key": "before2",
+      "series_slug": "before",
+      "series_order": 2,
+      "imdb_rating": 8.1,
+      "imdb_votes": 321801,
+      "runtime_minutes": 80,
+      "cover_url": "/static/covers/1291990.jpg",
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "九年之后，他们学会把遗憾说得像玩笑。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "movie",
+      "title": "爱在午夜降临前",
+      "original_title": "Before Midnight",
+      "year": 2013,
+      "creator": "理查德·林克莱特",
+      "creators": [
+        "理查德·林克莱特"
+      ],
+      "genres": [
+        "剧情",
+        "爱情"
+      ],
+      "countries": [
+        "美国",
+        "希腊"
+      ],
+      "languages": [
+        "英语",
+        "希腊语"
+      ],
+      "tags": [
+        "爱情",
+        "婚姻",
+        "对话",
+        "希腊"
+      ],
+      "summary": "他们终于生活在一起，也开始为谁洗碗、谁妥协而争吵。爱情从相遇变成了日常的选择。",
+      "douban_rating": 8.8,
+      "douban_votes": 300000,
+      "imdb_id": "tt2209418",
+      "douban_id": "10808442",
+      "key": "before3",
+      "series_slug": "before",
+      "series_order": 3,
+      "imdb_rating": 7.9,
+      "imdb_votes": 189453,
+      "runtime_minutes": 109,
+      "cover_url": "/static/covers/10808442.jpg",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "爱情不再是相遇，而是每天重新选择留下。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "tv",
+      "title": "黑镜 第一季",
+      "original_title": "Black Mirror",
+      "year": 2011,
+      "creator": "奥托·巴瑟斯特 / 尤洛斯·林",
+      "creators": [
+        "奥托·巴瑟斯特",
+        "尤洛斯·林"
+      ],
+      "genres": [
+        "剧情",
+        "科幻",
+        "惊悚"
+      ],
+      "countries": [
+        "英国"
+      ],
+      "languages": [
+        "英语"
+      ],
+      "tags": [
+        "科技",
+        "反乌托邦",
+        "寓言",
+        "英剧"
+      ],
+      "summary": "三集独立故事，每一集都盯着屏幕时代的某一种恐惧。",
+      "douban_rating": 9.4,
+      "douban_votes": 500000,
+      "imdb_id": "tt2085059",
+      "episodes_count": 3,
+      "seasons_count": 1,
+      "runtime_minutes": 44,
+      "douban_id": "7054120",
+      "key": "blackmirror1",
+      "series_slug": "blackmirror",
+      "series_order": 1,
+      "imdb_rating": 8.7,
+      "imdb_votes": 755090,
+      "cover_url": "/static/covers/7054120.jpg",
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "review": "每一集都像一面太亮的镜子，照见我们为便利让渡了什么。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "tv",
+      "title": "黑镜 第三季",
+      "original_title": "Black Mirror",
+      "year": 2016,
+      "creator": "欧文·哈里斯 / 乔·赖特",
+      "creators": [
+        "欧文·哈里斯",
+        "乔·赖特"
+      ],
+      "genres": [
+        "剧情",
+        "科幻",
+        "惊悚"
+      ],
+      "countries": [
+        "美国",
+        "英国"
+      ],
+      "languages": [
+        "英语"
+      ],
+      "tags": [
+        "科技",
+        "反乌托邦",
+        "寓言",
+        "英剧"
+      ],
+      "summary": "六集故事把评分、记忆、游戏与死亡都变成了产品。",
+      "douban_rating": 9.0,
+      "douban_votes": 240000,
+      "imdb_id": "tt2085059",
+      "episodes_count": 6,
+      "seasons_count": 3,
+      "runtime_minutes": 52,
+      "douban_id": "25966044",
+      "key": "blackmirror3",
+      "series_slug": "blackmirror",
+      "series_order": 3,
+      "imdb_rating": 8.7,
+      "imdb_votes": 755090,
+      "cover_url": "/static/covers/25966044.jpg",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "科技没有变坏，变坏的是使用它的人。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "tv",
+      "title": "权力的游戏 第一季",
+      "original_title": "Game of Thrones",
+      "year": 2011,
+      "creator": "蒂莫西·范·帕腾 / 布莱恩·柯克",
+      "creators": [
+        "蒂莫西·范·帕腾",
+        "布莱恩·柯克"
+      ],
+      "genres": [
+        "剧情",
+        "奇幻",
+        "冒险"
+      ],
+      "countries": [
+        "美国",
+        "英国"
+      ],
+      "languages": [
+        "英语"
+      ],
+      "tags": [
+        "史诗",
+        "权力",
+        "家族",
+        "奇幻"
+      ],
+      "summary": "维斯特洛的七国为一顶王冠彼此撕咬，而北境之外的东西正在醒来。",
+      "douban_rating": 9.5,
+      "douban_votes": 600000,
+      "imdb_id": "tt0944947",
+      "episodes_count": 10,
+      "seasons_count": 1,
+      "runtime_minutes": 55,
+      "douban_id": "3016187",
+      "key": "got1",
+      "imdb_rating": 9.2,
+      "imdb_votes": 2686477,
+      "cover_url": "/static/covers/3016187.jpg",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "权力是一场没有裁判的游戏，最先死的是讲规则的人。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "tv",
+      "title": "漫长的季节",
+      "original_title": "The Long Season",
+      "year": 2023,
+      "creator": "辛爽",
+      "creators": [
+        "辛爽"
+      ],
+      "genres": [
+        "剧情",
+        "家庭",
+        "犯罪"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "languages": [
+        "汉语普通话"
+      ],
+      "tags": [
+        "东北",
+        "悬案",
+        "年代",
+        "生活流"
+      ],
+      "summary": "东北小城的一桩旧案，把三个老人和二十年的时间一起拖回那个秋天。",
+      "douban_rating": 9.4,
+      "douban_votes": 1000000,
+      "episodes_count": 12,
+      "seasons_count": 1,
+      "runtime_minutes": 45,
+      "douban_id": "35588177",
+      "key": "longseason",
+      "imdb_id": "tt27628576",
+      "imdb_rating": 8.8,
+      "imdb_votes": 1782,
+      "cover_url": "/static/covers/35588177.jpg",
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "东北的秋天很长，长到一个人可以用二十年等一个答案。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "tv",
+      "title": "三体",
+      "original_title": "Three-Body",
+      "year": 2023,
+      "creator": "杨磊",
+      "creators": [
+        "杨磊"
+      ],
+      "genres": [
+        "剧情",
+        "科幻"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "languages": [
+        "汉语普通话"
+      ],
+      "tags": [
+        "科幻",
+        "刘慈欣",
+        "改编",
+        "悬疑"
+      ],
+      "summary": "纳米科学家汪淼被卷入一场跨越星际的倒计时，人类第一次看见自己在宇宙中的位置。",
+      "douban_rating": 8.8,
+      "douban_votes": 450000,
+      "episodes_count": 30,
+      "seasons_count": 1,
+      "runtime_minutes": 45,
+      "douban_id": "26647087",
+      "key": "threebodytv",
+      "imdb_id": "tt20242042",
+      "imdb_rating": 7.6,
+      "imdb_votes": 8375,
+      "cover_url": "/static/covers/26647087.jpg",
+      "entry": {
+        "status": "done",
+        "rating": 4.0,
+        "review": "忠于原著的骨架，也保留了那种抬头看星星时的眩晕。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "tv",
+      "title": "9号秘事 第一季",
+      "original_title": "Inside No. 9",
+      "year": 2014,
+      "creator": "大卫·科尔",
+      "creators": [
+        "大卫·科尔"
+      ],
+      "genres": [
+        "喜剧",
+        "悬疑",
+        "惊悚"
+      ],
+      "countries": [
+        "英国"
+      ],
+      "languages": [
+        "英语"
+      ],
+      "tags": [
+        "单元剧",
+        "密室",
+        "反转",
+        "黑色幽默"
+      ],
+      "summary": "每一集都发生在9号门牌之后，一个密闭空间，一次人性实验。",
+      "douban_rating": 9.1,
+      "douban_votes": 120000,
+      "episodes_count": 6,
+      "seasons_count": 1,
+      "runtime_minutes": 30,
+      "douban_id": "20452350",
+      "key": "inside9",
+      "imdb_id": "tt2674806",
+      "imdb_rating": 8.5,
+      "imdb_votes": 24378,
+      "cover_url": "/static/covers/20452350.jpg",
+      "entry": {
+        "status": "doing",
+        "rating": null,
+        "progress": 0.5,
+        "review": "每集一个密闭空间，一次人性实验。英式黑色幽默的刀锋。",
+        "favorite": false,
+        "started_at": "2026-11-02"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "范特西",
+      "original_title": "",
+      "year": 2001,
+      "creator": "周杰伦",
+      "creators": [
+        "周杰伦"
+      ],
+      "genres": [
+        "流行"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "流行"
+      ],
+      "summary": "周杰伦的出现，让人们相信台湾创造本土R&B的可能性；周杰伦的走红，彻底地宣布音乐新声代的来临。作曲、填词、编曲、演唱样样俱精的周杰伦，首张同名专辑《Jay杰伦》推出后，销售势如破竹，不单有“音乐新人王”称号，他自成一格的R&B演绎方法，更被誉为陶吉吉的劲敌。 顶着台湾金曲奖“最佳唱片”、“最佳制作人”的光环，周杰伦的第二张专辑《Fantasy(范特西)》终于在万千歌迷的期待中推出。这次杰伦依然一手包办所有作品的作曲，词的部份则延续第一张专辑的徐若？、方文山及他本人的铁三角。曲风较上张专辑更为的广泛，除了抒情歌及R&B外，杰伦还首次在歌中加入他在音乐班主修的大提琴，更有类似林普巴兹提特的摇滚及Hip-Hop曲风。 如今身价过亿新台币的杰伦在与BMG续约两张专辑的发行权后，有了更多的创作空间，在《范特西》中天马行空的音乐想法无处不在，就连歌名也都是令人意想不到的饶富趣味。有专门讲述日本忍者的“对不起”、因为喜爱看中国的武打电影而创作的“双截棍”等。第一主打曲“开不了口”由徐若？填的词、杰伦作曲，是一首描述生离死别的抒情作品。在Music Video中杰伦扮演一名宇航员，但却不幸意外身亡，之后又经历犹如电影《第六感生死恋》的天人永隔的无奈，故事情节令人心碎。 成功的跨出歌坛的第一步后，周杰伦成为现今台湾流行乐坛最抢手的创作人，而紧接他将会在11月举行大型的售票演唱会，年底还将大举进军日本，发行日本专辑，由此可见周杰伦的实力及威力都非常的惊人。",
+      "cover_url": "/static/covers/1403307.jpg",
+      "douban_id": "1403307",
+      "douban_url": "https://music.douban.com/subject/1403307/",
+      "douban_rating": 9.5,
+      "douban_votes": 192421,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "BMG"
+        ],
+        "pubdate": [
+          "2001-09-14"
+        ],
+        "pages": [],
+        "media": [
+          "CD"
+        ],
+        "version": [
+          "专辑"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "fantasy",
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "review": "华语流行的语法在这一张里被改写。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "叶惠美",
+      "original_title": "",
+      "year": 2003,
+      "creator": "周杰伦",
+      "creators": [
+        "周杰伦"
+      ],
+      "genres": [
+        "流行"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "流行"
+      ],
+      "summary": "欣赏JAY复古新造型：\n更有深度�周杰伦《叶惠美》\n近日转会加盟新公司的周杰伦，同时推出了其年度国语专辑《叶惠美》，收录11首个人独唱歌曲。虽然新碟的惊喜不大，但仍保持着阿Jay一贯的个人风格(其实这正是乐迷最喜欢的)，而且多首歌曲亦较以往更有深度，故此并不算「原地踏步」。再者，当中某几首歌曲，更是惹人钟爱之作，相信这专辑依然会得到不少乐迷支持。\n「以父之名」故事性强，歌词用了很多不同的景物去呈现歌中「教父」那懊恼与痛苦的心境，令听者能有更立体更实在的感受。此歌的编曲方面亦富歌剧味道，与歌曲的整体感觉与主题配合。\n近期经常在电视上听到的广告歌「你听得到」，是首较大路的作品，旋律流畅动听，歌词则温馨但不特别。曲词动人的「爱的悬崖」运用了大量的弦乐，阿Jay的诠释富感情，能表达出歌中的无奈与伤感。作词人徐若�近年填的词都讨好，言简意远，可惜题材不广，未能在词坛创作更大成就。\n「三年二班」写出许多朋友在年青时的疑问与心声，整首歌让人有一种说不出的感受，勾起了听者许多许多的回忆。仿古的「东风破」不仅曲子有味道，方文山写的歌词更精彩，非但用字优美，一向注重韵脚的他，填得很有韵味。\n揉合了中乐、少数民族音乐及西方乐器的「梯田」，唱出「物换星移，故地不再」的唏嘘，不过头几句揶揄方文山写词慢的几句，真的十分搞笑。「双刀」是阿Jay专辑必备之作，正如前作「双截棍」及「龙拳」般，总觉得阿Jay中李小龙毒太深，此歌的吸引力只属一般。\n其它歌曲方面，情歌「晴天」、写一见如故的「同一种调调」及摇滚味重的「懦夫」亦不容错过。\n谁是「叶惠美」�\n周杰伦 (Jay) 每次出碟，除了在音乐上带给大家惊奇外，就连专辑名称都会让人有无限的想象空间，如之前《范特西》、《八度空间》。这次Jay的新专辑，光看专辑名称「叶惠美」就够吸引了，但也让歌迷在心中打了一个大问号，究竟「叶惠美」是何许人也？可以让Jay用他的名字作为专辑名称？原来在他的新专辑中第一波强打主打歌为「以父之名」，为了以示公平，想象力丰富的Jay灵机一动，就用母亲的名字「叶惠美」作为专辑名称来平衡一下，因此专辑名称「叶惠美」原由在此。",
+      "cover_url": "/static/covers/1406522.jpg",
+      "douban_id": "1406522",
+      "douban_url": "https://music.douban.com/subject/1406522/",
+      "douban_rating": 9.3,
+      "douban_votes": 119443,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "Sony Music"
+        ],
+        "pubdate": [
+          "2003-07-31"
+        ],
+        "pages": [],
+        "media": [
+          "CD"
+        ],
+        "version": [
+          "专辑"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "yehuimei",
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "《以父之名》《东风破》《晴天》——三首歌就够一代人记一辈子。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "OK Computer",
+      "original_title": "",
+      "year": 1997,
+      "creator": "Radiohead",
+      "creators": [
+        "Radiohead"
+      ],
+      "genres": [
+        "摇滚"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "摇滚"
+      ],
+      "summary": "Radiohead on its top form. Hearty hearty britpop.",
+      "cover_url": "/static/covers/1394653.jpg",
+      "douban_id": "1394653",
+      "douban_url": "https://music.douban.com/subject/1394653/",
+      "douban_rating": 9.4,
+      "douban_votes": 52103,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "Parlophone"
+        ],
+        "pubdate": [
+          "1997-05-21"
+        ],
+        "pages": [],
+        "media": [
+          "Audio CD"
+        ],
+        "version": [
+          "专辑"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "okcomputer",
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "review": "世纪末的焦虑被做成了一张完美的唱片。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "In Rainbows",
+      "original_title": "",
+      "year": 2007,
+      "creator": "Radiohead",
+      "creators": [
+        "Radiohead"
+      ],
+      "genres": [
+        "摇滚"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "摇滚"
+      ],
+      "summary": "Radiohead release their new album \"In Rainbows\" on XL Recordings on 31st December 2007.The album is released on CD and vinyl and will be followed by the release of the single \"Jigsaw Falling Into Place\" on January 14th January 2008. The single is already the most played track from the album on UK and US radio.  \"In Rainbows\" was released in download format earlier this year, when it was received with huge acclaim in the press.",
+      "cover_url": "/static/covers/3775516.jpg",
+      "douban_id": "3775516",
+      "douban_url": "https://music.douban.com/subject/3775516/",
+      "douban_rating": 9.1,
+      "douban_votes": 87,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "Hostess"
+        ],
+        "pubdate": [
+          "2007-12-26"
+        ],
+        "pages": [],
+        "media": [
+          "CD"
+        ],
+        "version": [
+          "专辑"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "inrainbows",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "Radiohead 最接近温柔的一次，也是最低声的一次。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "冀西南林路行",
+      "original_title": "",
+      "year": 2020,
+      "creator": "万能青年旅店",
+      "creators": [
+        "万能青年旅店"
+      ],
+      "genres": [
+        "摇滚"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "摇滚"
+      ],
+      "summary": "发端似乎在2013年\n一次出河北去西北\n火车钻入太行山腹\n景色突然叠加变幻\n山脚的村庄还运行着古老仁慈的秩序\n而对面山腰\n炸药歌舞团的表演拉开大幕\n神话握手现代化\n启动了荒原上最悲怆的谜语\n/\n那一次眩晕令人至今难忘\n之后就开始旷日持久的漫游解谜\n偶尔是美妙的精神游艺\n更多时候则不得不面对\n内部的洪水和外部的歧路\n像一个胸闷的哑巴\n打不赢就大醉一场\n丢人并且伤神\n/\n漫游搞复杂了，抬头已是2020\n这几年间，气象风物变化急促\n几人仍眼睛明亮，几人已失了魂？\n感谢大家还有耐心听完这样一张唱片\n轨迹和谜底都录在这44分22秒之中\n各位可自助提取\n/\n西郊有密林 助君出重围\n/\n姬赓\n2020.12.16\n/\n/\n录音室：郊眠寺（Cable Temple Studio）\n录音师：马钰凯\n混音师：时俊峰\n母带处理：韩冬\n专辑设计：阮千瑞",
+      "cover_url": "/static/covers/35292992.jpg",
+      "douban_id": "35292992",
+      "douban_url": "https://music.douban.com/subject/35292992/",
+      "douban_rating": 9.5,
+      "douban_votes": 56933,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "独立出品"
+        ],
+        "pubdate": [
+          "2020-12-22"
+        ],
+        "pages": [],
+        "media": [
+          "CD"
+        ],
+        "version": [
+          "专辑"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "jixinan",
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "把华北平原的尘土吹进摇滚乐，万青是这一代人的史记。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "我去2000年",
+      "original_title": "",
+      "year": 1999,
+      "creator": "朴树",
+      "creators": [
+        "朴树"
+      ],
+      "genres": [
+        "流行"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "流行"
+      ],
+      "summary": "那一年，一个看上去与这个世界颇有些格格不入的青年带着一盘全新的专辑出现在我们面前，将我们带入一个全新的时代，这就是麦田旗下新人朴树推出的红白蓝专辑之二《我去2000 年》。\n他说出了我们想说但是一时又说不出来的东西。听完他的这张专辑之后，你肯定不会相信这些歌都是他一个人写的。凄美到极致的《那些花儿》、《召唤》，另类到骨子里的《NEW BOY》、《活着》，甚至还有一首俄罗斯风格的《白桦林》。《NEW BOY》是整张专集里面很突出主题的一首，词作显得尤其的优秀，那句“我们的生活甜的像糖”和《我去2000年》里面的一句“这个操蛋的年代”，构成了整张专集的主题。\n这些看似自相矛盾的歌曲反映的其实就是这个性格孤僻的朴树，以及许多像他这样的新新人类的真实的内心世界，准确地把握了时代的脉搏，抓住了很多年轻人的心。",
+      "cover_url": "/static/covers/1405324.jpg",
+      "douban_id": "1405324",
+      "douban_url": "https://music.douban.com/subject/1405324/",
+      "douban_rating": 9.4,
+      "douban_votes": 48409,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "麦田音乐"
+        ],
+        "pubdate": [
+          "1999-1"
+        ],
+        "pages": [],
+        "media": [
+          "CD"
+        ],
+        "version": [
+          "专辑"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "woqu2000",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "朴树把青春唱成了一场没有终点的告别。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "The Dark Side of the Moon",
+      "original_title": "",
+      "year": 2011,
+      "creator": "Pink Floyd",
+      "creators": [
+        "Pink Floyd"
+      ],
+      "genres": [
+        "流行"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "流行"
+      ],
+      "summary": "The Dark Side of the Moon is the eighth studio album by the English rock band Pink Floyd, released on 1 March 1973 by Harvest Records. Primarily developed during live performances, the band premiered an early version of the record several months before recording began. The record was conceived as an album that focused on the pressures faced by the band during their arduous lifestyle, and dealing with the apparent mental health problems suffered by former band member Syd Barrett, who departed the group in 1968. New material was recorded in two sessions in 1972 and 1973 at Abbey Road Studios in London.",
+      "cover_url": "/static/covers/6803995.jpg",
+      "douban_id": "6803995",
+      "douban_url": "https://music.douban.com/subject/6803995/",
+      "douban_rating": 9.4,
+      "douban_votes": 277,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "Capitol Records"
+        ],
+        "pubdate": [
+          "2011-09-26"
+        ],
+        "pages": [],
+        "media": [
+          "Audio CD"
+        ],
+        "version": [
+          "Double CD"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "darkside",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "一张关于时间、疯狂和月之暗面的唱片，五十多年后仍然无懈可击。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "To Pimp a Butterfly",
+      "original_title": "",
+      "year": 2015,
+      "creator": "Kendrick Lamar",
+      "creators": [
+        "Kendrick Lamar"
+      ],
+      "genres": [
+        "说唱"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "说唱"
+      ],
+      "summary": "To Pimp a Butterfly is the third studio album by American hip hop recording artist Kendrick Lamar. The album was released on March 16, 2015, by Top Dawg Entertainment, Aftermath Entertainment, and distributed by Interscope Records.\nThe album, which features the songs 'The Blacker The Berry' and 'i', was originally due for release on March 23 but is available to stream and download now.\n'To Pimp A Butterfly' is the follow-up to 2012's 'Good Kid, MAAD City'. Lamar's two most recent releases, 'i' and 'The Blacker The Berry', both feature on the album's 16-song tracklisting. The latter was produced by Boi-1da, and references the 2012 killing of African American teenager Trayvon Martin. 'i' won Grammy Awards for Best Rap Song and Best Rap Performance in February.\nSpeaking in a recent interview about the album, Lamar said the music ranges from \"the intensely personal to the swaggeringly aggressive\".",
+      "cover_url": "/static/covers/26339045.jpg",
+      "douban_id": "26339045",
+      "douban_url": "https://music.douban.com/subject/26339045/",
+      "douban_rating": 9.4,
+      "douban_votes": 11956,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "Interscope Records"
+        ],
+        "pubdate": [
+          "2015-03-16"
+        ],
+        "pages": [],
+        "media": [
+          "CD"
+        ],
+        "version": [
+          "专辑"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "tpab",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "爵士、放克与黑人自省，Kendrick 把流行乐做成了长诗。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "神的游戏",
+      "original_title": "",
+      "year": 2012,
+      "creator": "张悬",
+      "creators": [
+        "张悬"
+      ],
+      "genres": [
+        "流行"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "流行"
+      ],
+      "summary": "这是张悬，也是你，也正是身逢这个时代的你我。\n读着她的词，听着她的歌，体会到张悬的作品是多么符合这个时代的产物，堪称是当代桂冠诗人歌手。\n你看到的，你听到的，即是你所知道的张悬，也是一部份的你自己。\n缘份是神，游戏，是我们。\n2012年盛夏，最令人期待的专辑之一。\n张悬最新作品『神的游戏』，词、曲、编曲、制作全由张悬倾注心血完成。\n风格独到的音乐与观点细腻的文字，第一次聆听就被深深吸引，这张专辑却同样直指人生各种境地，在时光与反复中将依旧无限耐人寻味。",
+      "cover_url": "/static/covers/11626047.jpg",
+      "douban_id": "11626047",
+      "douban_url": "https://music.douban.com/subject/11626047/",
+      "douban_rating": 9.4,
+      "douban_votes": 5666,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "广东鸿艺音像有限公司"
+        ],
+        "pubdate": [
+          "2012-08-27"
+        ],
+        "pages": [],
+        "media": [
+          "CD"
+        ],
+        "version": [
+          "内地版"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "godsgame",
+      "entry": {
+        "status": "done",
+        "rating": 4.0,
+        "review": "张悬把城市的孤独唱得很轻，却落得很重。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "music",
+      "title": "Blonde",
+      "original_title": "",
+      "year": 2016,
+      "creator": "Frank Ocean",
+      "creators": [
+        "Frank Ocean"
+      ],
+      "genres": [
+        "放克/灵歌/R&B"
+      ],
+      "countries": [],
+      "languages": [],
+      "tags": [
+        "放克/灵歌/R&B"
+      ],
+      "summary": "On February 21, 2013, Ocean confirmed that he had started work on his second studio album, which he confirmed would be another concept album. He revealed that he was working with Tyler, The Creator, Pharrell Williams, and Danger Mouse on the record.He later stated that he was being influenced by The Beach Boys and The Beatles. He stated he was interested in collaborating with Tame Impala and King Krule and that he would record part of the album in Bora Bora.\nIn April 2014, Ocean stated that his second album was nearly finished. In June 2014, Billboard reported that the singer was working with a string of artists such as Happy Perez (whom he worked with on nostalgia, ULTRA), Charlie Gambetta and Kevin Ristro, while producers Hit-Boy, Rodney Jerkins and Danger Mouse were also said to be on board.[5][6] On November 29, 2014, Ocean released a snippet of a new song supposedly from his upcoming follow-up to channel ORANGE called \"Memrise\" on his official Tumblr page. The Guardian described the song as: \"a song which affirms that despite reportedly changing labels and management, he has maintained both his experimentation and sense of melancholy in the intervening years\". On April 6, 2015, Ocean announced that his follow-up to channel ORANGE would be released in July, as well as a publication, although no further details were released. The album was ultimately not released in July, with no explanation given for its delay. The publication is rumored to be called Boys Don't Cry, and the album is slated to feature the aforementioned \"Memrise\".\nOn July 2, 2016, he hinted at a possible second album with an image on his website pointing to a July release date. The image shows a library card labeled Boys Don't Cry with numerous stamps, implying various due dates. The dates begin with July 2, 2015 and conclude with July 2016 and November 13, 2016. Frank's brother, Ryan Breaux, further suggested this release with an Instagram caption of the same library card photo reading \"BOYS DON'T CRY #JULY2016\".On August 1, 2016, a live video hosted by Apple Music showing an empty hall was launched on the website boysdontcry.co. The website also featured a new \"boysdontcry\" graphic. The video marked the first update on the website since a \"date due\" post from July.\nOn August 1, 2016, a video appeared that showed Frank Ocean woodworking and sporadically playing instrumentals on loop. That same day, many news outlets reported that August 5, 2016, could be the release date for Boys Don't Cry. The video was revealed to be promotion for Endless, a 45-minute long visual album that began streaming on Apple Music on August 19, 2016.[16]\nThe following day, Frank posted a new picture on his website advertising four pop-up stores in Los Angeles, New York, Chicago, and London. Later in the day, the album went up on iTunes.",
+      "cover_url": "/static/covers/26859478.jpg",
+      "douban_id": "26859478",
+      "douban_url": "https://music.douban.com/subject/26859478/",
+      "douban_rating": 9.2,
+      "douban_votes": 19611,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "Boys Don't Cry"
+        ],
+        "pubdate": [
+          "2016-08-21"
+        ],
+        "pages": [],
+        "media": [
+          "数字(Digital)"
+        ],
+        "version": [
+          "专辑"
+        ],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "音乐",
+      "key": "blonde",
+      "entry": {
+        "status": "done",
+        "rating": 4.0,
+        "review": "失恋被做成了雾气，听不清，也散不掉。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "百年孤独",
+      "original_title": "",
+      "year": 2011,
+      "creator": "[哥伦比亚] 加西亚·马尔克斯 / 译者 范晔",
+      "creators": [
+        "[哥伦比亚] 加西亚·马尔克斯",
+        "译者 范晔"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "《百年孤独》是魔幻现实主义文学的代表作，描写了布恩迪亚家族七代人的传奇故事，以及加勒比海沿岸小镇马孔多的百年兴衰，反映了拉丁美洲一个世纪以来风云变幻的历史。作品融入神话传说、民间故事、宗教典故等神秘因素，巧妙地糅合了现实与虚幻，展现出一个瑰丽的想象世界，成为20世纪最重要的经典文学巨著之一。1982年加西亚•马尔克斯获得诺贝尔文学奖，奠定世界级文学大师的地位，很大程度上乃是凭借《百年孤独》的巨大影响。",
+      "cover_url": "/static/covers/6082808.jpg",
+      "douban_id": "6082808",
+      "douban_url": "https://book.douban.com/subject/6082808/",
+      "douban_rating": 9.3,
+      "douban_votes": 482699,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "南海出版公司"
+        ],
+        "pubdate": [
+          "2011-6"
+        ],
+        "pages": [
+          "360"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书",
+      "key": "solitude",
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "favorite": true,
+        "review": "家族史即大陆史。魔幻不是逃避现实，是让现实显形。",
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "霍乱时期的爱情",
+      "original_title": "",
+      "year": 1987,
+      "creator": "[哥伦比亚] 加西亚·马尔克斯 / 译者 徐鹤林",
+      "creators": [
+        "[哥伦比亚] 加西亚·马尔克斯",
+        "译者 徐鹤林",
+        "译者 魏民"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "",
+      "cover_url": "/static/covers/1870320.jpg",
+      "douban_id": "1870320",
+      "douban_url": "https://book.douban.com/subject/1870320/",
+      "douban_rating": 9.1,
+      "douban_votes": 1333,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "漓江出版社"
+        ],
+        "pubdate": [
+          "1987-12"
+        ],
+        "pages": [
+          "388"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "图书",
+      "key": "cholera",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "用一生等待一个人，究竟是忠贞还是执念？",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "活着",
+      "original_title": "",
+      "year": 2012,
+      "creator": "余华",
+      "creators": [
+        "余华"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "《活着(新版)》讲述了农村人福贵悲惨的人生遭遇。福贵本是个阔少爷，可他嗜赌如命，终于赌光了家业，一贫如洗。他的父亲被他活活气死，母亲则在穷困中患了重病，福贵前去求药，却在途中被国民党抓去当壮丁。经过几番波折回到家里，才知道母亲早已去世，妻子家珍含辛茹苦地养大两个儿女。此后更加悲惨的命运一次又一次降临到福贵身上，他的妻子、儿女和孙子相继死去，最后只剩福贵和一头老牛相依为命，但老人依旧活着，仿佛比往日更加洒脱与坚强。\n《活着(新版)》荣获意大利格林扎纳•卡佛文学奖最高奖项（1998年）、台湾《中国时报》10本好书奖（1994年）、香港“博益”15本好书奖（1994年）、第三届世界华文“冰心文学奖”（2002年），入选香港《亚洲周刊》评选的“20世纪中文小说百年百强”、中国百位批评家和文学编辑评选的“20世纪90年代最有影响的10部作品”。",
+      "cover_url": "/static/covers/4913064.jpg",
+      "douban_id": "4913064",
+      "douban_url": "https://book.douban.com/subject/4913064/",
+      "douban_rating": 9.4,
+      "douban_votes": 930598,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "作家出版社"
+        ],
+        "pubdate": [
+          "2012-8"
+        ],
+        "pages": [
+          "191"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书",
+      "key": "alive",
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "review": "活着本身就是答案，尽管这个答案并不温柔。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "许三观卖血记",
+      "original_title": "",
+      "year": 1998,
+      "creator": "余华",
+      "creators": [
+        "余华"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "《许三观卖血记》是余华1995年创作的一部长篇小说，它以博大的温情描绘了磨难中的人生，以激烈的故事形式表达了人在面对厄运时求生的欲望。小说讲述了许三观靠着卖血渡过了人生的一个个难关，战胜了命运强加给他的惊涛骇浪，而当他老了，知道自己的血再也没有人要时，精神却崩溃了。",
+      "cover_url": "/static/covers/1029791.jpg",
+      "douban_id": "1029791",
+      "douban_url": "https://book.douban.com/subject/1029791/",
+      "douban_rating": 8.9,
+      "douban_votes": 236251,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "南海出版公司"
+        ],
+        "pubdate": [
+          "1998-9"
+        ],
+        "pages": [
+          "269"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "图书",
+      "key": "xu3",
+      "entry": {
+        "status": "wish",
+        "rating": null,
+        "review": "",
+        "favorite": false,
+        "progress": 0
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "三体",
+      "original_title": "",
+      "year": 2008,
+      "creator": "刘慈欣",
+      "creators": [
+        "刘慈欣"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "文化大革命如火如荼进行的同时。军方探寻外星文明的绝秘计划“红岸工程”取得了突破性进展。但在按下发射键的那一刻，历经劫难的叶文洁没有意识到，她彻底改变了人类的命运。地球文明向宇宙发出的第一声啼鸣，以太阳为中心，以光速向宇宙深处飞驰……\n四光年外，“三体文明”正苦苦挣扎——三颗无规则运行的太阳主导下的百余次毁灭与重生逼迫他们逃离母星。而恰在此时。他们接收到了地球发来的信息。在运用超技术锁死地球人的基础科学之后。三体人庞大的宇宙舰队开始向地球进发……\n人类的末日悄然来临。",
+      "cover_url": "/static/covers/2567698.jpg",
+      "douban_id": "2567698",
+      "douban_url": "https://book.douban.com/subject/2567698/",
+      "douban_rating": 8.9,
+      "douban_votes": 519529,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "重庆出版社"
+        ],
+        "pubdate": [
+          "2008-1"
+        ],
+        "pages": [
+          "302"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "图书",
+      "key": "threebody1",
+      "series_slug": "threebody",
+      "series_order": 1,
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "review": "黑暗森林之前，先有一个人对宇宙产生了怀疑。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "三体Ⅱ",
+      "original_title": "",
+      "year": 2008,
+      "creator": "刘慈欣",
+      "creators": [
+        "刘慈欣"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "三体人在利用魔法般的科技锁死了地球人的科学之后，庞大的宇宙舰队杀气腾腾地直扑太阳系，意欲清除地球文明。\n面对前所未有的危局，经历过无数磨难的地球人组建起同样庞大的太空舰队，同时，利用三体人思维透明的致命缺陷，制订了神秘莫测的“面壁计划”，精选出四位“面壁者”。秘密展开对三体人的反击。\n三体人自身虽然无法识破人类的诡谲计谋，却依靠由地球人中的背叛者挑选出的“破壁人”，与“面壁者”展开智慧博弈……\n“面壁计划”究竟能否成功？地球人究竟能否在这场你死我活的文明生存竞争中战而胜之？神秘的\n“黑暗森林”究竟意味着什么？",
+      "cover_url": "/static/covers/3066477.jpg",
+      "douban_id": "3066477",
+      "douban_url": "https://book.douban.com/subject/3066477/",
+      "douban_rating": 9.3,
+      "douban_votes": 319808,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "重庆出版社"
+        ],
+        "pubdate": [
+          "2008-5"
+        ],
+        "pages": [
+          "470"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "图书",
+      "key": "threebody2",
+      "series_slug": "threebody",
+      "series_order": 2,
+      "entry": {
+        "status": "done",
+        "rating": 5.0,
+        "review": "宇宙社会学不是设定，是一把递给读者的刀。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "死神永生",
+      "original_title": "",
+      "year": 2024,
+      "creator": "刘慈欣",
+      "creators": [
+        "刘慈欣"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "与三体文明的战争使人类第一次看到了宇宙黑暗的真相，地球文明像一个恐惧的孩子，熄灭了寻友的篝火，在暗夜中发抖。自以为历经沧桑，其实刚刚蹒跚学步；自以为悟出了生存竞争的秘密，其实还远没有竞争的资格。\n使两个文明命悬一线的黑暗森林打击，不过是宇宙战场上一个微不足道的插曲。真正的星际战争没人见过，也不可能见到，因为战争的方式和武器已经远远超出人类的想象，目睹战场之日，即是灭亡之时。\n宇宙的田园时代已经远去，昙花一现的终极之美最终变成任何智慧体都无法做出的梦，变成游吟诗人缥缈的残歌；宇宙的物竞天择已到了最惨烈的时刻，在亿万光年暗无天日的战场上，深渊最底层的毁灭力量被唤醒，太空变成了死神广阔的披风。\n太阳系中的人们永远不会知道这一切，最后直面真相的，只有两双眼睛。",
+      "cover_url": "/static/covers/37861642.jpg",
+      "douban_id": "37861642",
+      "douban_url": "https://book.douban.com/subject/37861642/",
+      "douban_rating": 0,
+      "douban_votes": 0,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "内蒙古人民出版社"
+        ],
+        "pubdate": [
+          "2024"
+        ],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": []
+      },
+      "type_label": "图书",
+      "key": "threebody3",
+      "series_slug": "threebody",
+      "series_order": 3,
+      "entry": {
+        "status": "wish",
+        "rating": null,
+        "review": "",
+        "favorite": false,
+        "progress": 0
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "人类简史",
+      "original_title": "",
+      "year": 2014,
+      "creator": "[以色列] 尤瓦尔·赫拉利 / 译者 林俊宏",
+      "creators": [
+        "[以色列] 尤瓦尔·赫拉利",
+        "译者 林俊宏"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "十万年前，地球上至少有六种不同的人\n但今日，世界舞台为什么只剩下了我们自己？\n从只能啃食虎狼吃剩的残骨的猿人，到跃居食物链顶端的智人，\n从雪维洞穴壁上的原始人手印，到阿姆斯壮踩上月球的脚印，\n从认知革命、农业革命，到科学革命、生物科技革命，\n我们如何登上世界舞台成为万物之灵的？\n从公元前1776年的《汉摩拉比法典》，到1776年的美国独立宣言，\n从帝国主义、资本主义，到自由主义、消费主义，\n从兽欲，到物欲，从兽性、人性，到神性，\n我们了解自己吗？我们过得更快乐吗？\n我们究竟希望自己得到什么、变成什么？\n------------------------------------------------------------------------------------------------\n【编辑推荐】\n1、由书改变而成的人类简史课程风靡全球，成为希伯来大学最受欢迎课程 Coursera最受欢迎课程 ，mooc最受欢迎课程。学界和大众都一致认可，戴蒙德推荐。\n2、一大开创性：打通文字发明前后历史的界限。\n文字发明之前的年代，是生物学家、考古学家的专长；文字发明之后的年代，是历史学家、政治学家和经济学家的专长；\n许多著名史家的作品，欠缺遗传学或生态学的视野，如何让这两大段历史之间没有断层，能够有一以贯之的宏观解读？\n本书不同于《枪炮、病菌与钢铁》从生物与环境的角度看人类社会的发展，也不同于麦克尼尔的《世界史》以文明为单位绘制的人类文明交织的世界。 他笔下的历史，在科学中有深沉的人文关怀。\n3、填补传统人类史的三大鸿沟：\n历史观与哲学观之间的鸿沟（提供有史实根据的深刻哲学思考）；人类和生态系统之间的鸿沟（作者多从生态来思考，而不是只讲人类的利益）；集体和个人之间的鸿沟（检视历史事件如何影响到当时一般人的生活）。\n4、四大部分描述人类大历史：\n7万年前的大脑认知革命（有能力谈八卦，想象不存在的事物，让陌生人开始合作、建立组织）\n1.2万年前的农业革命（让我们渴求更多、生产更多，分工分职愈趋细腻）、\n500年前的科学革命（带来快速进步，让我们拥有上帝的力量，也带来毁灭）\n全球大一统、人类大融合的关键因素——金钱、帝国、宗教\n5、一部个人幸福探索之书。\n用通俗的语言和新鲜的视角，将个体的幸福放在人类发展的过程中审视，不再错过历史中最关键、最有意思的部分。涵盖了生物学，人类学，哲学，心理学，艺术，文学，伦理学等众多领域。涉及幸福，生命的意义等众多话题，有人说这是一部个人幸福探索之书。\n6、一部“瘦身版”人类简史。\n如果说给我一本书，不到五百页，没有一堆令人晕头转向的年份、人名、地名、称号，就能涵盖了人类如何崛起、影响现代生活甚巨的资本主义、一神教、自由人文主义、基因工程如何兴盛的人类历史重大脉络……这是仅有的一部！\n7、一部引发多国版权大战的神秘大书。\n获得波兰斯基人文学科创造力与独创性奖。 100周蝉联以色列畅销书排行榜第一，在英国，9家出版商疯狂竞价。 23个国家竞相购买版权。台湾上市一周，金石堂、诚品历史类畅销书榜第一 ，诚品总榜第八，西班牙上市两周总榜第一。\n------------------------------------------------------------------------------------------------\n【内容简介】\n《人类简史：从动物到上帝》是以色列新锐历史学家的一部重磅作品。从十万年前有生命迹象开始到21世纪资本、科技交织的人类发展史。十万年前，地球上至少有六个人种，为何今天却只剩下了我们自己？我们曾经只是非洲角落一个毫不起眼的族群，对地球上生态的影响力和萤火虫、猩猩或者水母相差无几。为何我们能登上生物链的顶端，最终成为地球的主宰？\n从认知革命、农业革命到科学革命，我们真的了解自己吗？我们过得更加快乐吗？我们知道金钱和宗教从何而来，为何产生吗？人类创建的帝国为何一个个衰亡又兴起？为什么地球上几乎每一个社会都有男尊女卑的观念？为何一神教成为最为广泛接受的宗教？科学和资本主义如何成为现代社会最重要的信条？理清影响人类发展的重大脉络，挖掘人类文化、宗教、法律、国家、信贷等产生的根源。这是一部宏大的人类简史，更见微知著、以小写大，让人类重新审视自己。\n------------------------------------------------------------------------------------------------\n【各界评论】\n《人类简史：从动物到上帝》为什么能够在国际畅销书榜上爆冲？原因很简单，它处理的是历史的大问题、现代世界的大问题，而且，它的写作风格是刻骨铭心的生动。你会爱上它！\n——普利策奖得主  《枪炮、病菌与钢铁》作者戴蒙德\n这是此类大历史中最好的一本：规模宏大但绝非泛泛而谈；具有时代性又不花哨，观念惊世骇俗但绝不是个简单的反对者。每个人都能在书里找到一部分和另外的人开始讨论，但是弄清楚是哪部分、为什么，对我们都有好处。\n——牛津大学历史学院院长 斯蒂文·刚尼\n我拿起这本《人类简史》立刻“着道”了——拿起了就放不下，几乎一口气读完。吸引力主要来自作者才思的旷达敏捷，还有译者文笔的生动晓畅，而书中屡屡提及中国的相关史实，也能让人感到一种说不出的亲切，好像自己也被融入其中，读来欲罢不能。\n——北京大学历史系教授 高毅\n《人类简史》的目的不是传授人类考古学的所有研究成果，而是提供一种看历史的视角，一种全局的观点。当你不再执着于科学、政治或宗教等某一个领域的发展过程，而是关注人类社会的整体演变，观察这些领域之间的相互作用，你会感到你脑海中零碎的历史知识忽然像拼图一样各就各位，构成一幅宏大的图景，这样的视角非常新鲜。\n——果壳网 姬十三\n读完这本书，有一种跟着人类一同走过十万年的感觉！\n——读者\n这本书如果要用“宏伟史诗”来形容一点也不过分，其中包含了很多学科的内容，例如考古学、生物学、物理学、经济学、宗教、社会学甚至计算机科学等等。书里里面的大部分观点都是从不同的角度进行介绍，其中很多都是经无数人严格验证过的，讲师很多时候仅仅是通过自己的表达希望尽量客观地介绍一些内容，至于每个人怎么理解并没有统一的标准了。\n——读者\n超级好的课程，付费都坚持下来了，观点独特，从来没想到能从这个角度理解我们人类自己。\n——读者",
+      "cover_url": "/static/covers/25985021.jpg",
+      "douban_id": "25985021",
+      "douban_url": "https://book.douban.com/subject/25985021/",
+      "douban_rating": 9.1,
+      "douban_votes": 217810,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "中信出版社"
+        ],
+        "pubdate": [
+          "2014-11"
+        ],
+        "pages": [
+          "440"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书",
+      "key": "sapiens",
+      "entry": {
+        "status": "done",
+        "rating": 4.0,
+        "review": "把人类史压缩成一次认知革命，读完会重新看待‘我们’。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "献给阿尔吉侬的花束",
+      "original_title": "",
+      "year": 2005,
+      "creator": "[美] 丹尼尔·凯斯 / 译者 周月玲",
+      "creators": [
+        "[美] 丹尼尔·凯斯",
+        "译者 周月玲"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "这一本让人看了内心充满痛苦和温暖，让人微笑和伤感的书。戏剧性的故事，深刻和细腻的笔调是它无数次被搬上各国舞台和银幕的原因。\n故事讲述查理·高登由于先天弱智而受其父母冷眼，更是受到大环境的不平相待，但纯真善良的他以为世界万物都相当美好，将面包店欺负他的工作伙伴当作好朋友。他明白自己不聪明，未符母亲的期望，于是他成了二位科学家的实验物体，与真正的实验白老鼠──阿尔吉侬，共同接受了脑部手术。高登由弱智逐渐成了天才，生活却从云端，落入了暗黑深渊中──焦虑、不安、偏狭、猜忌。他发现原来真实社会是如此的丑恶不堪，人性并非真挚纯良，敏感的思绪为他带来智慧，亦带来纠缠不清的痛苦。这不完全的实验，终究难逃失败的命运，当高登在智力攀升至最高峰时，了解到这项实验注定失败，历经种种心情转折，卯尽全力寻找原因，在他顺利完成这项失败实验的研究後，智力也逐步的衰退，再度恢复原来的本质──令人心疼的痴愚！",
+      "cover_url": "/static/covers/1442869.jpg",
+      "douban_id": "1442869",
+      "douban_url": "https://book.douban.com/subject/1442869/",
+      "douban_rating": 8.9,
+      "douban_votes": 7017,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "辽宁教育出版社"
+        ],
+        "pubdate": [
+          "2005-8"
+        ],
+        "pages": [
+          "278"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "2025大陆首版二十周年图书"
+        ]
+      },
+      "type_label": "图书",
+      "key": "flowers",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "如果智慧可以被给予，痛苦是否也会被给予？",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "克拉拉与太阳",
+      "original_title": "",
+      "year": 2021,
+      "creator": "[英] 石黑一雄 / 译者 宋佥",
+      "creators": [
+        "[英] 石黑一雄",
+        "译者 宋佥"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "“太阳总有办法照到我们，不管我们在哪里。”\n~\n克拉拉是一个专为陪伴儿童而设计的太阳能人工智能机器人（AF），具有极高的观察、推理与共情能力。她坐在商店展示橱窗里，注视着街头路人以及前来浏览橱窗的孩子们的一举一动。她始终期待着很快就会有人挑中她，不过，当这种永久改变境遇的可能性出现时，克拉拉却被提醒不要过分相信人类的诺言。\n在《克拉拉与太阳》这部作品中，石黑一雄通过一位令人难忘的叙述者的视角，观察千变万化的现代社会，探索了一个根本性的问题：究竟什么是爱？\n~\n“你相信有‘人心’这回事吗？\n我不仅仅是指那个器官，当然喽。\n我说的是这个词的文学意义。\n人心。你相信有这样东西吗？\n某种让我们每个人成为独特个体的东西？”",
+      "cover_url": "/static/covers/35315153.jpg",
+      "douban_id": "35315153",
+      "douban_url": "https://book.douban.com/subject/35315153/",
+      "douban_rating": 8.2,
+      "douban_votes": 59715,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "上海译文出版社"
+        ],
+        "pubdate": [
+          "2021-3"
+        ],
+        "pages": [
+          "392"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣2021年度最受关注图书"
+        ]
+      },
+      "type_label": "图书",
+      "key": "klara",
+      "entry": {
+        "status": "done",
+        "rating": 4.0,
+        "review": "石黑一雄让一个机器女孩替我们问：爱究竟是什么？",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    },
+    {
+      "media_type": "book",
+      "title": "置身事内",
+      "original_title": "",
+      "year": 2021,
+      "creator": "兰小欢",
+      "creators": [
+        "兰小欢"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "“在成功的经济体中，经济政策一定是务实的，不是意识形态化的。是具体的，不是抽象的。”\n直面真问题、深究真逻辑的复旦大学经济学“毕业课”\n☆ 连接抽象经济学理论与中国发展实际\n在市场机制不完善的情况下，如何实现可行的动员与资源调配，推动经济增长？\n在确保增长的过程中，如 何获得更多资源和时间去建设和完善市场经济？\n☆ 结合学界前沿研究与一线调研经历\n扼要论述+延伸阅读指引，满足弹性认知需求\n生动解说光伏、面板等行业案例，清晰复盘宽窄巷子、华夏幸福等建设经验\n☆ 微观机制+宏观现象 双重维度串联中国经济生活中中知识与现象的碎片\n理解地方政府经济治理的决策与行动逻辑\n解读城市化、房价、贫富差距、债务、国内外贸易生态等现象背后各种要素的联动\n☆ 从热闹的政经新闻中看出门道，从枯燥的政府文件中觉察到机会。\n“了解政府认为应该怎么办，比了解‘我’认为应该怎么办，重要得多。”\n------------------------------------------------------------------------------------------------------\n本书是是兰小欢多年教学、调研与研究内容的凝练，将经济学原理与中国经济发展的实践有机融合，以地方政府投融资为主线，深入浅出地论述了中国经济的发展，笔触简练客观，并广泛采纳了各领域学者的最新研究成果。全书分上下两篇。上篇解释微观机制，包括地方政府的基本事务、收支、土地融资和开发、投资和债务等；下篇解释这些微观行为与宏观现象的联系，包括城市化和工业化、房价、地区差异、债务风险、国内经济结构失衡、国际贸易冲突等。最后一章提炼和总结全书内容。\n\n通过对中国政治经济体系的论述，作者简明地刻画了地方政府进行经济治理的基本方式，并指出，中国政府通过深度介入工业化和城市化的进程，在发展经济的同时逐步推动了市场机制的建立和完善，以一种有别于所谓发达国家经验的方式实现了经济奇迹。基于对改革历程与社会矛盾的回顾与分析，作者也在书中对当前推进的市场化改革与政府转型进行了解读，帮助读者增进对中国发展现实的把握。",
+      "cover_url": "/static/covers/35546622.jpg",
+      "douban_id": "35546622",
+      "douban_url": "https://book.douban.com/subject/35546622/",
+      "douban_rating": 9.1,
+      "douban_votes": 110418,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [
+          "上海人民出版社"
+        ],
+        "pubdate": [
+          "2021-8"
+        ],
+        "pages": [
+          "340"
+        ],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书",
+      "key": "inside",
+      "entry": {
+        "status": "done",
+        "rating": 4.5,
+        "review": "理解中国经济，先理解地方政府。少见地把复杂问题讲得清楚。",
+        "favorite": false,
+        "progress": 0,
+        "finished_at": "2026-10-18"
+      }
+    }
+  ],
+  "candidates": [
+    {
+      "media_type": "movie",
+      "title": "霸王别姬",
+      "original_title": "",
+      "year": 1993,
+      "creator": "陈凯歌",
+      "creators": [
+        "陈凯歌"
+      ],
+      "genres": [
+        "剧情",
+        "爱情",
+        "同性"
+      ],
+      "countries": [
+        "中国大陆",
+        "中国香港"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "爱情",
+        "同性"
+      ],
+      "summary": "风华绝代。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2911205318.jpg",
+      "douban_id": "1291546",
+      "douban_url": "https://movie.douban.com/subject/1291546/",
+      "douban_rating": 9.6,
+      "douban_votes": 2467414,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "泰坦尼克号",
+      "original_title": "",
+      "year": 1997,
+      "creator": "詹姆斯·卡梅隆",
+      "creators": [
+        "詹姆斯·卡梅隆"
+      ],
+      "genres": [
+        "剧情",
+        "爱情",
+        "灾难"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "爱情",
+        "灾难"
+      ],
+      "summary": "失去的才是永恒的。",
+      "cover_url": "https://img9.doubanio.com/view/photo/m_ratio_poster/public/p457760035.jpg",
+      "douban_id": "1292722",
+      "douban_url": "https://movie.douban.com/subject/1292722/",
+      "douban_rating": 9.5,
+      "douban_votes": 2545048,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "阿甘正传",
+      "original_title": "",
+      "year": 1994,
+      "creator": "罗伯特·泽米吉斯",
+      "creators": [
+        "罗伯特·泽米吉斯"
+      ],
+      "genres": [
+        "剧情",
+        "爱情"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "爱情"
+      ],
+      "summary": "一部美国近现代史。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p510876253.jpg",
+      "douban_id": "1292720",
+      "douban_url": "https://movie.douban.com/subject/1292720/",
+      "douban_rating": 9.5,
+      "douban_votes": 2470218,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "千与千寻",
+      "original_title": "",
+      "year": 2001,
+      "creator": "宫崎骏",
+      "creators": [
+        "宫崎骏"
+      ],
+      "genres": [
+        "剧情",
+        "动画",
+        "奇幻"
+      ],
+      "countries": [
+        "日本"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "动画",
+        "奇幻"
+      ],
+      "summary": "最好的宫崎骏，最好的久石让。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2557573348.jpg",
+      "douban_id": "1291561",
+      "douban_url": "https://movie.douban.com/subject/1291561/",
+      "douban_rating": 9.4,
+      "douban_votes": 2583426,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "美丽人生",
+      "original_title": "",
+      "year": 1997,
+      "creator": "罗伯托·贝尼尼",
+      "creators": [
+        "罗伯托·贝尼尼"
+      ],
+      "genres": [
+        "剧情",
+        "喜剧",
+        "爱情",
+        "战争"
+      ],
+      "countries": [
+        "意大利"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "喜剧",
+        "爱情",
+        "战争"
+      ],
+      "summary": "最美的谎言。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2578474613.jpg",
+      "douban_id": "1292063",
+      "douban_url": "https://movie.douban.com/subject/1292063/",
+      "douban_rating": 9.5,
+      "douban_votes": 1506357,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "这个杀手不太冷",
+      "original_title": "",
+      "year": 1994,
+      "creator": "吕克·贝松",
+      "creators": [
+        "吕克·贝松"
+      ],
+      "genres": [
+        "剧情",
+        "动作",
+        "犯罪"
+      ],
+      "countries": [
+        "法国",
+        "美国"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "动作",
+        "犯罪"
+      ],
+      "summary": "怪蜀黍和小萝莉不得不说的故事。",
+      "cover_url": "https://img9.doubanio.com/view/photo/m_ratio_poster/public/p2913554676.jpg",
+      "douban_id": "1295644",
+      "douban_url": "https://movie.douban.com/subject/1295644/",
+      "douban_rating": 9.4,
+      "douban_votes": 2588437,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "楚门的世界",
+      "original_title": "",
+      "year": 1998,
+      "creator": "彼得·威尔",
+      "creators": [
+        "彼得·威尔"
+      ],
+      "genres": [
+        "剧情",
+        "科幻"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "科幻"
+      ],
+      "summary": "如果再也不能见到你，祝你早安，午安，晚安。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p479682972.jpg",
+      "douban_id": "1292064",
+      "douban_url": "https://movie.douban.com/subject/1292064/",
+      "douban_rating": 9.4,
+      "douban_votes": 2065068,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "辛德勒的名单",
+      "original_title": "",
+      "year": 1993,
+      "creator": "史蒂文·斯皮尔伯格",
+      "creators": [
+        "史蒂文·斯皮尔伯格"
+      ],
+      "genres": [
+        "剧情",
+        "历史",
+        "战争"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "历史",
+        "战争"
+      ],
+      "summary": "拯救一个人，就是拯救整个世界。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p492406163.jpg",
+      "douban_id": "1295124",
+      "douban_url": "https://movie.douban.com/subject/1295124/",
+      "douban_rating": 9.5,
+      "douban_votes": 1266848,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "忠犬八公的故事",
+      "original_title": "",
+      "year": 2009,
+      "creator": "拉斯·霍尔斯道姆",
+      "creators": [
+        "拉斯·霍尔斯道姆"
+      ],
+      "genres": [
+        "剧情"
+      ],
+      "countries": [
+        "美国",
+        "英国"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情"
+      ],
+      "summary": "永远都不能忘记你所爱的人。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2587099240.jpg",
+      "douban_id": "3011091",
+      "douban_url": "https://movie.douban.com/subject/3011091/",
+      "douban_rating": 9.4,
+      "douban_votes": 1565784,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "海上钢琴师",
+      "original_title": "",
+      "year": 1998,
+      "creator": "朱塞佩·托纳多雷",
+      "creators": [
+        "朱塞佩·托纳多雷"
+      ],
+      "genres": [
+        "剧情",
+        "音乐"
+      ],
+      "countries": [
+        "意大利"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "音乐"
+      ],
+      "summary": "每个人都要走一条自己坚定了的路，就算是粉身碎骨。",
+      "cover_url": "https://img9.doubanio.com/view/photo/m_ratio_poster/public/p2914698334.jpg",
+      "douban_id": "1292001",
+      "douban_url": "https://movie.douban.com/subject/1292001/",
+      "douban_rating": 9.3,
+      "douban_votes": 1913759,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "疯狂动物城",
+      "original_title": "",
+      "year": 2016,
+      "creator": "拜伦·霍华德 瑞奇·摩尔 杰拉德·布什",
+      "creators": [
+        "拜伦·霍华德 瑞奇·摩尔 杰拉德·布什"
+      ],
+      "genres": [
+        "喜剧",
+        "动画",
+        "冒险"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [],
+      "tags": [
+        "喜剧",
+        "动画",
+        "冒险"
+      ],
+      "summary": "迪士尼给我们营造的乌托邦就是这样，永远善良勇敢，永远出乎意料。",
+      "cover_url": "https://img9.doubanio.com/view/photo/m_ratio_poster/public/p2924128964.jpg",
+      "douban_id": "25662329",
+      "douban_url": "https://movie.douban.com/subject/25662329/",
+      "douban_rating": 9.3,
+      "douban_votes": 2371227,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "三傻大闹宝莱坞",
+      "original_title": "",
+      "year": 2009,
+      "creator": "拉吉库马尔·希拉尼",
+      "creators": [
+        "拉吉库马尔·希拉尼"
+      ],
+      "genres": [
+        "剧情",
+        "喜剧",
+        "爱情",
+        "歌舞"
+      ],
+      "countries": [
+        "印度"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "喜剧",
+        "爱情",
+        "歌舞"
+      ],
+      "summary": "英俊版憨豆，高情商版谢耳朵。",
+      "cover_url": "https://img2.doubanio.com/view/photo/m_ratio_poster/public/p579729551.jpg",
+      "douban_id": "3793023",
+      "douban_url": "https://movie.douban.com/subject/3793023/",
+      "douban_rating": 9.2,
+      "douban_votes": 2112496,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "机器人总动员",
+      "original_title": "",
+      "year": 2008,
+      "creator": "安德鲁·斯坦顿",
+      "creators": [
+        "安德鲁·斯坦顿"
+      ],
+      "genres": [
+        "科幻",
+        "动画",
+        "冒险"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [],
+      "tags": [
+        "科幻",
+        "动画",
+        "冒险"
+      ],
+      "summary": "小瓦力，大人生。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2934742160.jpg",
+      "douban_id": "2131459",
+      "douban_url": "https://movie.douban.com/subject/2131459/",
+      "douban_rating": 9.3,
+      "douban_votes": 1532773,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "放牛班的春天",
+      "original_title": "",
+      "year": 2004,
+      "creator": "克里斯托夫·巴哈蒂",
+      "creators": [
+        "克里斯托夫·巴哈蒂"
+      ],
+      "genres": [
+        "剧情",
+        "音乐"
+      ],
+      "countries": [
+        "法国",
+        "瑞士",
+        "德国"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "音乐"
+      ],
+      "summary": "天籁一般的童声，是最接近上帝的存在。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2884280708.jpg",
+      "douban_id": "1291549",
+      "douban_url": "https://movie.douban.com/subject/1291549/",
+      "douban_rating": 9.3,
+      "douban_votes": 1498775,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "无间道",
+      "original_title": "",
+      "year": 2002,
+      "creator": "刘伟强 麦兆辉",
+      "creators": [
+        "刘伟强 麦兆辉"
+      ],
+      "genres": [
+        "剧情",
+        "惊悚",
+        "犯罪"
+      ],
+      "countries": [
+        "中国香港"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "惊悚",
+        "犯罪"
+      ],
+      "summary": "香港电影史上永不过时的杰作。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2597979873.jpg",
+      "douban_id": "1307914",
+      "douban_url": "https://movie.douban.com/subject/1307914/",
+      "douban_rating": 9.3,
+      "douban_votes": 1596550,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "控方证人",
+      "original_title": "",
+      "year": 1957,
+      "creator": "比利·怀尔德",
+      "creators": [
+        "比利·怀尔德"
+      ],
+      "genres": [
+        "剧情",
+        "悬疑",
+        "惊悚",
+        "犯罪"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "悬疑",
+        "惊悚",
+        "犯罪"
+      ],
+      "summary": "比利·怀德满分作品。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2927451337.jpg",
+      "douban_id": "1296141",
+      "douban_url": "https://movie.douban.com/subject/1296141/",
+      "douban_rating": 9.6,
+      "douban_votes": 770207,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "寻梦环游记",
+      "original_title": "",
+      "year": 2017,
+      "creator": "李·昂克里奇 阿德里安·莫利纳",
+      "creators": [
+        "李·昂克里奇 阿德里安·莫利纳"
+      ],
+      "genres": [
+        "喜剧",
+        "动画",
+        "音乐",
+        "奇幻"
+      ],
+      "countries": [
+        "美国"
+      ],
+      "languages": [],
+      "tags": [
+        "喜剧",
+        "动画",
+        "音乐",
+        "奇幻"
+      ],
+      "summary": "死亡不是真的逝去，遗忘才是永恒的消亡。",
+      "cover_url": "https://img2.doubanio.com/view/photo/m_ratio_poster/public/p2505426431.jpg",
+      "douban_id": "20495023",
+      "douban_url": "https://movie.douban.com/subject/20495023/",
+      "douban_rating": 9.1,
+      "douban_votes": 2040857,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "movie",
+      "title": "大话西游之大圣娶亲",
+      "original_title": "",
+      "year": 1995,
+      "creator": "刘镇伟",
+      "creators": [
+        "刘镇伟"
+      ],
+      "genres": [
+        "喜剧",
+        "爱情",
+        "奇幻",
+        "古装"
+      ],
+      "countries": [
+        "中国香港",
+        "中国大陆"
+      ],
+      "languages": [],
+      "tags": [
+        "喜剧",
+        "爱情",
+        "奇幻",
+        "古装"
+      ],
+      "summary": "一生所爱。",
+      "cover_url": "https://img9.doubanio.com/view/photo/m_ratio_poster/public/p2455050536.jpg",
+      "douban_id": "1292213",
+      "douban_url": "https://movie.douban.com/subject/1292213/",
+      "douban_rating": 9.2,
+      "douban_votes": 1737922,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣电影Top250"
+        ]
+      },
+      "type_label": "电影"
+    },
+    {
+      "media_type": "book",
+      "title": "红楼梦",
+      "original_title": "",
+      "year": null,
+      "creator": "(清)曹雪芹 (清)无名氏",
+      "creators": [
+        "(清)曹雪芹 (清)无名氏"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "都云作者痴，谁解其中味？",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s1070959.jpg",
+      "douban_id": "1007305",
+      "douban_url": "https://book.douban.com/subject/1007305/",
+      "douban_rating": 9.7,
+      "douban_votes": 471809,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "哈利·波特",
+      "original_title": "",
+      "year": null,
+      "creator": "[英] J·K·罗琳",
+      "creators": [
+        "[英] J·K·罗琳"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "从9¾站台开始的旅程",
+      "cover_url": "https://img9.doubanio.com/view/subject/l/public/s29101586.jpg",
+      "douban_id": "24531956",
+      "douban_url": "https://book.douban.com/subject/24531956/",
+      "douban_rating": 9.7,
+      "douban_votes": 142509,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "1984",
+      "original_title": "",
+      "year": null,
+      "creator": "[英] 乔治·奥威尔",
+      "creators": [
+        "[英] 乔治·奥威尔"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "栗树荫下，我出卖你，你出卖我",
+      "cover_url": "https://img9.doubanio.com/view/subject/l/public/s6166716.jpg",
+      "douban_id": "4820710",
+      "douban_url": "https://book.douban.com/subject/4820710/",
+      "douban_rating": 9.4,
+      "douban_votes": 316655,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "三体全集",
+      "original_title": "",
+      "year": null,
+      "creator": "刘慈欣",
+      "creators": [
+        "刘慈欣"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "地球往事三部曲",
+      "cover_url": "https://img9.doubanio.com/view/subject/l/public/s28357056.jpg",
+      "douban_id": "6518605",
+      "douban_url": "https://book.douban.com/subject/6518605/",
+      "douban_rating": 9.5,
+      "douban_votes": 221723,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "飘",
+      "original_title": "",
+      "year": null,
+      "creator": "[美] 玛格丽特·米切尔",
+      "creators": [
+        "[美] 玛格丽特·米切尔"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "革命时期的爱情，随风而逝",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s1078958.jpg",
+      "douban_id": "1068920",
+      "douban_url": "https://book.douban.com/subject/1068920/",
+      "douban_rating": 9.3,
+      "douban_votes": 232385,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "动物农场",
+      "original_title": "",
+      "year": null,
+      "creator": "[英] 乔治·奥威尔",
+      "creators": [
+        "[英] 乔治·奥威尔"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "太阳底下并无新事",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s2347590.jpg",
+      "douban_id": "2035179",
+      "douban_url": "https://book.douban.com/subject/2035179/",
+      "douban_rating": 9.3,
+      "douban_votes": 185249,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "房思琪的初恋乐园",
+      "original_title": "",
+      "year": null,
+      "creator": "林奕含",
+      "creators": [
+        "林奕含"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "向死而生的文学绝唱",
+      "cover_url": "https://img2.doubanio.com/view/subject/l/public/s29651121.jpg",
+      "douban_id": "27614904",
+      "douban_url": "https://book.douban.com/subject/27614904/",
+      "douban_rating": 9.2,
+      "douban_votes": 430675,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "三国演义（全二册）",
+      "original_title": "",
+      "year": null,
+      "creator": "[明] 罗贯中",
+      "creators": [
+        "[明] 罗贯中"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "是非成败转头空",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s1024407.jpg",
+      "douban_id": "1019568",
+      "douban_url": "https://book.douban.com/subject/1019568/",
+      "douban_rating": 9.3,
+      "douban_votes": 186203,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "福尔摩斯探案全集",
+      "original_title": "",
+      "year": null,
+      "creator": "[英] 阿·柯南道尔",
+      "creators": [
+        "[英] 阿·柯南道尔"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "名侦探的代名词",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s1229240.jpg",
+      "douban_id": "1040211",
+      "douban_url": "https://book.douban.com/subject/1040211/",
+      "douban_rating": 9.3,
+      "douban_votes": 148498,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "白夜行",
+      "original_title": "",
+      "year": null,
+      "creator": "[日] 东野圭吾",
+      "creators": [
+        "[日] 东野圭吾"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "一宗离奇命案牵出跨度近20年步步惊心的故事",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s24514468.jpg",
+      "douban_id": "10554308",
+      "douban_url": "https://book.douban.com/subject/10554308/",
+      "douban_rating": 9.2,
+      "douban_votes": 546927,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "邓小平时代",
+      "original_title": "",
+      "year": null,
+      "creator": "[美] 傅高义",
+      "creators": [
+        "[美] 傅高义"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "个人命运背后的历史变局",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s24516687.jpg",
+      "douban_id": "20424526",
+      "douban_url": "https://book.douban.com/subject/20424526/",
+      "douban_rating": 9.4,
+      "douban_votes": 90537,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "呐喊",
+      "original_title": "",
+      "year": null,
+      "creator": "鲁迅",
+      "creators": [
+        "鲁迅"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "新文学的第一声呐喊",
+      "cover_url": "https://img9.doubanio.com/view/subject/l/public/s34099286.jpg",
+      "douban_id": "1449351",
+      "douban_url": "https://book.douban.com/subject/1449351/",
+      "douban_rating": 9.2,
+      "douban_votes": 181024,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "小王子",
+      "original_title": "",
+      "year": null,
+      "creator": "[法] 安东尼·德·圣-埃克苏佩里",
+      "creators": [
+        "[法] 安东尼·德·圣-埃克苏佩里"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "献给长成了大人的孩子们",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s1237549.jpg",
+      "douban_id": "1084336",
+      "douban_url": "https://book.douban.com/subject/1084336/",
+      "douban_rating": 9.1,
+      "douban_votes": 805663,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "卡拉马佐夫兄弟",
+      "original_title": "",
+      "year": null,
+      "creator": "[俄]陀思妥耶夫斯基",
+      "creators": [
+        "[俄]陀思妥耶夫斯基"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "",
+      "cover_url": "https://img9.doubanio.com/view/subject/l/public/s34711695.jpg",
+      "douban_id": "25887924",
+      "douban_url": "https://book.douban.com/subject/25887924/",
+      "douban_rating": 9.6,
+      "douban_votes": 57082,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "安徒生童话故事集",
+      "original_title": "",
+      "year": null,
+      "creator": "[丹麦] 安徒生",
+      "creators": [
+        "[丹麦] 安徒生"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "为了争取未来的一代",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s1034062.jpg",
+      "douban_id": "1046209",
+      "douban_url": "https://book.douban.com/subject/1046209/",
+      "douban_rating": 9.3,
+      "douban_votes": 146610,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "撒哈拉的故事",
+      "original_title": "",
+      "year": null,
+      "creator": "三毛",
+      "creators": [
+        "三毛"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "游荡的自由灵魂",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s1369343.jpg",
+      "douban_id": "1060068",
+      "douban_url": "https://book.douban.com/subject/1060068/",
+      "douban_rating": 9.2,
+      "douban_votes": 203582,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "失踪的孩子",
+      "original_title": "",
+      "year": null,
+      "creator": "[意] 埃莱娜·费兰特",
+      "creators": [
+        "[意] 埃莱娜·费兰特"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "我的整个生命，只是一场为了提升社会地位的低俗斗争。",
+      "cover_url": "https://img3.doubanio.com/view/subject/l/public/s29799269.jpg",
+      "douban_id": "30172069",
+      "douban_url": "https://book.douban.com/subject/30172069/",
+      "douban_rating": 9.3,
+      "douban_votes": 104261,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "book",
+      "title": "天龙八部",
+      "original_title": "",
+      "year": null,
+      "creator": "金庸",
+      "creators": [
+        "金庸"
+      ],
+      "genres": [],
+      "countries": [],
+      "languages": [],
+      "tags": [],
+      "summary": "有情皆孽，无人不冤",
+      "cover_url": "https://img9.doubanio.com/view/subject/l/public/s26018275.jpg",
+      "douban_id": "1255625",
+      "douban_url": "https://book.douban.com/subject/1255625/",
+      "douban_rating": 9.2,
+      "douban_votes": 142549,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "豆瓣图书Top250"
+        ]
+      },
+      "type_label": "图书"
+    },
+    {
+      "media_type": "tv",
+      "title": "伟大的长征",
+      "original_title": "",
+      "year": 2026,
+      "creator": "张永新",
+      "creators": [
+        "张永新"
+      ],
+      "genres": [
+        "剧情",
+        "历史",
+        "战争"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "历史",
+        "战争",
+        "连续上榜3周"
+      ],
+      "summary": "该剧以全景式展现红军长征这一波澜壮阔的历史画卷，呈现一个个有血有肉有温度的革命故事，弘扬伟大的长征精神。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2936465959.jpg",
+      "douban_id": "36155236",
+      "douban_url": "https://movie.douban.com/subject/36155236/",
+      "douban_rating": 8.8,
+      "douban_votes": 24614,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "一周华语口碑剧集榜"
+        ]
+      },
+      "type_label": "剧集"
+    },
+    {
+      "media_type": "tv",
+      "title": "今天是太阳雨",
+      "original_title": "",
+      "year": 2026,
+      "creator": "猫的树",
+      "creators": [
+        "猫的树"
+      ],
+      "genres": [
+        "剧情",
+        "爱情"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "爱情"
+      ],
+      "summary": "以生物系学生郑雨与孤独少年陈砚周为主线，讲述两人在家庭困境与人生暴雨中相遇相知、相互救赎的故事。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2935903589.jpg",
+      "douban_id": "36689621",
+      "douban_url": "https://movie.douban.com/subject/36689621/",
+      "douban_rating": 8.0,
+      "douban_votes": 78316,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "一周华语口碑剧集榜"
+        ]
+      },
+      "type_label": "剧集"
+    },
+    {
+      "media_type": "tv",
+      "title": "小城良方",
+      "original_title": "",
+      "year": 2026,
+      "creator": "张晓波",
+      "creators": [
+        "张晓波"
+      ],
+      "genres": [
+        "剧情"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "连续上榜3周"
+      ],
+      "summary": "该剧讲述了当天才医生刘铮亮遭遇人生滑铁卢，被迫返回家乡从零开始的故事。",
+      "cover_url": "https://img2.doubanio.com/view/photo/m_ratio_poster/public/p2936709341.jpg",
+      "douban_id": "36675942",
+      "douban_url": "https://movie.douban.com/subject/36675942/",
+      "douban_rating": 8.1,
+      "douban_votes": 316371,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "一周华语口碑剧集榜"
+        ]
+      },
+      "type_label": "剧集"
+    },
+    {
+      "media_type": "tv",
+      "title": "蒸蒸日上",
+      "original_title": "",
+      "year": 2026,
+      "creator": "姚婷婷",
+      "creators": [
+        "姚婷婷"
+      ],
+      "genres": [
+        "剧情",
+        "喜剧"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "喜剧",
+        "律政",
+        "连续上榜4周"
+      ],
+      "summary": "女律师萧龙女因坚持正义原则离开高端律所，在大众浴池二楼组建草根律师团队，与行政古苗苗、法考钉子户罗智等组成非典型组合，完成职业困境中的成长蜕变。",
+      "cover_url": "https://img3.doubanio.com/view/photo/m_ratio_poster/public/p2936476679.jpg",
+      "douban_id": "37296949",
+      "douban_url": "https://movie.douban.com/subject/37296949/",
+      "douban_rating": 7.8,
+      "douban_votes": 49375,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "一周华语口碑剧集榜"
+        ]
+      },
+      "type_label": "剧集"
+    },
+    {
+      "media_type": "tv",
+      "title": "余红旧事",
+      "original_title": "",
+      "year": 2026,
+      "creator": "于淼",
+      "creators": [
+        "于淼"
+      ],
+      "genres": [
+        "剧情",
+        "犯罪"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "犯罪",
+        "悬疑"
+      ],
+      "summary": "一座没落的东北小城中，一群迫于生活，困于爱恨的小人物，因三桩荒诞的命案交织成网，共同演绎一场“罪爱同源”的命运悲喜剧。",
+      "cover_url": "https://img2.doubanio.com/view/photo/m_ratio_poster/public/p2936223841.jpg",
+      "douban_id": "37560173",
+      "douban_url": "https://movie.douban.com/subject/37560173/",
+      "douban_rating": 7.8,
+      "douban_votes": 72431,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "一周华语口碑剧集榜"
+        ]
+      },
+      "type_label": "剧集"
+    },
+    {
+      "media_type": "tv",
+      "title": "兰香如故",
+      "original_title": "",
+      "year": 2026,
+      "creator": "黄颖湘 陈丹",
+      "creators": [
+        "黄颖湘 陈丹"
+      ],
+      "genres": [
+        "剧情",
+        "爱情",
+        "古装"
+      ],
+      "countries": [
+        "中国大陆"
+      ],
+      "languages": [],
+      "tags": [
+        "剧情",
+        "爱情",
+        "古装"
+      ],
+      "summary": "在艰难的境遇中，兰香没有向命运低头，始终为自己和家人的幸福生活努力着，反抗一切不公与压迫。",
+      "cover_url": "https://img9.doubanio.com/view/photo/m_ratio_poster/public/p2933527614.jpg",
+      "douban_id": "36449295",
+      "douban_url": "https://movie.douban.com/subject/36449295/",
+      "douban_rating": 7.6,
+      "douban_votes": 157892,
+      "runtime_minutes": null,
+      "episodes_count": null,
+      "seasons_count": null,
+      "metadata": {
+        "publisher": [],
+        "pubdate": [],
+        "pages": [],
+        "media": [],
+        "version": [],
+        "songs": [],
+        "aka": [],
+        "honors": [
+          "近期热门大陆剧榜"
+        ]
+      },
+      "type_label": "剧集"
+    },
+    {
+      "title": "万能青年旅店",
+      "creator": "万能青年旅店",
+      "year": 2010,
+      "genres": [
+        "摇滚",
+        "独立"
+      ],
+      "summary": "华北平原的潮湿、失真与诗意，一支乐队用铜管和吉他写出的小城史诗。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "摇滚",
+        "独立"
+      ]
+    },
+    {
+      "title": "寓言",
+      "creator": "王菲",
+      "year": 2000,
+      "genres": [
+        "流行",
+        "另类"
+      ],
+      "summary": "五首歌连成一部关于爱与宿命的寓言，王菲最锋利也最华丽的一次。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "流行",
+        "另类"
+      ]
+    },
+    {
+      "title": "Kid A",
+      "creator": "Radiohead",
+      "year": 2000,
+      "genres": [
+        "另类",
+        "电子"
+      ],
+      "summary": "摇滚乐队把吉他放下，用合成器和不安造出一座冰封的岛屿。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "另类",
+        "电子"
+      ]
+    },
+    {
+      "title": "Homogenic",
+      "creator": "Björk",
+      "year": 1997,
+      "genres": [
+        "电子",
+        "另类"
+      ],
+      "summary": "冰岛的火山与弦乐，Björk 把脆弱唱成了最坚硬的形状。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "电子",
+        "另类"
+      ]
+    },
+    {
+      "title": "黑梦",
+      "creator": "窦唯",
+      "year": 1994,
+      "genres": [
+        "摇滚",
+        "实验"
+      ],
+      "summary": "中国摇滚最幽暗的一次下潜，梦与噪音之间没有边界。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "摇滚",
+        "实验"
+      ]
+    },
+    {
+      "title": "华丽的冒险",
+      "creator": "陈绮贞",
+      "year": 2005,
+      "genres": [
+        "民谣",
+        "流行"
+      ],
+      "summary": "把旅行、爱情和吉他装进一张唱片，温柔也可以是一种远行。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "民谣",
+        "流行"
+      ]
+    },
+    {
+      "title": "丑奴儿",
+      "creator": "草东没有派对",
+      "year": 2016,
+      "genres": [
+        "摇滚",
+        "独立"
+      ],
+      "summary": "丧与怒气被写成合唱，一代年轻人的无处安放。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "摇滚",
+        "独立"
+      ]
+    },
+    {
+      "title": "Channel Orange",
+      "creator": "Frank Ocean",
+      "year": 2012,
+      "genres": [
+        "R&B",
+        "灵魂"
+      ],
+      "summary": "夏天、汽车电台和未说出口的爱，R&B 被重新发明。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "R&B",
+        "灵魂"
+      ]
+    },
+    {
+      "title": "good kid, m.A.A.d city",
+      "creator": "Kendrick Lamar",
+      "year": 2012,
+      "genres": [
+        "嘻哈"
+      ],
+      "summary": "一张关于成长、街区和幸存的说唱电影，叙事精确到每个街角。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "嘻哈"
+      ]
+    },
+    {
+      "title": "async",
+      "creator": "坂本龙一",
+      "year": 2017,
+      "genres": [
+        "氛围",
+        "电子"
+      ],
+      "summary": "病后写下的声音日记，钢琴、噪音与呼吸一样轻。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "氛围",
+        "电子"
+      ]
+    },
+    {
+      "title": "县城记",
+      "creator": "五条人",
+      "year": 2009,
+      "genres": [
+        "民谣",
+        "摇滚"
+      ],
+      "summary": "海丰县城的故事被唱成野生的民谣，粗粝、幽默又深情。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "民谣",
+        "摇滚"
+      ]
+    },
+    {
+      "title": "1701",
+      "creator": "李志",
+      "year": 2014,
+      "genres": [
+        "民谣",
+        "摇滚"
+      ],
+      "summary": "城市夜晚的疲惫与不甘，一张属于成年人的民谣唱片。",
+      "media_type": "music",
+      "douban_id": null,
+      "imdb_id": null,
+      "cover_url": "",
+      "douban_rating": null,
+      "imdb_rating": null,
+      "countries": [],
+      "tags": [
+        "民谣",
+        "摇滚"
+      ]
+    }
+  ]
+}

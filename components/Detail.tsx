@@ -1,0 +1,298 @@
+import { Image, Text, View, effect, signal } from "nsh";
+import { Input } from "nsh/base";
+import { asset, mediaLabel, statusLabel } from "../lib/api";
+import type { Candidate, Series, Work } from "../lib/types";
+import { Button, COLORS, Cover, Eyebrow, RatingLine, Stars, StatusPill, mediaColor } from "./ui";
+
+export function WorkDetail(props: {
+  work: Work;
+  series: Series | null;
+  onBack: () => void;
+  onSave: (patch: any) => Promise<void>;
+  onRemove: () => Promise<void>;
+  onEnrich: () => Promise<void>;
+  onOpen: (id: number) => void;
+}) {
+  const w = props.work;
+  const color = mediaColor(w.media_type);
+  return (
+    <View class="flex-1">
+      <View style={{ position: "relative", overflow: "hidden" }}>
+        {w.cover_url ? (
+          <Image
+            src={asset(w.cover_url)}
+            blurRadius={36}
+            style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.18 }}
+          />
+        ) : null}
+        <View style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", backgroundImage: "linear-gradient(to bottom, rgba(15,14,12,0.45), #0f0e0c 92%)" }} />
+        <View class="p-6 md:p-9 gap-6" style={{ position: "relative" }}>
+          <View class="flex-row items-center justify-between">
+            <Button label="← 返回图书馆" tone="quiet" small onPress={props.onBack} />
+            <View class="flex-row items-center gap-2">
+              {w.source !== "manual" && (w.media_type === "movie" || w.media_type === "tv") ? (
+                <Button label="补全 IMDb" tone="line" small onPress={props.onEnrich} />
+              ) : null}
+              <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>ARCHIVE #{String(w.id).padStart(4, "0")}</Text>
+            </View>
+          </View>
+
+          <View class="flex-col md:flex-row gap-8 items-start">
+            <View style={{ width: 238, flexShrink: 0 }}>
+              <Cover work={w} ratio={0.68} rounded={18} />
+              <View class="gap-2 pt-3">
+                <View class="flex-row items-center justify-between">
+                  <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>{mediaLabel(w.media_type)}</Text>
+                  <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.year || ""}</Text>
+                </View>
+                {w.entry ? <StatusPill status={w.entry.status} type={w.media_type} /> : null}
+              </View>
+            </View>
+
+            <View class="flex-1 gap-4 min-w-0">
+              <View class="flex-row flex-wrap items-center gap-2">
+                <Eyebrow color={color}>{`${w.media_type.toUpperCase()} · ${w.douban_id ? "DOUBAN " + w.douban_id : "LOCAL ENTRY"}`}</Eyebrow>
+                {w.seasons_count ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.seasons_count} 季</Text> : null}
+                {w.episodes_count ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.episodes_count} 集</Text> : null}
+                {w.runtime_minutes ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{w.runtime_minutes} 分钟</Text> : null}
+              </View>
+              <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{w.title}</Text>
+              {w.original_title ? <Text style={{ fontFamily: "Iowan Old Style", fontSize: 15, color: COLORS.faint, fontStyle: "italic" }}>{w.original_title}</Text> : null}
+              <Text style={{ fontSize: 12, color: COLORS.muted }}>{[w.creator, (w.countries || []).join(" / ")].filter(Boolean).join("  ·  ")}</Text>
+              <View class="flex-row flex-wrap items-center gap-4">
+                <RatingLine work={w} />
+                {w.douban_votes ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{(w.douban_votes || 0).toLocaleString()} 人评价</Text> : null}
+              </View>
+              <View class="flex-row flex-wrap gap-2">
+                <Each of={w.genres || []} key={(g: string) => g}>
+                  {(g) => (
+                    <View class="rounded-full border border-[#3e3528] px-2.5 py-1">
+                      <Text style={{ fontSize: 9, color: COLORS.muted }}>{g()}</Text>
+                    </View>
+                  )}
+                </Each>
+              </View>
+              <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>{w.summary || "暂无简介。"}</Text>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      <View class="p-6 md:p-9 pt-2 gap-8">
+        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} />
+
+        {props.series && props.series.works?.length ? (
+          <View class="gap-4 border-t border-[#2c261e] pt-6">
+            <View class="flex-row items-end justify-between gap-4">
+              <View class="gap-1">
+                <Eyebrow color={COLORS.amber}>IN CONTEXT</Eyebrow>
+                <Text style={{ fontFamily: "Songti SC", fontSize: 26, color: COLORS.text }}>{props.series.title}</Text>
+              </View>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>{props.series.kind === "show" ? "季播剧集" : "系列作品"} · {props.series.count} 部</Text>
+            </View>
+            <Text style={{ fontSize: 11, lineHeight: 19, color: COLORS.muted, maxWidth: 760 }}>{props.series.overview}</Text>
+            <View class="flex-row flex-wrap gap-3">
+              <Each of={props.series.works} key={(it: Work) => it.id}>
+                {(it, i) => (
+                <View
+                  onPress={() => props.onOpen(it().id)}
+                  role="button"
+                  class="flex-row items-center gap-3 rounded-[14px] border p-2.5 active:opacity-75"
+                  style={{
+                    width: 250,
+                    borderColor: it().id === w.id ? COLORS.amber : COLORS.line,
+                    backgroundColor: it().id === w.id ? "#241d14" : "#16130f",
+                  }}
+                >
+                  <Text style={{ fontFamily: "Iowan Old Style", fontSize: 16, color: it().id === w.id ? COLORS.amber : COLORS.faint }}>{i() + 1}</Text>
+                  <View style={{ width: 40 }}>
+                    <Cover work={it()} ratio={0.68} rounded={6} />
+                  </View>
+                  <View class="flex-1 gap-1 min-w-0">
+                    <Text class="line-clamp-1" style={{ fontSize: 11, color: COLORS.text }}>{it().title}</Text>
+                    <Text style={{ fontSize: 8, color: COLORS.faint }}>{it().year || ""} · {it().entry ? statusLabel(it().media_type, it().entry!.status) : ""}</Text>
+                  </View>
+                </View>
+                )}
+              </Each>
+            </View>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void> }) {
+  const status = signal(props.work.entry?.status ?? "wish");
+  const rating = signal(props.work.entry?.rating ?? 0);
+  const review = signal(props.work.entry?.review ?? "");
+  const favorite = signal(!!props.work.entry?.favorite);
+  const saving = signal(false);
+  const removing = signal(false);
+  let currentId = props.work.id;
+
+  effect(() => {
+    const w = props.work;
+    if (w.id !== currentId) {
+      currentId = w.id;
+      status.set(w.entry?.status ?? "wish");
+      rating.set(w.entry?.rating ?? 0);
+      review.set(w.entry?.review ?? "");
+      favorite.set(!!w.entry?.favorite);
+    }
+  });
+
+  const save = async () => {
+    saving.set(true);
+    try {
+      await props.onSave({
+        status: status(),
+        rating: rating() || null,
+        review: review(),
+        favorite: favorite(),
+      });
+    } finally {
+      saving.set(false);
+    }
+  };
+
+  return (
+    <View class="rounded-[22px] border border-[#3a3125] p-5 md:p-6 gap-5" style={{ backgroundColor: "#17140f" }}>
+      <View class="flex-row flex-wrap items-center justify-between gap-4">
+        <View class="gap-1">
+          <Eyebrow color={COLORS.amber}>YOUR MARGIN</Eyebrow>
+          <Text style={{ fontFamily: "Songti SC", fontSize: 23, color: COLORS.text }}>你的批注</Text>
+        </View>
+        <View class="flex-row items-center gap-2">
+          <View
+            onPress={() => favorite.set(!favorite())}
+            role="button"
+            class="rounded-full border px-3 py-1.5"
+            style={{ borderColor: favorite() ? COLORS.clay : COLORS.line, backgroundColor: favorite() ? "#2a1714" : "transparent" }}
+          >
+            <Text style={{ fontSize: 10, color: favorite() ? COLORS.clay : COLORS.faint }}>{favorite() ? "♥ 心爱" : "♡ 标记心爱"}</Text>
+          </View>
+          <StatusPill status={status()} type={props.work.media_type} />
+        </View>
+      </View>
+
+      <View class="flex-row flex-wrap items-center gap-2">
+        {["wish", "doing", "done", "dropped"].map((s) => (
+          <View
+            onPress={() => status.set(s as any)}
+            role="button"
+            class="rounded-full border px-3 py-1.5"
+            style={{
+              borderColor: status() === s ? COLORS.amber : COLORS.line,
+              backgroundColor: status() === s ? COLORS.amber : "transparent",
+            }}
+          >
+            <Text style={{ fontSize: 10, color: status() === s ? "#17130e" : COLORS.muted }}>{statusLabel(props.work.media_type, s)}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View class="flex-row flex-wrap items-center gap-5">
+        <View class="gap-1">
+          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>你的评分</Text>
+          <View class="flex-row items-center gap-2">
+            <Stars value={rating()} size={22} onPick={(v) => rating.set(v)} />
+            <Text style={{ fontFamily: "Iowan Old Style", fontSize: 20, color: rating() ? COLORS.amber : COLORS.faint }}>
+              {rating() ? rating().toFixed(1) : "—"}
+            </Text>
+          </View>
+        </View>
+        <View class="flex-1" />
+        <Text style={{ fontSize: 9, color: COLORS.faint }}>0.5 分制 · 点星星评分</Text>
+      </View>
+
+      <View class="gap-2">
+        <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>短评 / 笔记</Text>
+        <Input
+          value={review()}
+          onChange={({ value }) => review.set(value)}
+          multiline
+          placeholder="写下一句只属于你的话…"
+          style={{
+            minHeight: 92,
+            borderWidth: 1,
+            borderColor: COLORS.line,
+            borderRadius: 14,
+            padding: 13,
+            color: COLORS.text,
+            fontSize: 12,
+            lineHeight: 20,
+            backgroundColor: "#12100d",
+          }}
+        />
+      </View>
+
+      <View class="flex-row flex-wrap items-center justify-between gap-3">
+        <View class="flex-row items-center gap-3">
+          <Button label={saving() ? "保存中…" : "保存批注"} onPress={save} disabled={saving()} />
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>保存在本地 SQLite，不联网</Text>
+        </View>
+        <View
+          onPress={async () => { removing.set(true); try { await props.onRemove(); } finally { removing.set(false); } }}
+          role="button"
+          class="px-2 py-1"
+        >
+          <Text style={{ fontSize: 9, color: "#775e53" }}>{removing() ? "移除中…" : "从图书馆移除"}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function RecommendationDetail(props: {
+  rec: any;
+  profileName: string;
+  onBack: () => void;
+  onSave: (status: string) => Promise<void>;
+}) {
+  const c: Candidate = props.rec.work;
+  const color = mediaColor(c.media_type);
+  return (
+    <View class="flex-1 p-6 md:p-9 gap-6">
+      <Button label="← 返回发现" tone="quiet" small onPress={props.onBack} />
+      <View class="flex-col md:flex-row gap-8 items-start">
+        <View style={{ width: 250, flexShrink: 0 }}>
+          <Cover work={{ ...c, entry: null } as any} ratio={0.68} rounded={18} />
+        </View>
+        <View class="flex-1 gap-4 min-w-0">
+          <View class="flex-row items-center gap-2">
+            <Eyebrow color={color}>{`CURATED · ${Math.round(props.rec.score)}% MATCH`}</Eyebrow>
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>{mediaLabel(c.media_type)}</Text>
+          </View>
+          <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{c.title}</Text>
+          <Text style={{ fontSize: 12, color: COLORS.muted }}>{[c.year, c.creator].filter(Boolean).join("  ·  ")}</Text>
+          <View class="flex-row flex-wrap items-center gap-4">
+            {c.douban_rating ? <Text style={{ fontSize: 11, color: COLORS.sage }}>豆瓣 {c.douban_rating.toFixed(1)}</Text> : null}
+            {c.imdb_rating ? <Text style={{ fontSize: 11, color: COLORS.amber }}>IMDb {c.imdb_rating.toFixed(1)}</Text> : null}
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>{c.douban_id ? `DOUBAN ${c.douban_id}` : "LOCAL CURATION"}</Text>
+          </View>
+          <View class="flex-row flex-wrap gap-2">
+            <Each of={c.genres || []} key={(g: string) => g}>
+              {(g) => (
+                <View class="rounded-full border border-[#3e3528] px-2.5 py-1">
+                  <Text style={{ fontSize: 9, color: COLORS.muted }}>{g()}</Text>
+                </View>
+              )}
+            </Each>
+          </View>
+          <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>{c.summary || "暂无简介。"}</Text>
+          <View class="gap-2 rounded-[16px] border border-[#493d2a] p-4" style={{ backgroundColor: "#211b13" }}>
+            <Eyebrow color={COLORS.amber}>WHY THIS ONE</Eyebrow>
+            <Text style={{ fontSize: 12, lineHeight: 21, color: COLORS.amberSoft }}>{props.rec.reason}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>由 {props.profileName} 的审美向量推断，不是广告，也不是热榜。</Text>
+          </View>
+          <View class="flex-row flex-wrap gap-2 pt-1">
+            <Button label="＋ 加入想看" onPress={() => props.onSave("wish")} />
+            <Button label="✓ 已看过" tone="line" onPress={() => props.onSave("done")} />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}

@@ -1,0 +1,403 @@
+from __future__ import annotations
+
+import json
+import re
+import time
+from datetime import datetime
+from typing import Any, Optional
+
+import httpx
+
+from ..auth import headers as auth_headers
+
+UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Firefox/145.0"
+)
+HEADERS = {
+    "User-Agent": UA,
+    "Referer": "https://m.douban.com/",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.7",
+}
+API = "https://m.douban.com/rexxar/api/v2"
+SEARCH_HOST = {
+    "movie": "https://search.douban.com/movie/subject_search",
+    "book": "https://search.douban.com/book/subject_search",
+    "music": "https://search.douban.com/music/subject_search",
+}
+SEARCH_CAT = {"movie": "1002", "book": "1001", "music": "1003"}
+TYPE_LABEL = {"movie": "电影", "tv": "剧集", "music": "音乐", "book": "图书"}
+
+_last_request = 0.0
+
+
+def _throttle(min_gap: float = 0.45) -> None:
+    global _last_request
+    gap = time.monotonic() - _last_request
+    if gap < min_gap:
+        time.sleep(min_gap - gap)
+    _last_request = time.monotonic()
+
+
+def client() -> httpx.Client:
+    merged = dict(HEADERS)
+    merged.update(auth_headers())
+    merged["Referer"] = "https://m.douban.com/"
+    return httpx.Client(headers=merged, timeout=25, follow_redirects=True)
+
+
+def _get_json(url: str, params: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
+    _throttle()
+    try:
+        with client() as c:
+            r = c.get(url, params=params)
+            if r.status_code != 200:
+                return None
+            return r.json()
+    except Exception:
+        return None
+
+
+def _join_names(items: Any, limit: int = 4) -> list[str]:
+    out: list[str] = []
+    if isinstance(items, list):
+        for item in items[:limit]:
+            if isinstance(item, dict):
+                name = item.get("name")
+            else:
+                name = item
+            if name:
+                out.append(str(name).strip())
+    elif isinstance(items, str) and items.strip():
+        out = [items.strip()]
+    return out
+
+
+def _first(items: Any, default: str = "") -> str:
+    names = _join_names(items, 1)
+    return names[0] if names else default
+
+
+def _year_from_pubdate(values: Any) -> Optional[int]:
+    if isinstance(values, str):
+        values = [values]
+    if isinstance(values, list):
+        for v in values:
+            m = re.search(r"(19|20)\d{2}", str(v))
+            if m:
+                return int(m.group(0))
+    return None
+
+
+def _minutes_from_durations(values: Any) -> Optional[int]:
+    if isinstance(values, str):
+        values = [values]
+    if isinstance(values, list):
+        for v in values:
+            m = re.search(r"(\d+)\s*分钟", str(v))
+            if m:
+                return int(m.group(1))
+            m = re.search(r"(\d+)\s*min", str(v), re.I)
+            if m:
+                return int(m.group(1))
+    return None
+
+
+def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[str, Any]:
+    raw_type = str(s.get("type") or s.get("subtype") or fallback_type)
+    if raw_type == "tv" or s.get("is_tv") is True:
+        media_type = "tv"
+    elif raw_type in ("movie", "book", "music"):
+        media_type = raw_type
+    else:
+        media_type = fallback_type
+
+    directors = s.get("directors")
+    authors = s.get("author")
+    singers = s.get("singer")
+    if media_type in ("movie", "tv"):
+        creators = _join_names(directors, 5)
+        creator = " / ".join(creators[:2])
+    elif media_type == "book":
+        creators = _join_names(authors, 5)
+        translator = _join_names(s.get("translator"), 2)
+        if translator:
+            creators = [*creators, *[f"译者 {t}" for t in translator]]
+        creator = " / ".join(creators[:2])
+    else:
+        creators = _join_names(singers, 5)
+        creator = " / ".join(creators[:2])
+
+    title = str(s.get("title") or "").strip()
+    original_title = str(s.get("original_title") or "").strip()
+    subtitle = str(s.get("card_subtitle") or "")
+    subtitle_parts = [p.strip() for p in subtitle.split(" / ")] if " / " in subtitle else []
+    year = s.get("year")
+    try:
+        year = int(year) if year else None
+    except Exception:
+        year = None
+    if not year:
+        year = _year_from_pubdate(s.get("pubdate") or s.get("release_date"))
+    if not year and subtitle_parts:
+        m = re.match(r"(19|20)\d{2}", subtitle_parts[0])
+        if m:
+            year = int(m.group(0))
+
+    genres = [str(x) for x in (s.get("genres") or []) if x]
+    if media_type in ("movie", "tv") and subtitle_parts:
+        if not genres and len(subtitle_parts) >= 3:
+            genres = subtitle_parts[2].split()
+        if not creators and len(subtitle_parts) >= 4:
+            creators = [subtitle_parts[3]]
+            creator = subtitle_parts[3]
+        if not s.get("countries") and len(subtitle_parts) >= 2:
+            s = dict(s)
+            s["countries"] = subtitle_parts[1].split()
+    elif media_type in ("book", "music") and subtitle_parts and not creators:
+        creators = [subtitle_parts[0]]
+        creator = subtitle_parts[0]
+    tag_names = []
+    for t in s.get("tags") or []:
+        if isinstance(t, dict) and t.get("name"):
+            tag_names.append(str(t["name"]))
+        elif isinstance(t, str):
+            tag_names.append(t)
+    tags = list(dict.fromkeys([*genres, *tag_names]))[:12]
+
+    rating = s.get("rating") or {}
+    cover = s.get("cover_url") or ((s.get("pic") or {}).get("large") if isinstance(s.get("pic"), dict) else "")
+    seasons = s.get("seasons_count")
+    if not seasons and media_type == "tv":
+        m = re.search(r"第([一二三四五六七八九十百\d]+)季", title)
+        if m:
+            zh = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+            raw = m.group(1)
+            seasons = zh.get(raw) or (int(raw) if raw.isdigit() else 1)
+
+    metadata: dict[str, Any] = {
+        "publisher": s.get("publisher") or s.get("press") or [],
+        "pubdate": s.get("pubdate") or s.get("release_date") or [],
+        "pages": s.get("pages") or [],
+        "media": s.get("media") or [],
+        "version": s.get("version") or [],
+        "songs": [x.get("name") for x in (s.get("songs") or []) if isinstance(x, dict) and x.get("name")][:30],
+        "aka": s.get("aka") or [],
+        "honors": [x.get("title") for x in (s.get("honor_infos") or []) if isinstance(x, dict) and x.get("title")],
+    }
+
+    return {
+        "media_type": media_type,
+        "title": title,
+        "original_title": original_title,
+        "year": year,
+        "creator": creator,
+        "creators": creators,
+        "genres": genres[:10],
+        "countries": [str(x) for x in (s.get("countries") or []) if x],
+        "languages": [str(x) for x in (s.get("languages") or []) if x],
+        "tags": tags,
+        "summary": str(s.get("intro") or s.get("description") or "").strip(),
+        "cover_url": cover,
+        "douban_id": str(s.get("id") or "").strip(),
+        "douban_url": str(s.get("url") or "").strip(),
+        "douban_rating": rating.get("value"),
+        "douban_votes": rating.get("count"),
+        "runtime_minutes": _minutes_from_durations(s.get("durations")),
+        "episodes_count": s.get("episodes_count") or None,
+        "seasons_count": seasons,
+        "metadata": metadata,
+        "type_label": TYPE_LABEL.get(media_type, media_type),
+    }
+
+
+def subject(media_type: str, douban_id: str) -> Optional[dict[str, Any]]:
+    if media_type == "tv":
+        media_type = "movie"
+    data = _get_json(f"{API}/{media_type}/{douban_id}")
+    if not data or not data.get("title"):
+        return None
+    return normalize_subject(data, media_type)
+
+
+def search(q: str, media_type: str, limit: int = 12) -> list[dict[str, Any]]:
+    q = q.strip()
+    if not q:
+        return []
+    lookup_type = "movie" if media_type == "tv" else media_type
+    data = _get_json(f"{API}/search", {"q": q, "type": lookup_type, "count": max(limit, 10)})
+    items = []
+    if data:
+        for item in (data.get("subjects") or {}).get("items") or []:
+            target = item.get("target") or {}
+            if not target.get("id"):
+                continue
+            if lookup_type == "movie" and target.get("type") not in ("movie", "tv", None):
+                continue
+            items.append(_normalize_search_target(target, media_type))
+    if not items:
+        items = _search_html(q, media_type, limit)
+    if media_type == "tv":
+        items = [x for x in items if x.get("media_type") == "tv"]
+    else:
+        items = [x for x in items if x.get("media_type") == media_type]
+    return items[:limit]
+
+
+def _normalize_search_target(t: dict[str, Any], media_type: str) -> dict[str, Any]:
+    raw_type = str(t.get("type") or media_type)
+    actual = "tv" if raw_type == "tv" else (raw_type if raw_type in ("movie", "book", "music") else media_type)
+    rating = t.get("rating") or {}
+    subtitle = str(t.get("card_subtitle") or "")
+    creator = subtitle.split(" / ")[0] if " / " in subtitle else ""
+    genres: list[str] = []
+    if " / " in subtitle:
+        parts = subtitle.split(" / ")
+        if len(parts) >= 3:
+            genres = parts[2].split()
+    return {
+        "media_type": actual,
+        "title": str(t.get("title") or "").strip(),
+        "original_title": "",
+        "year": int(t["year"]) if str(t.get("year") or "").isdigit() else None,
+        "creator": creator,
+        "creators": [creator] if creator else [],
+        "genres": genres[:8],
+        "countries": [x.strip() for x in subtitle.split(" / ")[0].split()] if " / " in subtitle else [],
+        "languages": [],
+        "tags": genres[:8],
+        "summary": str(t.get("abstract") or "").strip(),
+        "cover_url": str(t.get("cover_url") or "").strip(),
+        "douban_id": str(t.get("id") or "").strip(),
+        "douban_url": str(t.get("url") or "").strip(),
+        "douban_rating": rating.get("value"),
+        "douban_votes": rating.get("count"),
+        "runtime_minutes": None,
+        "episodes_count": None,
+        "seasons_count": None,
+        "metadata": {},
+        "type_label": TYPE_LABEL.get(actual, actual),
+    }
+
+
+def _search_html(q: str, media_type: str, limit: int) -> list[dict[str, Any]]:
+    """Fallback used when the JSON search asks for a login; same public results."""
+    lookup_type = "movie" if media_type == "tv" else media_type
+    host = SEARCH_HOST.get(lookup_type)
+    if not host:
+        return []
+    _throttle(1.2)
+    try:
+        with client() as c:
+            r = c.get(host, params={"search_text": q, "cat": SEARCH_CAT[lookup_type]})
+            if r.status_code != 200:
+                return []
+            text = r.text
+    except Exception:
+        return []
+    marker = "window.__DATA__"
+    i = text.find(marker)
+    if i < 0:
+        return []
+    j = text.find("=", i) + 1
+    try:
+        data, _ = json.JSONDecoder().raw_decode(text[j:].lstrip())
+    except Exception:
+        return []
+    out: list[dict[str, Any]] = []
+    for it in data.get("items", []):
+        if not it.get("id"):
+            continue
+        abstract = str(it.get("abstract") or "")
+        title_full = str(it.get("title") or "")
+        title = title_full.split(" / ")[0].strip()
+        parts = abstract.split(" / ")
+        creator = parts[0] if parts else ""
+        year = None
+        for p in parts:
+            m = re.search(r"(19|20)\d{2}", p)
+            if m:
+                year = int(m.group(0))
+                break
+        out.append({
+            "media_type": "tv" if media_type == "tv" else lookup_type,
+            "title": title,
+            "original_title": "",
+            "year": year,
+            "creator": creator,
+            "creators": [creator] if creator else [],
+            "genres": [p for p in parts[3:] if p and not p.isdigit()][:6],
+            "countries": [],
+            "languages": [],
+            "tags": [],
+            "summary": "",
+            "cover_url": it.get("cover_url") or "",
+            "douban_id": str(it.get("id")),
+            "douban_url": it.get("url") or "",
+            "douban_rating": (it.get("rating") or {}).get("value"),
+            "douban_votes": (it.get("rating") or {}).get("count"),
+            "runtime_minutes": None,
+            "episodes_count": None,
+            "seasons_count": None,
+            "metadata": {},
+            "type_label": TYPE_LABEL.get(lookup_type, lookup_type),
+        })
+    return out[:limit]
+
+
+def interests(
+    user_id: str, media_type: str, status: str, start: int = 0, count: int = 100
+) -> tuple[int, list[dict[str, Any]]]:
+    lookup_type = "movie" if media_type in ("movie", "tv") else media_type
+    data = _get_json(
+        f"{API}/user/{user_id}/interests",
+        {"type": lookup_type, "status": status, "start": start, "count": count},
+    )
+    if not data:
+        return 0, []
+    total = int(data.get("total") or 0)
+    result: list[dict[str, Any]] = []
+    for item in data.get("interests") or []:
+        subject_data = item.get("subject") or {}
+        if not subject_data.get("id"):
+            continue
+        work = normalize_subject(subject_data, lookup_type)
+        rating = (item.get("rating") or {}).get("value")
+        entry_status = item.get("status") or status
+        if entry_status == "do":
+            entry_status = "doing"
+        if entry_status not in ("done", "wish", "doing", "dropped"):
+            entry_status = status
+        created = item.get("create_time")
+        work["entry"] = {
+            "status": entry_status,
+            "rating": float(rating) if rating else None,
+            "review": str(item.get("comment") or "").strip(),
+            "favorite": bool(float(rating or 0) >= 5),
+            "progress": 0,
+            "finished_at": created if entry_status == "done" else None,
+            "started_at": created if entry_status == "doing" else None,
+        }
+        result.append(work)
+    return total, result
+
+
+def collection_items(collection: str, start: int = 0, count: int = 50) -> list[dict[str, Any]]:
+    data = _get_json(
+        f"{API}/subject_collection/{collection}/items", {"start": start, "count": count}
+    )
+    if not data:
+        return []
+    out = []
+    fallback = "movie" if collection.startswith(("movie", "tv")) else (
+        "book" if collection.startswith("book") else "music"
+    )
+    for item in data.get("subject_collection_items") or []:
+        if not item.get("id"):
+            continue
+        media_type = "tv" if item.get("type") == "tv" else (
+            item.get("type") if item.get("type") in ("movie", "book", "music") else fallback
+        )
+        out.append(normalize_subject(item, media_type))
+    return out
