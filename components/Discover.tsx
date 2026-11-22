@@ -13,6 +13,7 @@ export function Discover(props: {
   onOpen: (rec: Recommendation) => void;
   onLibrary: () => void;
   ratingSources: string[];
+  hoverDelay: number;
 }) {
   const p = props.profile;
   return (
@@ -91,7 +92,7 @@ export function Discover(props: {
                 >
                   <View class="flex-row items-start gap-4">
                     <View style={{ width: 96, flexShrink: 0 }}>
-                      <HoverSummary testID={`hover-rec-${rec().work.douban_id || rec().work.title}`} summary={rec().work.summary}>
+                      <HoverSummary testID={`hover-rec-${rec().work.douban_id || rec().work.title}`} summary={rec().work.summary} delay={props.hoverDelay}>
                         <Cover work={{ ...rec().work, entry: null } as any} ratio={0.7} rounded={10} />
                       </HoverSummary>
                     </View>

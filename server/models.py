@@ -65,6 +65,7 @@ class SettingPatch(BaseModel):
     actor_sources: Optional[str] = None
     show_ratings: Optional[str] = None
     show_reviews: Optional[str] = None
+    hover_delay: Optional[str] = None
     content_language: Optional[str] = None
     sync_douban: Optional[str] = None
 

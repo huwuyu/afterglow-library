@@ -546,6 +546,7 @@ def settings(conn: sqlite3.Connection) -> dict[str, str]:
     data.setdefault("actor_sources", '["tmdb","douban"]')
     data.setdefault("show_ratings", "1")
     data.setdefault("show_reviews", "1")
+    data.setdefault("hover_delay", "1")
     data.setdefault("content_language", "zh")
     data.setdefault("sync_douban", "1")
     return data

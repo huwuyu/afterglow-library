@@ -278,12 +278,12 @@ export function Cover(props: { work: Work; ratio?: number; rounded?: number; sho
 }
 
 
-export function HoverSummary(props: { summary?: string; children: any; testID?: string }) {
+export function HoverSummary(props: { summary?: string; children: any; testID?: string; delay?: number }) {
   const show = signal(false);
   let timer: any = null;
   const enter = () => {
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => show.set(true), 3000);
+    timer = setTimeout(() => show.set(true), Math.max(200, props.delay ?? 1000));
   };
   const leave = () => {
     if (timer) clearTimeout(timer);
@@ -312,7 +312,7 @@ export function HoverSummary(props: { summary?: string; children: any; testID?: 
   );
 }
 
-export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[] }) {
+export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[]; hoverDelay?: number }) {
   const title = props.work.title_zh || props.work.title;
   const summary = props.work.summary_zh || props.work.summary;
   return (
@@ -321,7 +321,7 @@ export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sour
       role="button"
       class="gap-3 transition-all hover:-translate-y-1 active:scale-[0.99]"
     >
-      <HoverSummary testID={`hover-${props.work.id}`} summary={summary}>
+      <HoverSummary testID={`hover-${props.work.id}`} summary={summary} delay={props.hoverDelay}>
         <Cover work={props.work} />
       </HoverSummary>
       <View class="gap-1 px-1">

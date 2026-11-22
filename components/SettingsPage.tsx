@@ -19,6 +19,7 @@ export function SettingsPage(props: {
   const actorSources = signal<string[]>(parseSources(props.data.settings.actor_sources, ["tmdb", "douban"]));
   const showRatings = signal<boolean>((props.data.settings.show_ratings || "1") !== "0");
   const showReviews = signal<boolean>((props.data.settings.show_reviews || "1") !== "0");
+  const hoverDelay = signal<string>(props.data.settings.hover_delay || "1");
   const syncDouban = signal<boolean>((props.data.settings.sync_douban || "1") !== "0");
   const tmdb = signal<any>(null);
   const tmdbValue = signal("");
@@ -56,6 +57,7 @@ export function SettingsPage(props: {
       persist_sources: JSON.stringify(derivedPersist(ratings, actors)),
       show_ratings: showRatings() ? "1" : "0",
       show_reviews: showReviews() ? "1" : "0",
+      hover_delay: hoverDelay(),
       content_language: "zh",
       sync_douban: syncDouban() ? "1" : "0",
     });
@@ -210,6 +212,16 @@ export function SettingsPage(props: {
           <Chip label={showRatings() ? L("评分显示：开", "Ratings: on") : L("评分显示：关", "Ratings: off")} active={showRatings()} onPress={() => { showRatings.set(!showRatings()); void saveSourceState(ratingSources(), actorSources()); }} color={showRatings() ? COLORS.amber : COLORS.faint} />
           <Chip label={showReviews() ? L("评价显示：开", "Reviews: on") : L("评价显示：关", "Reviews: off")} active={showReviews()} onPress={() => { showReviews.set(!showReviews()); void saveSourceState(ratingSources(), actorSources()); }} color={showReviews() ? COLORS.amber : COLORS.faint} />
           <Chip label={syncDouban() ? L("豆瓣同步：开", "Douban sync: on") : L("豆瓣同步：关", "Douban sync: off")} active={syncDouban()} onPress={() => { syncDouban.set(!syncDouban()); void saveSourceState(ratingSources(), actorSources()); }} color={syncDouban() ? COLORS.sage : COLORS.faint} />
+        </View>
+        <View class="flex-row flex-wrap items-center gap-2">
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>简介停留</Text>
+          <Input
+            value={hoverDelay()}
+            onChange={({ value }) => hoverDelay.set(value.replace(/[^0-9.]/g, ""))}
+            placeholder="1"
+            style={{ width: 54, borderWidth: 1, borderColor: COLORS.line, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, color: COLORS.text, fontSize: 11, backgroundColor: "#11100d" }}
+          />
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>秒后显示简介</Text>
         </View>
         <Text style={{ fontSize: 9, color: COLORS.faint }}>{L("显示控制只影响界面；豆瓣同步控制详情页「保存修改」是否默认推送豆瓣。", "Display options affect the UI only; Douban sync controls whether detail edits are pushed by default.")}</Text>
       </View>

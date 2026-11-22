@@ -314,7 +314,7 @@ function App() {
             <View class="flex-1 flex-col min-w-0">
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
-                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={ratingOrder(model().settings)} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
+                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={ratingOrder(model().settings)} hoverDelay={Math.max(0.2, Number(model().settings.hover_delay || "1")) * 1000} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
                 </If>
                 <If when={view() === "series"}>
                   <SeriesPage series={model().series} onOpen={openWork} />
@@ -332,6 +332,7 @@ function App() {
                     onOpen={openRec}
                     onLibrary={() => go("library")}
                     ratingSources={ratingOrder(model().settings)}
+                    hoverDelay={Math.max(0.2, Number(model().settings.hover_delay || "1")) * 1000}
                   />
                     )}
                   </Each>
