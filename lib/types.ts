@@ -84,6 +84,7 @@ export interface Stats {
 export interface CastMember {
   name: string;
   person_id?: string | null;
+  image_url?: string;
 }
 
 export interface PersonWork {

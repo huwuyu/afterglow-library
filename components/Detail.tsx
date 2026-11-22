@@ -143,8 +143,12 @@ export function WorkDetail(props: {
                     class="flex-row items-center gap-2 rounded-full border border-[#3a3125] py-1.5 pl-1.5 pr-3 active:bg-[#211b14]"
                     style={{ backgroundColor: "#15120e" }}
                   >
-                    <View class="items-center justify-center rounded-full" style={{ width: 26, height: 26, backgroundColor: "#2b241a" }}>
-                      <Text style={{ fontFamily: "Songti SC", fontSize: 12, color: COLORS.amberSoft }}>{a().name.slice(0, 1)}</Text>
+                    <View class="items-center justify-center rounded-full overflow-hidden" style={{ width: 28, height: 28, backgroundColor: "#2b241a" }}>
+                      {a().image_url ? (
+                        <Image src={asset(a().image_url || "")} style={{ width: 28, height: 28, objectFit: "cover" }} />
+                      ) : (
+                        <Text style={{ fontFamily: "Songti SC", fontSize: 12, color: COLORS.amberSoft }}>{a().name.slice(0, 1)}</Text>
+                      )}
                     </View>
                     <Text style={{ fontSize: 10, color: COLORS.text }}>{a().name}</Text>
                   </View>

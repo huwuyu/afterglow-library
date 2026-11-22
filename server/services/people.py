@@ -16,13 +16,34 @@ def _serialize(row: sqlite3.Row) -> dict[str, Any]:
     return d
 
 
+def ensure_basic(conn: sqlite3.Connection, name: str) -> Optional[sqlite3.Row]:
+    row = conn.execute("SELECT * FROM people WHERE name=? ORDER BY updated_at DESC LIMIT 1", (name,)).fetchone()
+    if row:
+        return row
+    data = douban.person_thumbnail(name)
+    if not data:
+        return None
+    pid = "db:" + (data.get("douban_id") or name)
+    conn.execute(
+        """INSERT INTO people(id,name,douban_id,imdb_id,image_url,bio,source,known_for_json,updated_at)
+           VALUES (?,?,?,?,?,?,?, '[]', CURRENT_TIMESTAMP)
+           ON CONFLICT(id) DO UPDATE SET image_url=COALESCE(NULLIF(excluded.image_url,''),people.image_url),
+           bio=COALESCE(NULLIF(excluded.bio,''),people.bio), updated_at=CURRENT_TIMESTAMP""",
+        (pid, data.get("name") or name, data.get("douban_id"), data.get("imdb_id"),
+         data.get("image_url", ""), data.get("bio", ""), "douban"),
+    )
+    return conn.execute("SELECT * FROM people WHERE id=?", (pid,)).fetchone()
+
+
 def resolve_by_name(conn: sqlite3.Connection, name: str) -> Optional[dict[str, Any]]:
     name = (name or "").strip()
     if not name:
         return None
     row = conn.execute("SELECT * FROM people WHERE name=? ORDER BY updated_at DESC LIMIT 1", (name,)).fetchone()
     if row:
-        return _serialize(row)
+        works = json_load(row["known_for_json"], [])
+        if works:
+            return _serialize(row)
     data = douban.search_person(name)
     if not data:
         return None
@@ -64,7 +85,11 @@ def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any]) -> list[dict[s
                 conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
                              (json.dumps(meta, ensure_ascii=False), work["id"]))
     out = []
-    for name in names[:10]:
-        row = conn.execute("SELECT id FROM people WHERE name=? ORDER BY updated_at DESC LIMIT 1", (name,)).fetchone()
-        out.append({"name": name, "person_id": row["id"] if row else None})
+    for name in names[:6]:
+        row = ensure_basic(conn, name)
+        out.append({
+            "name": name,
+            "person_id": row["id"] if row else None,
+            "image_url": library.image_url(row["image_url"] or "") if row else "",
+        })
     return out

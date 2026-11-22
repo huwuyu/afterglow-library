@@ -489,3 +489,34 @@ def personage_bio(douban_id: str) -> str:
     except Exception:
         pass
     return ""
+
+
+def person_thumbnail(name: str) -> Optional[dict[str, Any]]:
+    """One lightweight search: id, photo, short info. No filmography call."""
+    name = (name or "").strip()
+    if not name:
+        return None
+    data = _get_json(f"{API}/search", {"q": name, "type": "celebrity", "count": 4})
+    if not data:
+        return None
+    for item in (data.get("subjects") or {}).get("items", []):
+        target = item.get("target") or {}
+        if target.get("subtype") != "person":
+            continue
+        if str(target.get("title") or "").strip() != name:
+            continue
+        extra = target.get("extra") or {}
+        info = extra.get("info") or []
+        imdb_id = ""
+        for pair in info:
+            if isinstance(pair, list) and len(pair) >= 2 and "IMDb" in str(pair[0]):
+                imdb_id = str(pair[1]).strip()
+        cover = (target.get("cover") or {}).get("large") or {}
+        return {
+            "douban_id": str(target.get("id") or ""),
+            "name": name,
+            "image_url": str(cover.get("url") or ""),
+            "bio": str(extra.get("short_info") or "").strip(),
+            "imdb_id": imdb_id,
+        }
+    return None
