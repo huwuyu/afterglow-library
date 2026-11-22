@@ -99,6 +99,8 @@ def search(title: str, original_title: str = "", year: Optional[int] = None,
                     _norm(candidate) in _norm(label) or _norm(label) in _norm(candidate)
                 ):
                     score = max(score, 5)
+            if not score and year and item_year == year:
+                score = 1
             if not score:
                 continue
             if year and item_year:
