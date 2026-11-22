@@ -113,6 +113,8 @@ def details(tmdb_id: int, media_type: str, lang: str = "zh-CN") -> Optional[dict
 
 def full(title: str, original_title: str = "", year: Optional[int] = None,
          media_type: str = "movie") -> Optional[dict[str, Any]]:
+    if media_type not in ("movie", "tv"):
+        return None
     found = search(title, original_title, year, media_type)
     if not found:
         return None

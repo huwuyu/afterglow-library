@@ -482,7 +482,7 @@ def rebuild_movie_series(conn: sqlite3.Connection) -> None:
 def preview(media_type: str, douban_id: str = "", title: str = "", year: int = 0,
             enrich: int = 1) -> dict[str, Any]:
     data = None
-    if tmdb.configured():
+    if tmdb.configured() and media_type in ("movie", "tv"):
         tmdb_data = tmdb.full(title, title, year or None, media_type)
         if tmdb_data:
             data = library.apply_tmdb({"media_type": media_type, "title": title, "year": year or None,
@@ -534,7 +534,9 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         warnings: list[str] = []
         original_cover = work.get("cover_url", "")
         tmdb_data = tmdb.full(work.get("title", ""), work.get("original_title", ""),
-                              work.get("year"), work.get("media_type", "movie")) if "tmdb" in sources and tmdb.configured() else None
+                              work.get("year"), work.get("media_type", "movie")) if (
+            "tmdb" in sources and tmdb.configured() and work.get("media_type") in ("movie", "tv")
+        ) else None
         merged = library.apply_tmdb(work, tmdb_data) if tmdb_data else dict(work)
         if original_cover:
             merged["cover_url"] = original_cover

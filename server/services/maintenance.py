@@ -35,17 +35,18 @@ def stats() -> dict[str, Any]:
                       SUM(CASE WHEN summary_zh <> '' THEN 1 ELSE 0 END) AS zh_done,
                       SUM(CASE WHEN summary_en <> '' THEN 1 ELSE 0 END) AS en_done,
                       SUM(CASE WHEN rt_rating IS NOT NULL THEN 1 ELSE 0 END) AS rt_done,
-                      SUM(CASE WHEN tmdb_rating IS NOT NULL THEN 1 ELSE 0 END) AS tmdb_done,
+                      SUM(CASE WHEN tmdb_rating IS NOT NULL AND media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_done,
+                      SUM(CASE WHEN media_type IN ('movie','tv') THEN 1 ELSE 0 END) AS tmdb_total,
                       SUM(CASE WHEN json_valid(metadata_json) AND json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) > 0 THEN 1 ELSE 0 END) AS actors_done,
                       SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS unknown,
                       SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL OR summary_en = '' OR summary_en IS NULL OR rt_rating IS NULL THEN 1 ELSE 0 END) AS pending
                FROM works WHERE douban_id IS NOT NULL AND douban_id <> ''"""
         ).fetchone()
-    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "rt_done", "tmdb_done", "actors_done", "unknown", "pending")}
+    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "rt_done", "tmdb_done", "tmdb_total", "actors_done", "unknown", "pending")}
     data["zh_pending"] = max(0, data["total"] - data["zh_done"])
     data["en_pending"] = max(0, data["total"] - data["en_done"])
     data["rt_pending"] = max(0, data["total"] - data["rt_done"])
-    data["tmdb_pending"] = max(0, data["total"] - data["tmdb_done"])
+    data["tmdb_pending"] = max(0, data["tmdb_total"] - data["tmdb_done"])
     data["actors_pending"] = max(0, data["total"] - data["actors_done"])
     data["solidified"] = data["douban"] + data["imdb"]
     return data
@@ -144,7 +145,7 @@ def _run(limit: int, force: bool) -> None:
                 if "rt" in sources:
                     needs.append("rt_rating IS NULL")
                 if "tmdb" in sources:
-                    needs.append("(tmdb_id IS NULL OR tmdb_rating IS NULL OR summary_zh='' OR summary_en='')")
+                    needs.append("(media_type IN ('movie','tv') AND (tmdb_id IS NULL OR tmdb_rating IS NULL OR summary_zh='' OR summary_en=''))")
                 if "actors" in sources:
                     actor_needs = ["(NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0)"]
                     if "douban" in actor_sources:
@@ -171,7 +172,7 @@ def _run(limit: int, force: bool) -> None:
             tmdb_changed = False
             actors_done = False
             tmdb_data = None
-            if "tmdb" in sources and tmdb.configured():
+            if "tmdb" in sources and tmdb.configured() and row["media_type"] in ("movie", "tv"):
                 tmdb_data = tmdb.full(row["title"], row["original_title"], row["year"], row["media_type"])
                 if tmdb_data:
                     with db() as conn:

@@ -235,7 +235,7 @@ export function WorkDetail(props: {
               <View class="flex-row flex-wrap items-center gap-2">
                 <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.4 }}>来源</Text>
                 <Chip label="主资料" active={sourceTab() === "main"} onPress={() => openSourceTab("main")} color={COLORS.amber} />
-                <Each of={sourceRows()} key={(row: any) => row.source}>
+                <Each of={sourceRows().filter((row: any) => w.media_type === "movie" || w.media_type === "tv" || row.source !== "tmdb")} key={(row: any) => row.source}>
                   {(row) => (
                     <Chip testID={`source-tab-${row().source}`} label={({ tmdb: "TMDB", douban: "豆瓣", imdb: "IMDb", rt: "烂番茄" } as Record<string, string>)[row().source] || row().source} active={sourceTab() === row().source} onPress={() => openSourceTab(row().source)} color={row().status === "ok" ? COLORS.sage : COLORS.faint} />
                   )}
