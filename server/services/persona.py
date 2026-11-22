@@ -95,7 +95,7 @@ def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
         rating = e.get("rating")
         weight = 1.0
         if status == "done":
-            weight = (float(rating) / 10.0) if rating else 0.72
+            weight = (float(rating) / 10.0) if rating else 0.35
         elif status == "doing":
             weight = 0.55
         elif status == "wish":

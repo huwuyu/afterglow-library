@@ -135,7 +135,7 @@ def recommendations(conn: sqlite3.Connection, limit: int = 10, refresh: bool = F
     for w in library:
         e = w.get("entry") or {}
         rating = e.get("rating")
-        weight = (float(rating) / 10.0) if rating else (0.72 if e.get("status") == "done" else 0.32)
+        weight = (float(rating) / 10.0) if rating else (0.45 if e.get("status") == "done" else 0.22)
         tokens = _work_tokens(w)
         for k, v in tokens.items():
             profile[k] += v * max(weight, 0.1)
