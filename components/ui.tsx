@@ -95,9 +95,11 @@ export function Chip(props: {
   onPress?: () => void;
   color?: string;
   count?: number;
+  testID?: string;
 }) {
   return (
     <View
+      testID={props.testID}
       onPress={props.onPress}
       role={props.onPress ? "button" : undefined}
       class="flex-row items-center gap-2 rounded-full border transition-colors"

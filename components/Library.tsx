@@ -2,6 +2,16 @@ import { Text, View, computed, signal } from "nsh";
 import { Button, Chip, COLORS, EmptyState, Eyebrow, WorkCard } from "./ui";
 import type { Stats, Work } from "../lib/types";
 
+const DECADES = [
+  { key: "all", label: "全部年代" },
+  { key: "2020", label: "2020s" },
+  { key: "2010", label: "2010s" },
+  { key: "2000", label: "2000s" },
+  { key: "1990", label: "1990s" },
+  { key: "1980", label: "1980s" },
+  { key: "older", label: "更早" },
+];
+
 export function Library(props: {
   works: Work[];
   stats: Stats;
@@ -13,18 +23,48 @@ export function Library(props: {
   const section = signal<"movie" | "book">("movie");
   const typeFilter = signal<string>("all");
   const statusFilter = signal<string>("all");
-  const filtered = computed(() => {
+  const decadeFilter = signal<string>("all");
+  const genreFilter = signal<string>("all");
+  const baseWorks = computed(() => {
     const sec = section();
     const t = typeFilter();
-    const s = statusFilter();
     return props.works.filter((w) => {
       if (sec === "book" && w.media_type !== "book") return false;
       if (sec === "movie" && w.media_type !== "movie" && w.media_type !== "tv") return false;
       if (t !== "all" && w.media_type !== t) return false;
+      return true;
+    });
+  });
+  const filtered = computed(() => {
+    const d = decadeFilter();
+    const g = genreFilter();
+    const s = statusFilter();
+    return baseWorks().filter((w) => {
+      if (d !== "all") {
+        const y = Number(w.year || 0);
+        if (d === "older" ? !(y > 0 && y < 1980) : Math.floor(y / 10) * 10 !== Number(d)) return false;
+      }
+      if (g !== "all" && !(w.genres || []).includes(g)) return false;
       if (s !== "all" && w.entry?.status !== s) return false;
       return true;
     });
   });
+  const genreOptions = computed(() => {
+    const counts: Record<string, number> = {};
+    for (const w of baseWorks()) {
+      for (const g of w.genres || []) counts[g] = (counts[g] || 0) + 1;
+    }
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 18).map(([name, count]) => ({ name, count }));
+  });
+  const decadeCount = (key: string) => {
+    if (key === "all") return baseWorks().length;
+    return baseWorks().filter((w) => {
+      const y = Number(w.year || 0);
+      return key === "older" ? y > 0 && y < 1980 : Math.floor(y / 10) * 10 === Number(key);
+    }).length;
+  };
+  const activeFilterCount = () => (decadeFilter() !== "all" ? 1 : 0) + (genreFilter() !== "all" ? 1 : 0) + (statusFilter() !== "all" ? 1 : 0);
+  const resetFilters = () => { decadeFilter.set("all"); genreFilter.set("all"); statusFilter.set("all"); };
 
   const movieCount = () => (props.stats.by_type.movie?.total ?? 0) + (props.stats.by_type.tv?.total ?? 0);
   const bookCount = () => props.stats.by_type.book?.total ?? 0;
@@ -71,7 +111,7 @@ export function Library(props: {
           <View class="flex-row items-center gap-2 rounded-full border border-[#3b3228] p-1" style={{ backgroundColor: "#15120e" }}>
             <View
               testID="library-movies"
-              onPress={() => { section.set("movie"); typeFilter.set("all"); }}
+              onPress={() => { section.set("movie"); typeFilter.set("all"); resetFilters(); }}
               role="button"
               class="rounded-full px-4 py-2"
               style={{ backgroundColor: section() === "movie" ? COLORS.text : "transparent" }}
@@ -82,7 +122,7 @@ export function Library(props: {
             </View>
             <View
               testID="library-books"
-              onPress={() => { section.set("book"); typeFilter.set("all"); }}
+              onPress={() => { section.set("book"); typeFilter.set("all"); resetFilters(); }}
               role="button"
               class="rounded-full px-4 py-2"
               style={{ backgroundColor: section() === "book" ? COLORS.text : "transparent" }}
@@ -105,9 +145,9 @@ export function Library(props: {
           <View class="flex-row flex-wrap items-center gap-2">
             {section() === "movie" ? (
               <>
-                <Chip label="全部" active={typeFilter() === "all"} onPress={() => typeFilter.set("all")} count={typeCount("all")} />
-                <Chip label="电影" active={typeFilter() === "movie"} onPress={() => typeFilter.set("movie")} color={COLORS.amber} count={typeCount("movie")} />
-                <Chip label="剧集" active={typeFilter() === "tv"} onPress={() => typeFilter.set("tv")} color={COLORS.sage} count={typeCount("tv")} />
+                <Chip label="全部" active={typeFilter() === "all"} onPress={() => { typeFilter.set("all"); decadeFilter.set("all"); genreFilter.set("all"); }} count={typeCount("all")} />
+                <Chip label="电影" active={typeFilter() === "movie"} onPress={() => { typeFilter.set("movie"); decadeFilter.set("all"); genreFilter.set("all"); }} color={COLORS.amber} count={typeCount("movie")} />
+                <Chip label="剧集" active={typeFilter() === "tv"} onPress={() => { typeFilter.set("tv"); decadeFilter.set("all"); genreFilter.set("all"); }} color={COLORS.sage} count={typeCount("tv")} />
               </>
             ) : (
               <Chip label="全部图书" active onPress={() => {}} count={bookCount()} color={COLORS.clay} />
@@ -121,6 +161,49 @@ export function Library(props: {
                 onPress={() => statusFilter.set(s)}
               />
             ))}
+          </View>
+        </View>
+
+        <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#15120e" }}>
+          <View class="flex-row items-center justify-between gap-3">
+            <View class="flex-row items-center gap-2">
+              <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.4 }}>年代</Text>
+              <Each of={DECADES} key={(d: any) => d.key}>
+                {(d) => (
+                  <Chip
+                    testID={`decade-${d().key}`}
+                    label={d().label}
+                    active={decadeFilter() === d().key}
+                    onPress={() => decadeFilter.set(d().key)}
+                    count={decadeCount(d().key)}
+                    color={COLORS.sage}
+                  />
+                )}
+              </Each>
+            </View>
+            {activeFilterCount() ? (
+              <View onPress={resetFilters} role="button" class="rounded-full border border-[#4a3d2a] px-2.5 py-1">
+                <Text style={{ fontSize: 9, color: COLORS.amber }}>清除筛选</Text>
+              </View>
+            ) : null}
+          </View>
+          <View class="flex-row items-start gap-2">
+            <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.4, marginTop: 8 }}>类型</Text>
+            <View class="flex-row flex-wrap gap-2 flex-1">
+              <Chip label="全部类型" active={genreFilter() === "all"} onPress={() => genreFilter.set("all")} />
+              <Each of={genreOptions()} key={(g: any) => g.name}>
+                {(g) => (
+                  <Chip
+                    testID={`genre-${g().name}`}
+                    label={g().name}
+                    active={genreFilter() === g().name}
+                    onPress={() => genreFilter.set(g().name)}
+                    count={g().count}
+                    color={COLORS.plum}
+                  />
+                )}
+              </Each>
+            </View>
           </View>
         </View>
 

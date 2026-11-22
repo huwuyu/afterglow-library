@@ -48,7 +48,11 @@ test("switches the library between film and books", async () => {
   await app.press("id:library-books");
   await app.waitFor("text:全部图书", { timeout: 5000 });
   expect(app.texts()).toContain("图书藏品");
+  expect(app.texts()).toContain("年代");
+  expect(app.texts()).toContain("类型");
+  await app.press("id:decade-2020");
   await app.press("id:library-movies");
+  await app.press("id:genre-剧情");
   await app.waitFor("text:影视藏品", { timeout: 5000 });
 });
 
