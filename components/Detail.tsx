@@ -127,11 +127,7 @@ export function WorkDetail(props: {
                 <Text style={{ fontFamily: "Songti SC", fontSize: 27, lineHeight: 33, color: "#f3ead9", fontWeight: "600", textShadow: "0 2px 12px rgba(0,0,0,0.8)" }}>{w.title}</Text>
                 <Text style={{ fontSize: 9, color: "#cbbda7", letterSpacing: 1.6, paddingTop: 4 }}>{[w.year, mediaLabel(w.media_type)].filter(Boolean).join("  ·  ")}</Text>
               </View>
-              {w.entry ? (
-                <View class="pt-3">
-                  <StatusPill status={w.entry.status} type={w.media_type} />
-                </View>
-              ) : null}
+
             </View>
 
             <View class="flex-1 gap-4 min-w-0 md:pl-2">
