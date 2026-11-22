@@ -1,6 +1,6 @@
 import { Scroll, Text, View, computed, mount, signal } from "nsh";
-import { importDouban, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork } from "./lib/api";
-import type { Bootstrap, ImportResult, Recommendation, Series, Work } from "./lib/types";
+import { importDouban, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync } from "./lib/api";
+import type { Bootstrap, ImportResult, Recommendation, Series, SyncResult, Work } from "./lib/types";
 import { MobileNav, Sidebar, TopBar } from "./components/Shell";
 import { Library } from "./components/Library";
 import { SeriesPage } from "./components/Series";
@@ -9,6 +9,7 @@ import { ImportPage } from "./components/ImportPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { SearchOverlay } from "./components/SearchOverlay";
 import { WorkDetail, RecommendationDetail } from "./components/Detail";
+import { RatingDialog } from "./components/RatingDialog";
 import { COLORS, BrandMark } from "./components/ui";
 
 function App() {
@@ -17,6 +18,9 @@ function App() {
   const view = signal<any>("library");
   const selectedId = signal<number | null>(null);
   const selectedRec = signal<Recommendation | null>(null);
+  const ratingRec = signal<Recommendation | null>(null);
+  const syncResult = signal<SyncResult | null>(null);
+  const syncing = signal(false);
   const returnView = signal<any>("library");
   const searchOpen = signal(false);
   const recs = signal<Recommendation[]>([]);
@@ -91,9 +95,15 @@ function App() {
     const w = selectedWork();
     if (!w) return;
     try {
-      await patchEntry(w.id, patch);
+      const res = await patchEntry(w.id, patch);
       await refresh();
-      notify("批注已保存");
+      if (res?.sync && !res.sync.ok) {
+        notify("本地已保存；豆瓣同步失败：" + (res.sync.message || "请检查登录"));
+      } else if (res?.sync?.ok) {
+        notify(res.sync.warning || "已保存并同步到豆瓣");
+      } else {
+        notify("批注已保存到本地");
+      }
     } catch (e: any) {
       notify(e?.message || "保存失败");
       throw e;
@@ -113,6 +123,24 @@ function App() {
     }
   };
 
+  const refreshDetails = async (persist: boolean) => {
+    const w = selectedWork();
+    if (!w) return null;
+    try {
+      const res = await refreshWork(w.id, persist);
+      if (persist) {
+        await refresh();
+        notify("资料已刷新并固化");
+      } else {
+        notify("已实时拉取豆瓣简介");
+      }
+      return res;
+    } catch (e: any) {
+      notify(e?.message || "资料刷新失败");
+      return null;
+    }
+  };
+
   const enrich = async () => {
     const w = selectedWork();
     if (!w) return;
@@ -126,13 +154,18 @@ function App() {
     }
   };
 
-  const acceptRec = async (rec: Recommendation, status: string) => {
+  const acceptRec = async (rec: Recommendation, status: string, rating: number | null = null, review = "") => {
     recSaving.set(rec.candidate_id);
     try {
-      await saveRecommendation(rec.candidate_id, { status, rating: null, review: "" });
+      const res = await saveRecommendation(rec.candidate_id, { status, rating, review, sync_remote: true });
       recs.update((list) => list.filter((x) => x.candidate_id !== rec.candidate_id));
+      ratingRec.set(null);
       await refresh();
-      notify(status === "done" ? "已标记看过，加入图书馆" : "已加入想看");
+      if (res?.sync && !res.sync.ok) {
+        notify("已加入图书馆；豆瓣同步失败：" + (res.sync.message || "请检查登录"));
+      } else {
+        notify(status === "done" ? "已标记看过，加入图书馆" : "已加入想看");
+      }
       if (view() === "rec") go("discover");
     } catch (e: any) {
       notify(e?.message || "操作失败");
@@ -141,14 +174,55 @@ function App() {
     }
   };
 
+  const requestRecSave = (rec: Recommendation, status: string) => {
+    if (status === "done") {
+      ratingRec.set(rec);
+      return;
+    }
+    void acceptRec(rec, status);
+  };
+
+  const runSync = async () => {
+    syncing.set(true);
+    try {
+      const res = await syncDoubanApi();
+      syncResult.set(res as SyncResult);
+      await refresh();
+      notify(`同步完成：新增 ${res.added} · 采纳 ${res.pulled} · 冲突 ${res.conflicts?.length ?? 0}`);
+    } catch (e: any) {
+      notify(e?.message || "豆瓣同步失败");
+    } finally {
+      syncing.set(false);
+    }
+  };
+
+  const resolveOne = async (workId: number, choice: string) => {
+    try {
+      const res = await resolveSync(workId, choice);
+      if (!res.ok) {
+        notify(res.message || "冲突处理失败");
+        return res;
+      }
+      syncResult.update((r) => r ? { ...r, conflicts: r.conflicts.filter((c) => c.work_id !== workId) } : r);
+      await refresh();
+      notify(res.message || "冲突已处理");
+      return res;
+    } catch (e: any) {
+      notify(e?.message || "冲突处理失败");
+      throw e;
+    }
+  };
+
   const doLogin = async (cookie: string, userId: string) => {
     const res = await loginDouban(cookie, userId);
     await refresh();
+    await runSync();
     return res;
   };
 
   const doLogout = async () => {
     await logoutDouban();
+    syncResult.set(null);
     await refresh();
   };
 
@@ -157,6 +231,15 @@ function App() {
     await refresh();
     recsLoaded.set(false);
     return res as ImportResult;
+  };
+
+  const setPosterScale = async (scale: string) => {
+    try {
+      await saveSettings({ poster_scale: scale });
+      await refresh();
+    } catch (e: any) {
+      notify(e?.message || "海报设置保存失败");
+    }
   };
 
   const doSaveSettings = async (patch: any) => {
@@ -177,7 +260,7 @@ function App() {
               <TopBar view={view()} onSearch={() => searchOpen.set(true)} onImport={() => go("import")} onHome={() => go("library")} connected={model().auth.logged_in} />
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
-                  <Library works={model().works} stats={model().stats} onOpen={openWork} onImport={() => go("import")} />
+                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("import")} />
                 </If>
                 <If when={view() === "series"}>
                   <SeriesPage series={model().series} onOpen={openWork} />
@@ -191,7 +274,7 @@ function App() {
                     loading={recsLoading()}
                     savingId={recSaving()}
                     onRefresh={() => loadRecs(true)}
-                    onSave={acceptRec}
+                    onSave={requestRecSave}
                     onOpen={openRec}
                     onLibrary={() => go("library")}
                   />
@@ -206,13 +289,17 @@ function App() {
                     onLogin={doLogin}
                     onLogout={doLogout}
                     onImport={doImport}
+                    syncing={syncing()}
+                    syncResult={syncResult()}
+                    onSync={runSync}
+                    onResolve={resolveOne}
                   />
                 </If>
                 <If when={view() === "settings"}>
                   <SettingsPage data={model()} onSave={doSaveSettings} onRefresh={() => refresh()} />
                 </If>
                 <If when={view() === "detail" && !!selectedWork()}>
-                  <Each of={selectedWork() ? [selectedWork() as Work] : []} key={(w: Work) => `${w.id}:${w.entry?.updated_at || ""}:${w.imdb_rating || ""}`}>
+                  <Each of={selectedWork() ? [selectedWork() as Work] : []} key={(w: Work) => `${w.id}:${w.entry?.updated_at || ""}:${w.imdb_rating || ""}:${w.updated_at || ""}`}>
                     {(w) => (
                       <WorkDetail
                         work={w()}
@@ -221,7 +308,9 @@ function App() {
                         onSave={saveEntry}
                         onRemove={removeEntry}
                         onEnrich={enrich}
+                        onRefreshDetails={refreshDetails}
                         onOpen={openWork}
+                        canSync={model().auth.logged_in && !!w().douban_id}
                       />
                     )}
                   </Each>
@@ -233,7 +322,7 @@ function App() {
                         rec={r()}
                         profileName={model().profile.name}
                         onBack={() => go("discover")}
-                        onSave={(status: string) => acceptRec(r(), status)}
+                        onSave={(status: string) => requestRecSave(r(), status)}
                       />
                     )}
                   </Each>
@@ -247,6 +336,19 @@ function App() {
                 onAdded={() => { void refresh(); }}
                 notify={notify}
               />
+            </If>
+            <If when={ratingRec()}>
+              <Each of={ratingRec() ? [ratingRec() as Recommendation] : []} key={(r: Recommendation) => r.candidate_id}>
+                {(r) => (
+                  <RatingDialog
+                    rec={r()}
+                    saving={recSaving() === r().candidate_id}
+                    onSkip={() => { void acceptRec(r(), "done"); }}
+                    onSave={(rating: number | null, review: string) => { void acceptRec(r(), "done", rating, review); }}
+                    onClose={() => ratingRec.set(null)}
+                  />
+                )}
+              </Each>
             </If>
             <If when={toast()}>
               <View

@@ -190,7 +190,8 @@ def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
         summary += f"\n\n你自己的注解：{note}"
 
     shadow = ""
-    low_media = min(media_mix, key=lambda x: x["count"])
+    active_mix = [m for m in media_mix if m["type"] != "music"] or media_mix
+    low_media = min(active_mix, key=lambda x: x["count"])
     if low_media["count"] <= 3:
         shadow = f"你的{low_media['label']}区还很空。也许下一次，去一个完全陌生的媒介里迷路。"
     elif ratings and avg_rating > 4.5:

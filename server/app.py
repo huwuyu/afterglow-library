@@ -20,9 +20,9 @@ from pydantic import BaseModel, Field
 
 from . import auth
 from .db import APP_ROOT, DB_PATH, IMAGE_CACHE_DIR, db, init_db, json_load, work_from_row
-from .models import EntryPatch, ImportRequest, RecommendationSave, SettingPatch, WorkCreate
-from .providers import douban, imdb
-from .services import library, persona, recommend
+from .models import EntryPatch, ImportRequest, RecommendationSave, SettingPatch, SyncResolve, WorkCreate
+from .providers import douban, douban_write, imdb
+from .services import douban_sync, library, persona, recommend
 
 APP_NAME = "拾光 Afterglow"
 VERSION = "1.0.0"
@@ -186,9 +186,18 @@ def create_work(body: WorkCreate) -> dict[str, Any]:
         library.upsert_entry(conn, work_id, {
             "status": body.status, "rating": body.rating, "review": body.review, "favorite": False,
         })
+        sync_result = None
+        created = library.get_work(conn, work_id)
+        if body.sync_remote and auth.cookie() and created and created.get("douban_id") and body.status != "dropped":
+            sync_result = douban_write.set_interest(
+                created.get("media_type", body.media_type), str(created["douban_id"]),
+                body.status, body.rating, body.review,
+            )
+            if sync_result.get("ok"):
+                library.set_remote_snapshot(conn, work_id, library.entry_state(created.get("entry")))
         refresh_profile(conn)
         work = library.get_work(conn, work_id)
-        return {"ok": True, "work": work, "douban": douban_ok}
+        return {"ok": True, "work": work, "douban": douban_ok, "sync": sync_result}
 
 
 @app.patch("/api/works/{work_id}/entry")
@@ -205,8 +214,16 @@ def patch_entry(work_id: int, body: EntryPatch) -> dict[str, Any]:
         if incoming.get("status") not in ("done", "wish", "doing", "dropped"):
             raise HTTPException(400, "状态不正确")
         library.upsert_entry(conn, work_id, incoming)
+        sync_result = None
+        if body.sync_remote and auth.cookie() and work.get("douban_id") and incoming.get("status") != "dropped":
+            sync_result = douban_write.set_interest(
+                work.get("media_type", "movie"), str(work["douban_id"]),
+                incoming.get("status", "wish"), incoming.get("rating"), incoming.get("review") or "",
+            )
+            if sync_result.get("ok"):
+                library.set_remote_snapshot(conn, work_id, library.entry_state(incoming))
         refresh_profile(conn)
-        return {"ok": True, "work": library.get_work(conn, work_id)}
+        return {"ok": True, "work": library.get_work(conn, work_id), "sync": sync_result}
 
 
 @app.delete("/api/works/{work_id}/entry")
@@ -279,8 +296,17 @@ def save_recommendation(candidate_id: int, body: RecommendationSave) -> dict[str
             work_id = existing
         else:
             work_id = recommend.save_recommendation(conn, candidate_id, body.status, body.rating, body.review)
+        sync_result = None
+        saved = library.get_work(conn, work_id) if work_id else None
+        if body.sync_remote and auth.cookie() and saved and saved.get("douban_id") and body.status != "dropped":
+            sync_result = douban_write.set_interest(
+                saved.get("media_type", "movie"), str(saved["douban_id"]),
+                body.status, body.rating, body.review,
+            )
+            if sync_result.get("ok"):
+                library.set_remote_snapshot(conn, work_id, library.entry_state(saved.get("entry")))
         refresh_profile(conn)
-        return {"ok": True, "work": library.get_work(conn, work_id) if work_id else None}
+        return {"ok": True, "work": saved, "sync": sync_result}
 
 
 @app.get("/api/auth/douban/status")
@@ -355,10 +381,13 @@ def import_douban(body: ImportRequest) -> dict[str, Any]:
                             existing = library.find_existing(conn, w.get("douban_id", ""), "", w.get("title", ""), w.get("year"))
                             if existing:
                                 library.update_work(conn, existing, w)
+                                work_id = existing
                                 counters["updated"] += 1
                             else:
-                                library.insert_work(conn, w, w.get("entry"))
+                                work_id = library.insert_work(conn, w, w.get("entry"))
                                 counters["imported"] += 1
+                            if work_id and w.get("entry"):
+                                library.set_remote_snapshot(conn, work_id, library.entry_state(w.get("entry")))
                             type_count += 1
                             by_type[w.get("media_type", "")] = by_type.get(w.get("media_type", ""), 0) + 1
                         except Exception:
@@ -438,6 +467,95 @@ def rebuild_movie_series(conn: sqlite3.Connection) -> None:
         sid = conn.execute("SELECT id FROM series WHERE slug=?", (spec["slug"],)).fetchone()[0]
         for i, row in enumerate(rows, 1):
             conn.execute("UPDATE works SET series_id=?, series_order=? WHERE id=?", (sid, i, row["id"]))
+
+
+@app.get("/api/preview")
+def preview(media_type: str, douban_id: str = "", title: str = "", year: int = 0,
+            enrich: int = 1) -> dict[str, Any]:
+    data = douban.subject(media_type, douban_id) if douban_id else None
+    if not data:
+        if not title:
+            raise HTTPException(404, "无法读取豆瓣条目")
+        data = {"media_type": media_type, "title": title, "year": year or None,
+                "genres": [], "countries": [], "tags": [], "summary": "",
+                "cover_url": "", "douban_id": douban_id, "metadata": {}}
+    if enrich and media_type in ("movie", "tv"):
+        imdb_data = imdb.enrich(data, allow_headless=True)
+        if imdb_data:
+            data["imdb_id"] = imdb_data.get("imdb_id")
+            data["imdb_rating"] = imdb_data.get("imdb_rating")
+            data["imdb_votes"] = imdb_data.get("imdb_votes")
+            data["runtime_minutes"] = data.get("runtime_minutes") or imdb_data.get("imdb_runtime_minutes")
+            data["summary"] = data.get("summary") or imdb_data.get("imdb_plot") or ""
+            data["cover_url"] = data.get("cover_url") or imdb_data.get("imdb_cover") or ""
+    data["cover_url"] = library.image_url(data.get("cover_url", ""))
+    data["type_label"] = library.media_label(data.get("media_type", media_type))
+    with db() as conn:
+        existing = library.find_existing(conn, data.get("douban_id", ""), data.get("imdb_id", ""),
+                                         data.get("title", ""), data.get("year"))
+        data["library_id"] = existing
+        data["in_library"] = bool(existing)
+        data["entry"] = (library.get_work(conn, existing) or {}).get("entry") if existing else None
+    return {"work": data, "persisted": False}
+
+
+@app.post("/api/works/{work_id}/refresh")
+def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
+    with db() as conn:
+        work = library.get_work(conn, work_id)
+        if not work:
+            raise HTTPException(404, "作品不存在")
+        fresh = douban.subject(work.get("media_type", "movie"), str(work.get("douban_id") or "")) if work.get("douban_id") else None
+        if not fresh:
+            raise HTTPException(502, "豆瓣没有返回新的资料")
+        merged = dict(work)
+        for key in ("title", "original_title", "year", "creator", "creators", "genres", "countries",
+                    "languages", "tags", "summary", "cover_url", "douban_rating", "douban_votes",
+                    "runtime_minutes", "episodes_count", "seasons_count", "metadata"):
+            if fresh.get(key) not in (None, "", []):
+                merged[key] = fresh[key]
+        if work.get("media_type") in ("movie", "tv") and not merged.get("imdb_rating"):
+            imdb_data = imdb.enrich(merged, allow_headless=True)
+            if imdb_data:
+                merged["imdb_id"] = imdb_data.get("imdb_id")
+                merged["imdb_rating"] = imdb_data.get("imdb_rating")
+                merged["imdb_votes"] = imdb_data.get("imdb_votes")
+                merged["summary"] = merged.get("summary") or imdb_data.get("imdb_plot") or ""
+        if persist:
+            library.update_work(conn, work_id, merged)
+            if merged.get("imdb_rating"):
+                conn.execute(
+                    "UPDATE works SET imdb_id=?, imdb_rating=?, imdb_votes=? WHERE id=?",
+                    (merged.get("imdb_id"), merged.get("imdb_rating"), merged.get("imdb_votes"), work_id),
+                )
+            refresh_profile(conn)
+            return {"ok": True, "persisted": True, "work": library.get_work(conn, work_id)}
+        merged["cover_url"] = library.image_url(merged.get("cover_url", ""))
+        merged["type_label"] = library.media_label(merged.get("media_type", ""))
+        return {"ok": True, "persisted": False, "work": merged}
+
+
+@app.post("/api/sync/douban")
+def sync_douban(include_music: int = 0, max_items: int = 500) -> dict[str, Any]:
+    st = auth.status()
+    if not st.get("logged_in"):
+        raise HTTPException(401, "请先连接豆瓣")
+    user_id = st.get("user_id") or ""
+    with db() as conn:
+        result = douban_sync.sync(conn, user_id, include_music=bool(include_music), max_items=min(max_items, 1000))
+        refresh_profile(conn)
+        return {"ok": True, **result}
+
+
+@app.post("/api/sync/douban/resolve")
+def resolve_sync(body: SyncResolve) -> dict[str, Any]:
+    if body.choice not in ("local", "remote", "merge"):
+        raise HTTPException(400, "choice 必须是 local / remote / merge")
+    with db() as conn:
+        result = douban_sync.resolve(conn, body.work_id, body.choice)
+        refresh_profile(conn)
+        return result
+
 
 
 @app.get("/api/settings")

@@ -16,7 +16,9 @@ SELECT w.*,
        e.status AS entry_status, e.rating AS entry_rating, e.review AS entry_review,
        e.favorite AS entry_favorite, e.progress AS entry_progress,
        e.started_at AS entry_started_at, e.finished_at AS entry_finished_at,
-       e.created_at AS entry_created_at, e.updated_at AS entry_updated_at
+       e.created_at AS entry_created_at, e.updated_at AS entry_updated_at,
+       e.remote_synced_at AS entry_remote_synced_at,
+       e.remote_snapshot_json AS entry_remote_snapshot
 FROM works w
 LEFT JOIN entries e ON e.work_id = w.id
 """
@@ -201,6 +203,23 @@ def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> No
     )
 
 
+def entry_state(entry: Optional[dict[str, Any]]) -> dict[str, Any]:
+    if not entry:
+        return {"status": "wish", "rating": None, "review": ""}
+    return {
+        "status": entry.get("status") or "wish",
+        "rating": entry.get("rating"),
+        "review": entry.get("review") or "",
+    }
+
+
+def set_remote_snapshot(conn: sqlite3.Connection, work_id: int, state: dict[str, Any]) -> None:
+    conn.execute(
+        "UPDATE entries SET remote_snapshot_json=?, remote_synced_at=? WHERE work_id=?",
+        (json.dumps(state, ensure_ascii=False), datetime.utcnow().isoformat(timespec="seconds"), work_id),
+    )
+
+
 def upsert_entry(conn: sqlite3.Connection, work_id: int, entry: dict[str, Any]) -> None:
     status = entry.get("status") or "wish"
     if status not in ("done", "wish", "doing", "dropped"):
@@ -287,4 +306,5 @@ def settings(conn: sqlite3.Connection) -> dict[str, str]:
     data.setdefault("display_name", "拾光的主人")
     data.setdefault("douban_user_id", "")
     data.setdefault("persona_note", "")
+    data.setdefault("poster_scale", "standard")
     return data

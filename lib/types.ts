@@ -9,6 +9,8 @@ export interface Entry {
   review: string;
   favorite: boolean;
   progress: number;
+  remote_synced_at?: string | null;
+  remote_snapshot?: any;
   started_at?: string | null;
   finished_at?: string | null;
   created_at?: string | null;
@@ -46,6 +48,8 @@ export interface Work {
   series_works?: Work[];
   series?: Series | null;
   source?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Series {
@@ -149,6 +153,29 @@ export interface Settings {
   display_name: string;
   douban_user_id: string;
   persona_note: string;
+  poster_scale?: string;
+}
+
+export interface SyncConflict {
+  work_id: number;
+  title: string;
+  media_type: MediaType;
+  douban_id: string;
+  local: { status: string; rating: number | null; review: string };
+  remote: { status: string; rating: number | null; review: string };
+  base: { status: string; rating: number | null; review: string };
+}
+
+export interface SyncResult {
+  ok: boolean;
+  added: number;
+  pulled: number;
+  pushed: number;
+  unchanged: number;
+  pending: { work_id: number; title: string; message: string }[];
+  conflicts: SyncConflict[];
+  errors: string[];
+  remote_count: number;
 }
 
 export interface Bootstrap {

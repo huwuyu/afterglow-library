@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sqlite3
 from collections import Counter, defaultdict
 from datetime import datetime
@@ -13,6 +14,7 @@ from .library import WORK_SELECT, image_url, insert_work, media_label, serialize
 TOKEN_WEIGHTS = {"genre": 3.2, "tag": 1.8, "country": 1.1, "creator": 2.2, "decade": 0.7, "type": 0.5}
 TYPE_QUOTA = {"movie": 3, "tv": 1, "music": 2, "book": 2}
 TYPE_FALLBACK = {"movie": 3, "tv": 2, "music": 2, "book": 2}
+ALLOW_MUSIC = os.environ.get("AFTERGLOW_MUSIC", "0") == "1"
 
 
 def _tokens(genres: list[str], tags: list[str], countries: list[str], creators: list[str],
@@ -138,45 +140,54 @@ def recommendations(conn: sqlite3.Connection, limit: int = 8, refresh: bool = Fa
         for k, v in tokens.items():
             profile[k] += v * max(weight, 0.1)
 
+    def build_candidates(rows):
+        out = []
+        for row in rows:
+            c = _candidate_payload(row)
+            if c["media_type"] == "music" and not ALLOW_MUSIC:
+                continue
+            # Never recommend something already on the shelf.
+            if str(c.get("douban_id") or "") in owned_douban:
+                continue
+            if str(c.get("imdb_id") or "") in owned_imdb:
+                continue
+            if (str(c.get("title", "")).strip(), c.get("year")) in owned_titles:
+                continue
+            # Do not pad the shelf with weak TV just because the weekly chart has it.
+            if c["media_type"] == "tv" and (c.get("douban_rating") or 0) < 8.0:
+                continue
+            sim = _cosine(profile, _candidate_tokens(c))
+            quality = _quality(c)
+            # Novelty: reward media types and countries the shelf has less of.
+            media_balance = 1.0 - min(1.0, sum(1 for w in library if w["media_type"] == c["media_type"]) / max(len(library), 1))
+            score = sim * 0.72 + quality * 0.22 + media_balance * 0.06
+            best = max(library, key=lambda w: _cosine(_work_tokens(w), _candidate_tokens(c)))
+            shared = _shared_tokens(best, c)
+            # The raw cosine is a useful ranking signal but a poor percentage: map
+            # it onto a human-readable match score instead of showing 25%.
+            match = min(93.0, 60.0 + sim * 72.0 + quality * 9.0 + media_balance * 3.0)
+            out.append((score, c, best, shared, row["id"], match))
+        return out
+
+    required = ("movie", "tv", "book") + (("music",) if ALLOW_MUSIC else ())
     cand_rows = conn.execute("SELECT * FROM candidates WHERE used = 0").fetchall()
-    if not cand_rows:
+    candidates = build_candidates(cand_rows)
+    thin = any(sum(1 for c in candidates if c[1]["media_type"] == t) < 1 for t in required)
+    if thin or len(candidates) < limit * 3:
         conn.execute("UPDATE candidates SET used = 0")
-        cand_rows = conn.execute("SELECT * FROM candidates").fetchall()
-    candidates = []
-    for row in cand_rows:
-        c = _candidate_payload(row)
-        # Never recommend something already on the shelf.
-        if str(c.get("douban_id") or "") in owned_douban:
-            continue
-        if str(c.get("imdb_id") or "") in owned_imdb:
-            continue
-        if (str(c.get("title", "")).strip(), c.get("year")) in owned_titles:
-            continue
-        # Do not pad the shelf with weak TV just because the weekly chart has it.
-        if c["media_type"] == "tv" and (c.get("douban_rating") or 0) < 8.5:
-            continue
-        sim = _cosine(profile, _candidate_tokens(c))
-        quality = _quality(c)
-        # Novelty: reward media types and countries the shelf has less of.
-        media_balance = 1.0 - min(1.0, sum(1 for w in library if w["media_type"] == c["media_type"]) / max(len(library), 1))
-        score = sim * 0.72 + quality * 0.22 + media_balance * 0.06
-        best = max(library, key=lambda w: _cosine(_work_tokens(w), _candidate_tokens(c)))
-        shared = _shared_tokens(best, c)
-        # The raw cosine is a useful ranking signal but a poor percentage: map
-        # it onto a human-readable match score instead of showing 25%.
-        match = min(93.0, 60.0 + sim * 72.0 + quality * 9.0 + media_balance * 3.0)
-        candidates.append((score, c, best, shared, row["id"], match))
+        candidates = build_candidates(conn.execute("SELECT * FROM candidates").fetchall())
     candidates.sort(key=lambda x: x[0], reverse=True)
 
     # Editorial shelf: two of each medium first, so a film-heavy library does
     # not crowd books and music out of an eight-item batch. Fill the rest by score.
-    by_type = {t: [x for x in candidates if x[1]["media_type"] == t] for t in ("movie", "tv", "book", "music")}
+    types = ("movie", "tv", "book") + (("music",) if ALLOW_MUSIC else ())
+    by_type = {t: [x for x in candidates if x[1]["media_type"] == t] for t in types}
     selected: list[tuple] = []
     used_ids: set[int] = set()
     desired = {t: 2 for t in by_type}
     while len(selected) < limit:
         progressed = False
-        for t in ("movie", "tv", "book", "music"):
+        for t in types:
             if len([s for s in selected if s[1]["media_type"] == t]) >= desired[t]:
                 continue
             for item in by_type[t]:

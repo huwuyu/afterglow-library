@@ -15,6 +15,7 @@ class EntryPatch(BaseModel):
     review: Optional[str] = None
     favorite: Optional[bool] = None
     progress: Optional[float] = Field(default=None, ge=0, le=1)
+    sync_remote: Optional[bool] = None
 
 
 class WorkCreate(BaseModel):
@@ -31,6 +32,7 @@ class WorkCreate(BaseModel):
     rating: Optional[float] = Field(default=None, ge=0, le=5)
     review: str = ""
     enrich: bool = True
+    sync_remote: bool = True
 
 
 class ImportRequest(BaseModel):
@@ -43,6 +45,7 @@ class RecommendationSave(BaseModel):
     status: Status = "wish"
     rating: Optional[float] = Field(default=None, ge=0, le=5)
     review: str = ""
+    sync_remote: bool = True
 
 
 class ManualEntry(BaseModel):
@@ -56,9 +59,15 @@ class SettingPatch(BaseModel):
     douban_user_id: Optional[str] = None
     display_name: Optional[str] = None
     persona_note: Optional[str] = None
+    poster_scale: Optional[str] = None
 
 
 class ApiMessage(BaseModel):
     ok: bool = True
     message: str = ""
     data: Optional[Any] = None
+
+
+class SyncResolve(BaseModel):
+    work_id: int
+    choice: str = "local"

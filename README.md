@@ -1,6 +1,6 @@
 # 拾光 Afterglow
 
-一个 **本地优先** 的影视 / 音乐 / 图书知识库。
+一个 **本地优先** 的影视 / 图书知识库（音乐入口暂缓，数据模型保留）。
 
 它把豆瓣的作品数据、IMDb 的影视评分，以及你自己的评分、短评、已看/想看状态放在同一个房间里；再从这些藏品里推算一张「审美人格卡」，给你一份不带广告的私人策展。
 
@@ -12,12 +12,18 @@
 
 ## 现在能做什么
 
-- **三类媒介 + 剧集**：电影、剧集、音乐、图书；电影系列、图书三部曲、剧集季播都能归到「系列」页。
+- **两区 + 剧集**：电影 / 剧集 与 图书两个 tab；电影系列、图书三部曲、剧集季播都能归到「系列」页。音乐入口暂时收起。
 - **已看 / 想看 / 进行中 / 搁置**：每种媒介自动显示为「已看 / 已读 / 已听」「想看 / 想读 / 想听」。
-- **你的评分与评论**：0–5 星、短评/长评、心爱标记；详情页直接编辑。
-- **豆瓣导入**：粘贴 Cookie / Token 验证登录，或直接填用户 ID 导入公开收藏；已完成、想看、进行中都会带过来。
+- **你的评分与评论**：0–5 星、短评/长评、心爱标记；详情页直接编辑，修改后可选择同步到豆瓣。
+- **豆瓣导入 / 同步**：粘贴 Cookie / Token 验证登录，或直接填用户 ID 导入公开收藏；已完成、想看、进行中都会带过来。
+- **双向同步**：本地修改可推回豆瓣；再次同步时，豆瓣新增作品自动加入，只有一边改动时自动合并，两边都改且不一致时进入类似 Git 的冲突选择（保留本地 / 采用豆瓣 / 合并）。
+- **评分与短评**：详情页可随时修改评分、短评、状态、心爱标记；可勾选「同时同步到豆瓣」。
+- **看完即评**：在发现页点「看过」会弹出评分 / 短评对话框，也可以直接跳过。
 - **IMDb 补全**：影视作品加入时自动查 IMDb；详情页可手动「补全 IMDb」；GraphQL 被限流时回退 **Lightpanda** 读取 IMDb 页面的 JSON-LD。
-- **豆瓣搜索**：JSON API 被限流时自动回退到豆瓣 HTML 搜索页的 `window.__DATA__`，不依赖 Selenium / Chrome。
+- **豆瓣搜索 + 实时预览**：JSON API 被限流时自动回退到豆瓣 HTML 搜索页的 `window.__DATA__`；点击搜索结果会实时拉取作品简介并展示详情，不会直接跳走。
+- **简介实时 / 固化**：详情页可「实时简介」只看最新豆瓣简介，也可「刷新并固化」写入本地 SQLite。
+- **图书馆双区**：电影 / 剧集 与 图书两个 tab；音乐入口先收起（数据模型保留，不展示、不推荐）。
+- **海报大小**：图书馆海报支持小 / 中 / 大三档，设置会持久化。
 - **审美人格**：根据类型、标签、国别、创作者、年代、评分、评论长度等，生成 4 字母人格（如 `AERX · 暗房诗人`）与四条倾向轴。
 - **推荐可回流**：推荐的「想看 / 看过」可以直接转为馆藏，之后继续评分、写评论。
 - **导出**：`/api/export` 一键导出完整 JSON；`/docs` 有 OpenAPI。
@@ -29,6 +35,8 @@
 - Python 3.9+
 - [nsh CLI](https://nsh.dev/docs/installation)：`curl -fsSL https://nsh.dev/install.sh | sh`
 - 可选：Lightpanda（首次运行会从 GitHub 下载到 `.tools/lightpanda`）
+
+> 默认启动会创建 46 件演示藏品；当前工作区已经导入你的真实豆瓣数据（232 件），运行时数据库被 gitignore。
 
 ### 2. 安装后端虚拟环境
 
@@ -124,6 +132,10 @@ FastAPI (127.0.0.1:8001)
 | DELETE | `/api/works/{id}/entry` | 从图书馆移除 |
 | POST | `/api/works/{id}/enrich` | 补全 IMDb |
 | GET | `/api/search?q=&media_type=` | 豆瓣搜索 + HTML 兜底 |
+| GET | `/api/preview?media_type=&douban_id=` | 搜索结果的实时详情（不落库） |
+| POST | `/api/works/{id}/refresh?persist=1` | 刷新简介；`persist=0` 只预览不保存 |
+| POST | `/api/sync/douban` | 与豆瓣对账，返回新增 / 采纳 / 推送 / 冲突 |
+| POST | `/api/sync/douban/resolve` | 冲突选择：local / remote / merge |
 | GET | `/api/series` | 系列/季播分组 |
 | GET | `/api/profile` | 重新计算人格 |
 | GET | `/api/recommendations` | 推荐 8 件 |
@@ -142,7 +154,7 @@ FastAPI (127.0.0.1:8001)
 ```bash
 cd afterglow
 # 前端：nsh 原生 headless 引擎（不启动 Chrome/Firefox）
-nsh test App.test.tsx
+nsh test App.test.tsx   # 7 tests
 
 # 类型检查
 nsh check .
@@ -152,7 +164,7 @@ curl -s http://127.0.0.1:8001/api/health
 curl -s http://127.0.0.1:8001/api/bootstrap | python3 -m json.tool | head
 ```
 
-`nsh test` 覆盖首屏、详情页、系列页、发现页和豆瓣导入页。
+`nsh test` 覆盖首屏、详情页、系列页、发现页、豆瓣导入页、图书馆双区、搜索结果实时预览和「看过」评分弹窗。
 
 ## 项目结构
 
@@ -165,7 +177,7 @@ afterglow/
 │   ├── app.py              FastAPI 路由
 │   ├── db.py               SQLite schema / seed loader
 │   ├── auth.py             豆瓣 Cookie 凭证（0600）
-│   ├── providers/          douban.py, imdb.py
+│   ├── providers/          douban.py, douban_write.py, imdb.py
 │   ├── services/           library.py, persona.py, recommend.py
 │   ├── data/seed.json      演示数据
 │   └── static/covers/      演示封面（本地缓存）
@@ -179,6 +191,8 @@ afterglow/
 - **没有直接 fork NeoDB / Yamtrack**：它们分别覆盖了「豆瓣导入 + 全媒介 + API」或「季集追踪」，但都是偏重的 Django 服务，且没有 nsh 前端与本地人格/推荐层。这里只复用它们验证过的产品模型：条目、状态、评分、评论、系列、导入。
 - **不让模型参与推荐**：审美人格和推荐都是可解释的本地算法，符合「尽量少用 token」；也避免把私人收藏发给第三方模型。
 - **单用户、无账号体系**：这是本地房间，不是社交网络。需要多用户时再加认证，不应伪装成已支持。
+- **豆瓣写入是显式动作**：详情页默认勾选同步，可以取消；同步页会明确列出推送与冲突。豆瓣短评上限 350 字，超出部分只保留在本地。
+- **音乐暂缓**：界面暂时只展示电影 / 剧集 / 图书；音乐数据模型和 API 保留，避免以后迁移。
 - **单页本地 Web**：nsh 的 Web 目标同时保留未来打包 macOS / iOS / Android 的可能。
 
 ## 已知边界

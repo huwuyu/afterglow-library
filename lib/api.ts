@@ -43,6 +43,23 @@ export async function removeEntry(workId: number): Promise<any> {
   return request(`/api/works/${workId}/entry`, { method: "DELETE" });
 }
 
+export async function previewWork(mediaType: string, doubanId: string, title = "", year = 0): Promise<any> {
+  const params = new URLSearchParams({ media_type: mediaType, douban_id: doubanId, title, year: String(year || 0), enrich: "1" });
+  return request(`/api/preview?${params.toString()}`);
+}
+
+export async function refreshWork(workId: number, persist = true): Promise<any> {
+  return request(`/api/works/${workId}/refresh?persist=${persist ? 1 : 0}`, { method: "POST" });
+}
+
+export async function syncDouban(): Promise<any> {
+  return request("/api/sync/douban?max_items=500", { method: "POST" });
+}
+
+export async function resolveSync(workId: number, choice: string): Promise<any> {
+  return request("/api/sync/douban/resolve", { method: "POST", body: JSON.stringify({ work_id: workId, choice }) });
+}
+
 export async function enrichWork(workId: number): Promise<any> {
   return request(`/api/works/${workId}/enrich`, { method: "POST" });
 }

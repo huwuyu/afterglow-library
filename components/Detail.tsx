@@ -11,10 +11,23 @@ export function WorkDetail(props: {
   onSave: (patch: any) => Promise<void>;
   onRemove: () => Promise<void>;
   onEnrich: () => Promise<void>;
+  onRefreshDetails: (persist: boolean) => Promise<any>;
   onOpen: (id: number) => void;
+  canSync: boolean;
 }) {
   const w = props.work;
   const color = mediaColor(w.media_type);
+  const liveSummary = signal("");
+  const refreshing = signal(false);
+  const loadFresh = async (persist: boolean) => {
+    refreshing.set(true);
+    try {
+      const res = await props.onRefreshDetails(persist);
+      if (!persist && res?.work?.summary) liveSummary.set(res.work.summary);
+    } finally {
+      refreshing.set(false);
+    }
+  };
   return (
     <View class="flex-1">
       <View style={{ position: "relative", overflow: "hidden" }}>
@@ -29,8 +42,14 @@ export function WorkDetail(props: {
         <View class="p-6 md:p-9 gap-6" style={{ position: "relative" }}>
           <View class="flex-row items-center justify-between">
             <Button label="← 返回图书馆" tone="quiet" small onPress={props.onBack} />
-            <View class="flex-row items-center gap-2">
-              {w.source !== "manual" && (w.media_type === "movie" || w.media_type === "tv") ? (
+            <View class="flex-row flex-wrap items-center gap-2">
+              {w.douban_id ? (
+                <Button label={refreshing() ? "拉取中…" : "实时简介"} tone="ghost" small onPress={() => loadFresh(false)} disabled={refreshing()} />
+              ) : null}
+              {w.douban_id ? (
+                <Button label="刷新并固化" tone="line" small onPress={() => loadFresh(true)} disabled={refreshing()} />
+              ) : null}
+              {w.media_type === "movie" || w.media_type === "tv" ? (
                 <Button label="补全 IMDb" tone="line" small onPress={props.onEnrich} />
               ) : null}
               <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>ARCHIVE #{String(w.id).padStart(4, "0")}</Text>
@@ -73,13 +92,22 @@ export function WorkDetail(props: {
                 </Each>
               </View>
               <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>{w.summary || "暂无简介。"}</Text>
+              {liveSummary() ? (
+                <View class="gap-2 rounded-[14px] border border-[#4c3e2a] p-4" style={{ backgroundColor: "#1f1a13" }}>
+                  <View class="flex-row items-center justify-between">
+                    <Eyebrow color={COLORS.amber}>LIVE FROM DOUBAN</Eyebrow>
+                    <View onPress={() => loadFresh(true)} role="button"><Text style={{ fontSize: 9, color: COLORS.amber }}>固化这段简介 →</Text></View>
+                  </View>
+                  <Text style={{ fontSize: 11, lineHeight: 20, color: COLORS.amberSoft }}>{liveSummary()}</Text>
+                </View>
+              ) : null}
             </View>
           </View>
         </View>
       </View>
 
       <View class="p-6 md:p-9 pt-2 gap-8">
-        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} />
+        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} />
 
         {props.series && props.series.works?.length ? (
           <View class="gap-4 border-t border-[#2c261e] pt-6">
@@ -123,11 +151,12 @@ export function WorkDetail(props: {
   );
 }
 
-function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void> }) {
+function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean }) {
   const status = signal(props.work.entry?.status ?? "wish");
   const rating = signal(props.work.entry?.rating ?? 0);
   const review = signal(props.work.entry?.review ?? "");
   const favorite = signal(!!props.work.entry?.favorite);
+  const syncRemote = signal(true);
   const saving = signal(false);
   const removing = signal(false);
   let currentId = props.work.id;
@@ -151,6 +180,7 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
         rating: rating() || null,
         review: review(),
         favorite: favorite(),
+        sync_remote: props.canSync && syncRemote(),
       });
     } finally {
       saving.set(false);
@@ -229,9 +259,20 @@ function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>;
       </View>
 
       <View class="flex-row flex-wrap items-center justify-between gap-3">
-        <View class="flex-row items-center gap-3">
-          <Button label={saving() ? "保存中…" : "保存批注"} onPress={save} disabled={saving()} />
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>保存在本地 SQLite，不联网</Text>
+        <View class="flex-row flex-wrap items-center gap-3">
+          <Button label={saving() ? "保存中…" : "保存修改"} onPress={save} disabled={saving()} />
+          {props.canSync ? (
+            <View
+              onPress={() => syncRemote.set(!syncRemote())}
+              role="button"
+              class="flex-row items-center gap-2 rounded-full border px-3 py-1.5"
+              style={{ borderColor: syncRemote() ? COLORS.sage : COLORS.line, backgroundColor: syncRemote() ? "#1d2a24" : "transparent" }}
+            >
+              <Text style={{ fontSize: 9, color: syncRemote() ? COLORS.sage : COLORS.faint }}>{syncRemote() ? "✓ 同时同步到豆瓣" : "仅保存本地"}</Text>
+            </View>
+          ) : (
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>豆瓣未连接，仅保存本地</Text>
+          )}
         </View>
         <View
           onPress={async () => { removing.set(true); try { await props.onRemove(); } finally { removing.set(false); } }}
@@ -249,7 +290,7 @@ export function RecommendationDetail(props: {
   rec: any;
   profileName: string;
   onBack: () => void;
-  onSave: (status: string) => Promise<void>;
+  onSave: (status: string) => Promise<void> | void;
 }) {
   const c: Candidate = props.rec.work;
   const color = mediaColor(c.media_type);

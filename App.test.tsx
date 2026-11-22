@@ -2,24 +2,24 @@ import { expect, open, test } from "nsh/test";
 
 test("boots the library from the local API", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
-  await app.waitFor("text:全部藏品", { timeout: 20000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
   expect(app.texts()).toContain("图书馆");
   expect(app.texts()).toContain("拾光");
-  expect(app.texts()).toContain("全部藏品");
+  expect(app.texts()).toContain("影视藏品");
 });
 
 test("opens a work and shows the personal margin", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
-  await app.waitFor("text:全部藏品", { timeout: 20000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
   await app.press("text:漫长的季节");
   await app.waitFor("text:你的批注", { timeout: 10000 });
   expect(app.texts()).toContain("你的评分");
-  expect(app.texts()).toContain("保存批注");
+  expect(app.texts()).toContain("保存修改");
 });
 
 test("explores series and the taste portrait", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
-  await app.waitFor("text:全部藏品", { timeout: 20000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
   await app.press("系列");
   await app.waitFor("text:故事从来不止一部。", { timeout: 10000 });
   expect(app.texts()).toContain("季播剧集");
@@ -31,11 +31,48 @@ test("explores series and the taste portrait", async () => {
 
 test("opens the Douban connection screen", async () => {
   const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
-  await app.waitFor("text:全部藏品", { timeout: 20000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
   await app.press("豆瓣已连接");
   await app.waitFor("text:豆瓣已连接", { timeout: 10000 });
   expect(app.texts()).toContain("当前账户");
   expect(app.texts()).toContain("豆瓣已连接");
   expect(app.texts().filter((t) => t === "豆瓣导入").length).toBe(0);
   expect(app.texts()).toContain("HOW TO GET THE COOKIE");
+});
+
+
+test("switches the library between film and books", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.press("id:library-books");
+  await app.waitFor("text:全部图书", { timeout: 5000 });
+  expect(app.texts()).toContain("图书藏品");
+  await app.press("id:library-movies");
+  await app.waitFor("text:影视藏品", { timeout: 5000 });
+});
+
+
+test("opens a live work preview from search", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.press("text:搜索豆瓣作品");
+  await app.waitFor("text:找一部作品", { timeout: 5000 });
+  await app.type("id:search-input", "沙丘");
+  await app.press("text:搜索");
+  await app.waitFor("id:search-result-3001114", { timeout: 20000 });
+  await app.press("id:search-result-3001114");
+  await app.waitFor("text:作品详情（未加入馆藏）", { timeout: 20000 });
+  expect(app.texts()).toContain("沙丘");
+});
+
+
+test("asks for a rating after marking a recommendation watched", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.press("发现");
+  await app.waitFor("text:✓ 看过", { timeout: 20000 });
+  await app.press("text:✓ 看过 >> nth=0");
+  await app.waitFor("text:看完了，给它留句话？", { timeout: 5000 });
+  expect(app.texts()).toContain("跳过，直接标记已看");
+  await app.press("关闭");
 });

@@ -77,7 +77,9 @@ CREATE TABLE IF NOT EXISTS entries (
     started_at TEXT,
     finished_at TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    remote_snapshot_json TEXT,
+    remote_synced_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS profile (
@@ -162,9 +164,39 @@ def init_db(seed: bool = True) -> None:
     IMAGE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     with db() as conn:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
     if seed and count == 0 and SEED_PATH.exists():
         load_seed()
+    with db() as conn:
+        baseline_snapshots(conn)
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(entries)").fetchall()}
+    if "remote_snapshot_json" not in cols:
+        conn.execute("ALTER TABLE entries ADD COLUMN remote_snapshot_json TEXT")
+    if "remote_synced_at" not in cols:
+        conn.execute("ALTER TABLE entries ADD COLUMN remote_synced_at TEXT")
+
+
+def baseline_snapshots(conn: sqlite3.Connection) -> None:
+    """Treat the current local entry as the baseline on first upgrade.
+
+    Existing installations were imported from Douban; without this, the first
+    sync would report every item as a conflict. New works still get a snapshot
+    only when imported or successfully pushed.
+    """
+    rows = conn.execute("SELECT * FROM entries WHERE remote_snapshot_json IS NULL").fetchall()
+    for row in rows:
+        state = {
+            "status": row["status"], "rating": row["rating"],
+            "review": row["review"] or "",
+        }
+        conn.execute(
+            "UPDATE entries SET remote_snapshot_json=?, remote_synced_at=COALESCE(remote_synced_at, CURRENT_TIMESTAMP) WHERE work_id=?",
+            (json.dumps(state, ensure_ascii=False), row["work_id"]),
+        )
 
 
 def load_seed() -> None:
@@ -287,8 +319,11 @@ def work_from_row(row: sqlite3.Row, with_entry: bool = True) -> dict[str, Any]:
                 "finished_at": d.pop("entry_finished_at", None),
                 "created_at": d.pop("entry_created_at", None),
                 "updated_at": d.pop("entry_updated_at", None),
+                "remote_synced_at": d.pop("entry_remote_synced_at", None),
+                "remote_snapshot": d.pop("entry_remote_snapshot", None),
             }
     for k in ("entry_rating", "entry_review", "entry_favorite", "entry_progress",
-              "entry_started_at", "entry_finished_at", "entry_created_at", "entry_updated_at"):
+              "entry_started_at", "entry_finished_at", "entry_created_at", "entry_updated_at",
+              "entry_remote_synced_at", "entry_remote_snapshot"):
         d.pop(k, None)
     return d

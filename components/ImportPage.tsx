@@ -1,12 +1,12 @@
 import { Text, View, openUrl, signal } from "nsh";
 import { Input } from "nsh/base";
 import { COLORS, Button, Eyebrow, SectionTitle, Divider } from "./ui";
-import type { AuthStatus, ImportResult, Settings } from "../lib/types";
+import type { AuthStatus, ImportResult, Settings, SyncResult } from "../lib/types";
+import { SyncPanel } from "./SyncPanel";
 
 const TYPES = [
   { key: "movie", label: "电影", note: "Movie" },
   { key: "tv", label: "剧集", note: "TV" },
-  { key: "music", label: "音乐", note: "Music" },
   { key: "book", label: "图书", note: "Book" },
 ];
 
@@ -17,6 +17,10 @@ export function ImportPage(props: {
   onLogin: (cookie: string, userId: string) => Promise<any>;
   onLogout: () => Promise<any>;
   onImport: (userId: string, types: string[]) => Promise<ImportResult>;
+  syncing: boolean;
+  syncResult: SyncResult | null;
+  onSync: () => void;
+  onResolve: (workId: number, choice: string) => Promise<any>;
 }) {
   const cookie = signal("");
   const userId = signal(props.settings.douban_user_id || props.auth.user_id || "");
@@ -254,6 +258,10 @@ export function ImportPage(props: {
               </View>
             ) : null}
           </View>
+
+          <If when={props.auth.logged_in}>
+            <SyncPanel syncing={props.syncing} result={props.syncResult} onSync={props.onSync} onResolve={props.onResolve} />
+          </If>
 
           <View class="rounded-[20px] border border-[#2e281f] p-5 gap-3" style={{ backgroundColor: "#16130f" }}>
             <Eyebrow color={COLORS.amber}>DATA PIPELINE</Eyebrow>
