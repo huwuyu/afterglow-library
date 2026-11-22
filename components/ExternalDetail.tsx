@@ -3,7 +3,7 @@ import { addWork, asset, previewWork } from "../lib/api";
 import type { SearchResult, Work } from "../lib/types";
 import { Button, COLORS, Cover, Eyebrow, RatingLine } from "./ui";
 
-export function ExternalDetail(props: { item: SearchResult; onBack: () => void; onAdded: (id: number) => void }) {
+export function ExternalDetail(props: { item: SearchResult; ratingSources: string[]; onBack: () => void; onAdded: (id: number) => void }) {
   const work = signal<Work | null>(null);
   const loading = signal(true);
   const error = signal("");
@@ -66,13 +66,25 @@ export function ExternalDetail(props: { item: SearchResult; onBack: () => void; 
                 <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{work()!.title}</Text>
                 {work()!.original_title ? <Text style={{ fontFamily: "Iowan Old Style", fontSize: 15, color: COLORS.faint, fontStyle: "italic" }}>{work()!.original_title}</Text> : null}
                 <Text style={{ fontSize: 12, color: COLORS.muted }}>{[work()!.year, work()!.creator, (work()!.countries || []).join(" / ")].filter(Boolean).join("  ·  ")}</Text>
-                <RatingLine work={work()!} />
+                <RatingLine work={work()!} sources={props.ratingSources} />
                 <View class="flex-row flex-wrap gap-2">
                   <Each of={work()!.genres || []} key={(g: string) => g}>
                     {(g) => <Text style={{ fontSize: 9, color: COLORS.muted, borderWidth: 1, borderColor: COLORS.line, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3 }}>{g()}</Text>}
                   </Each>
                 </View>
-                <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>{work()!.summary || "暂无简介。"}</Text>
+                {work()!.summary_zh ? (
+                  <View class="gap-1">
+                    <Eyebrow color={COLORS.amber}>中文简介 · 豆瓣</Eyebrow>
+                    <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>{work()!.summary_zh}</Text>
+                  </View>
+                ) : null}
+                {work()!.summary_en ? (
+                  <View class="gap-1">
+                    <Eyebrow color={COLORS.sage}>ENGLISH SYNOPSIS · IMDb</Eyebrow>
+                    <Text style={{ fontFamily: "Iowan Old Style", fontSize: 12, lineHeight: 21, color: "#a79b8a", maxWidth: 760 }}>{work()!.summary_en}</Text>
+                  </View>
+                ) : null}
+                {!work()!.summary_zh && !work()!.summary_en && !work()!.summary ? <Text style={{ fontSize: 13, color: "#c3b7a5" }}>暂无简介。</Text> : null}
                 {error() ? <Text style={{ fontSize: 10, color: COLORS.clay }}>{error()}</Text> : null}
                 <View class="flex-row flex-wrap gap-2 pt-2">
                   <Button label={adding() ? "加入中…" : "＋ 加入想看"} onPress={() => add("wish")} disabled={adding()} />

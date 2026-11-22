@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 from .. import auth
 from ..db import json_load, work_from_row
-from ..providers import douban, imdb
+from ..providers import douban, imdb, rt
 
 WORK_SELECT = """
 SELECT w.*,
@@ -127,32 +127,44 @@ def find_existing(conn: sqlite3.Connection, douban_id: str = "", imdb_id: str = 
 
 def apply_imdb(conn: sqlite3.Connection, work_id: int, work: dict[str, Any]) -> dict[str, Any]:
     data = imdb.enrich(work)
-    if not data:
-        return {"ok": False, "message": "没有找到匹配的 IMDb 条目"}
-    conn.execute(
-        """UPDATE works SET imdb_id=?, imdb_rating=?, imdb_votes=?,
-           runtime_minutes=COALESCE(runtime_minutes, ?),
-           summary=CASE WHEN summary='' THEN ? ELSE summary END,
-           summary_source=CASE WHEN summary='' THEN 'imdb' ELSE summary_source END,
-           cover_url=CASE WHEN cover_url='' THEN ? ELSE cover_url END,
-           updated_at=? WHERE id=?""",
-        (
-            data.get("imdb_id"), data.get("imdb_rating"), data.get("imdb_votes"),
-            data.get("imdb_runtime_minutes"), data.get("imdb_plot") or "",
-            data.get("imdb_cover") or "", datetime.utcnow().isoformat(timespec="seconds"), work_id,
-        ),
-    )
-    return {"ok": True, "data": data}
+    rt_data = rt.find(work.get("title", ""), work.get("original_title", ""), work.get("year"),
+                      work.get("media_type", "movie")) if work.get("media_type") in ("movie", "tv") else None
+    if not data and not rt_data:
+        return {"ok": False, "message": "没有找到匹配的 IMDb / 烂番茄条目"}
+    if data:
+        conn.execute(
+            """UPDATE works SET imdb_id=?, imdb_rating=?, imdb_votes=?,
+               runtime_minutes=COALESCE(runtime_minutes, ?),
+               summary_en=CASE WHEN summary_en='' THEN ? ELSE summary_en END,
+               summary=CASE WHEN summary='' THEN ? ELSE summary END,
+               summary_source=CASE WHEN summary='' THEN 'imdb' ELSE summary_source END,
+               cover_url=CASE WHEN cover_url='' THEN ? ELSE cover_url END,
+               updated_at=? WHERE id=?""",
+            (
+                data.get("imdb_id"), data.get("imdb_rating"), data.get("imdb_votes"),
+                data.get("imdb_runtime_minutes"), data.get("imdb_plot") or "",
+                data.get("imdb_plot") or "", data.get("imdb_cover") or "",
+                datetime.utcnow().isoformat(timespec="seconds"), work_id,
+            ),
+        )
+    if rt_data:
+        conn.execute(
+            """UPDATE works SET rt_rating=?, rt_votes=?, rt_url=?, updated_at=? WHERE id=?""",
+            (rt_data.get("rt_rating"), rt_data.get("rt_votes"), rt_data.get("rt_url", ""),
+             datetime.utcnow().isoformat(timespec="seconds"), work_id),
+        )
+    return {"ok": True, "data": data, "rt": rt_data}
 
 
 def insert_work(conn: sqlite3.Connection, w: dict[str, Any], entry: Optional[dict[str, Any]] = None) -> int:
     cur = conn.execute(
         """INSERT INTO works
         (media_type,title,original_title,year,creator,creators_json,genres_json,countries_json,
-         languages_json,tags_json,summary,cover_url,douban_id,douban_url,douban_rating,douban_votes,
-         imdb_id,imdb_rating,imdb_votes,runtime_minutes,episodes_count,seasons_count,series_id,
-         series_order,source,summary_source,metadata_json)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+         languages_json,tags_json,summary,summary_zh,summary_en,rt_rating,rt_votes,rt_url,cover_url,
+         douban_id,douban_url,douban_rating,douban_votes,imdb_id,imdb_rating,imdb_votes,
+         runtime_minutes,episodes_count,seasons_count,series_id,series_order,source,
+         summary_source,metadata_json)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             w.get("media_type", "movie"), w.get("title", ""), w.get("original_title", ""),
             w.get("year"), w.get("creator", ""),
@@ -161,8 +173,9 @@ def insert_work(conn: sqlite3.Connection, w: dict[str, Any], entry: Optional[dic
             json.dumps(w.get("countries", []), ensure_ascii=False),
             json.dumps(w.get("languages", []), ensure_ascii=False),
             json.dumps(w.get("tags", []), ensure_ascii=False),
-            w.get("summary", ""), w.get("cover_url", ""), w.get("douban_id") or None,
-            w.get("douban_url", ""), w.get("douban_rating"), w.get("douban_votes"),
+            w.get("summary", ""), w.get("summary_zh", ""), w.get("summary_en", ""),
+            w.get("rt_rating"), w.get("rt_votes"), w.get("rt_url", ""), w.get("cover_url", ""),
+            w.get("douban_id") or None, w.get("douban_url", ""), w.get("douban_rating"), w.get("douban_votes"),
             w.get("imdb_id") or None, w.get("imdb_rating"), w.get("imdb_votes"),
             w.get("runtime_minutes"), w.get("episodes_count"), w.get("seasons_count"),
             w.get("series_id"), w.get("series_order"), w.get("source", "douban"),
@@ -183,7 +196,11 @@ def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> No
            year=COALESCE(?,year), creator=COALESCE(NULLIF(?,''),creator),
            creators_json=?, genres_json=?, countries_json=?, languages_json=?, tags_json=?,
            summary=COALESCE(NULLIF(?,''),summary),
+           summary_zh=COALESCE(NULLIF(?,''),summary_zh),
+           summary_en=COALESCE(NULLIF(?,''),summary_en),
            summary_source=COALESCE(NULLIF(?,''),summary_source),
+           rt_rating=COALESCE(?,rt_rating), rt_votes=COALESCE(?,rt_votes),
+           rt_url=COALESCE(NULLIF(?,''),rt_url),
            cover_url=COALESCE(NULLIF(?,''),cover_url),
            douban_id=COALESCE(NULLIF(?,''),douban_id), douban_url=COALESCE(NULLIF(?,''),douban_url),
            douban_rating=COALESCE(?,douban_rating), douban_votes=COALESCE(?,douban_votes),
@@ -198,7 +215,9 @@ def update_work(conn: sqlite3.Connection, work_id: int, w: dict[str, Any]) -> No
             json.dumps(w.get("countries", []), ensure_ascii=False),
             json.dumps(w.get("languages", []), ensure_ascii=False),
             json.dumps(w.get("tags", []), ensure_ascii=False),
-            w.get("summary", ""), w.get("summary_source", ""), w.get("cover_url", ""), w.get("douban_id", ""),
+            w.get("summary", ""), w.get("summary_zh", ""), w.get("summary_en", ""),
+            w.get("summary_source", ""), w.get("rt_rating"), w.get("rt_votes"), w.get("rt_url", ""),
+            w.get("cover_url", ""), w.get("douban_id", ""),
             w.get("douban_url", ""), w.get("douban_rating"), w.get("douban_votes"),
             w.get("imdb_id", ""), w.get("imdb_rating"), w.get("imdb_votes"),
             w.get("runtime_minutes"), w.get("episodes_count"), w.get("seasons_count"),
@@ -322,4 +341,7 @@ def settings(conn: sqlite3.Connection) -> dict[str, str]:
     data.setdefault("douban_user_id", "")
     data.setdefault("persona_note", "")
     data.setdefault("poster_scale", "standard")
+    data.setdefault("rating_sources", '["douban","imdb","rt"]')
+    data.setdefault("persist_sources", '["douban","imdb","rt"]')
+    data.setdefault("sync_douban", "1")
     return data

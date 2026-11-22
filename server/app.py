@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from . import auth
 from .db import APP_ROOT, DB_PATH, IMAGE_CACHE_DIR, db, init_db, json_load, work_from_row
 from .models import EntryPatch, ImportRequest, RecommendationSave, SettingPatch, SyncResolve, WorkCreate
-from .providers import douban, douban_write, imdb
+from .providers import douban, douban_write, imdb, rt
 from .services import douban_sync, library, maintenance, people, persona, recommend
 
 APP_NAME = "拾光 Afterglow"
@@ -487,7 +487,9 @@ def preview(media_type: str, douban_id: str = "", title: str = "", year: int = 0
             data["imdb_rating"] = imdb_data.get("imdb_rating")
             data["imdb_votes"] = imdb_data.get("imdb_votes")
             data["runtime_minutes"] = data.get("runtime_minutes") or imdb_data.get("imdb_runtime_minutes")
-            data["summary"] = data.get("summary") or imdb_data.get("imdb_plot") or ""
+            if imdb_data.get("imdb_plot"):
+                data["summary_en"] = imdb_data["imdb_plot"]
+            data["summary"] = data.get("summary") or data.get("summary_en") or ""
             data["cover_url"] = data.get("cover_url") or imdb_data.get("imdb_cover") or ""
     data["cover_url"] = library.image_url(data.get("cover_url", ""))
     data["type_label"] = library.media_label(data.get("media_type", media_type))
@@ -506,27 +508,52 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         work = library.get_work(conn, work_id)
         if not work:
             raise HTTPException(404, "作品不存在")
-        fresh = douban.subject(work.get("media_type", "movie"), str(work.get("douban_id") or "")) if work.get("douban_id") else None
-        if not fresh:
-            raise HTTPException(502, "豆瓣没有返回新的资料")
+        st = library.settings(conn)
+        try:
+            sources = set(json.loads(st.get("persist_sources") or '["douban","imdb","rt"]'))
+        except Exception:
+            sources = {"douban", "imdb", "rt"}
+        if not sources:
+            raise HTTPException(400, "没有启用任何固化来源")
+        warnings: list[str] = []
+        fresh = douban.subject(work.get("media_type", "movie"), str(work.get("douban_id") or "")) if work.get("douban_id") and "douban" in sources else None
+        if not fresh and "douban" in sources and work.get("douban_id"):
+            warnings.append("豆瓣详情暂不可用")
+        changed = bool(fresh)
         merged = dict(work)
-        for key in ("title", "original_title", "year", "creator", "creators", "genres", "countries",
-                    "languages", "tags", "summary", "cover_url", "douban_rating", "douban_votes",
-                    "runtime_minutes", "episodes_count", "seasons_count", "metadata"):
-            if fresh.get(key) not in (None, "", []):
-                merged[key] = fresh[key]
-        if fresh.get("summary"):
-            merged["summary_source"] = "douban"
-        if work.get("media_type") in ("movie", "tv") and (not merged.get("imdb_rating") or not merged.get("summary")):
+        if fresh:
+            for key in ("title", "original_title", "year", "creator", "creators", "genres", "countries",
+                        "languages", "tags", "summary", "cover_url", "douban_rating", "douban_votes",
+                        "runtime_minutes", "episodes_count", "seasons_count", "metadata"):
+                if fresh.get(key) not in (None, "", []):
+                    merged[key] = fresh[key]
+            if fresh.get("summary"):
+                merged["summary"] = fresh["summary"]
+                merged["summary_zh"] = fresh["summary"]
+                merged["summary_source"] = "douban"
+        if work.get("media_type") in ("movie", "tv") and "imdb" in sources and (not merged.get("imdb_rating") or not merged.get("summary_en")):
             imdb_data = imdb.enrich(merged, allow_headless=True)
             if imdb_data:
                 merged["imdb_id"] = imdb_data.get("imdb_id") or merged.get("imdb_id")
                 merged["imdb_rating"] = imdb_data.get("imdb_rating") or merged.get("imdb_rating")
                 merged["imdb_votes"] = imdb_data.get("imdb_votes") or merged.get("imdb_votes")
+                if imdb_data.get("imdb_plot"):
+                    merged["summary_en"] = imdb_data["imdb_plot"]
+                changed = True
                 if not merged.get("summary"):
-                    merged["summary"] = imdb_data.get("imdb_plot") or ""
+                    merged["summary"] = merged.get("summary_en") or ""
                     if merged["summary"]:
                         merged["summary_source"] = "imdb"
+        if work.get("media_type") in ("movie", "tv") and "rt" in sources:
+            rt_data = rt.find(work.get("title", ""), work.get("original_title", ""), work.get("year"), work.get("media_type", "movie"))
+            if rt_data:
+                merged["rt_rating"] = rt_data.get("rt_rating")
+                merged["rt_votes"] = rt_data.get("rt_votes")
+                merged["rt_url"] = rt_data.get("rt_url")
+                changed = True
+        if not changed:
+            return {"ok": False, "persisted": False, "changed": False,
+                    "message": "；".join(warnings) or "没有拿到新的资料", "work": work}
         if persist:
             library.update_work(conn, work_id, merged)
             if merged.get("imdb_rating"):
@@ -535,10 +562,11 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                     (merged.get("imdb_id"), merged.get("imdb_rating"), merged.get("imdb_votes"), work_id),
                 )
             refresh_profile(conn)
-            return {"ok": True, "persisted": True, "work": library.get_work(conn, work_id)}
+            return {"ok": True, "persisted": True, "changed": True, "warnings": warnings,
+                    "work": library.get_work(conn, work_id)}
         merged["cover_url"] = library.image_url(merged.get("cover_url", ""))
         merged["type_label"] = library.media_label(merged.get("media_type", ""))
-        return {"ok": True, "persisted": False, "work": merged}
+        return {"ok": True, "persisted": False, "changed": True, "warnings": warnings, "work": merged}
 
 
 @app.post("/api/sync/douban")

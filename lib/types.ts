@@ -39,6 +39,11 @@ export interface Work {
   imdb_id?: string | null;
   imdb_rating?: number | null;
   imdb_votes?: number | null;
+  rt_rating?: number | null;
+  rt_votes?: number | null;
+  rt_url?: string;
+  summary_zh?: string;
+  summary_en?: string;
   runtime_minutes?: number | null;
   episodes_count?: number | null;
   seasons_count?: number | null;
@@ -187,6 +192,9 @@ export interface Settings {
   persona_note: string;
   poster_scale?: string;
   douban_last_sync?: string;
+  rating_sources?: string;
+  persist_sources?: string;
+  sync_douban?: string;
 }
 
 export interface SummaryJob {

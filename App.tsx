@@ -1,5 +1,5 @@
 import { Scroll, Text, View, computed, mount, signal } from "nsh";
-import { importDouban, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
+import { importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
 import type { Bootstrap, ImportResult, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
 import { MobileNav, Sidebar, TopBar } from "./components/Shell";
 import { Library } from "./components/Library";
@@ -150,9 +150,13 @@ function App() {
     if (!w) return null;
     try {
       const res = await refreshWork(w.id, persist);
+      if (!res?.ok) {
+        notify(res?.message || "没有拿到新的资料");
+        return res;
+      }
       if (persist) {
         await refresh();
-        notify("资料已刷新并固化");
+        notify(res.warnings?.length ? res.warnings.join("；") : "资料已刷新并固化");
       } else {
         notify("已实时拉取豆瓣简介");
       }
@@ -284,7 +288,7 @@ function App() {
               <TopBar view={view()} query={searchQ()} onQueryChange={searchQ.set} onSearch={() => searchOpen.set(true)} onClear={() => searchQ.set("")} onHome={() => go("library")} />
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
-                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
+                  <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
                 </If>
                 <If when={view() === "series"}>
                   <SeriesPage series={model().series} onOpen={openWork} />
@@ -336,16 +340,20 @@ function App() {
                         onOpen={openWork}
                         onPerson={openPerson}
                         canSync={model().auth.logged_in && !!w().douban_id}
+                        syncDefault={(model().settings.sync_douban || "1") !== "0"}
+                        ratingSources={parseSources(model().settings.rating_sources)}
+                        persistSources={parseSources(model().settings.persist_sources)}
                       />
                     )}
                   </Each>
                 </If>
                 <If when={view() === "person"}>
-                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} />
+                  <PersonPage name={personName()} posterScale={model().settings.poster_scale || "standard"} ratingSources={parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onBack={() => go(returnView())} onOpenWork={openWork} />
                 </If>
                 <If when={view() === "external" && !!searchItem()}>
                   <ExternalDetail
                     item={searchItem()!}
+                    ratingSources={parseSources(model().settings.rating_sources)}
                     onBack={() => go("library")}
                     onAdded={(id: number) => { searchItem.set(null); void refresh(); openWork(id); }}
                   />

@@ -60,6 +60,9 @@ class SettingPatch(BaseModel):
     display_name: Optional[str] = None
     persona_note: Optional[str] = None
     poster_scale: Optional[str] = None
+    rating_sources: Optional[str] = None
+    persist_sources: Optional[str] = None
+    sync_douban: Optional[str] = None
 
 
 class ApiMessage(BaseModel):

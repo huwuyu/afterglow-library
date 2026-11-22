@@ -15,6 +15,9 @@ export function WorkDetail(props: {
   onOpen: (id: number) => void;
   onPerson: (name: string) => void;
   canSync: boolean;
+  syncDefault: boolean;
+  ratingSources: string[];
+  persistSources: string[];
 }) {
   const w = props.work;
   const color = mediaColor(w.media_type);
@@ -49,7 +52,12 @@ export function WorkDetail(props: {
   effect(() => {
     const work = props.work;
     const hasActors = !!((work.metadata && work.metadata.actors) || []).length;
-    if (!autoTried() && work.douban_id && (!work.summary || !work.summary_source || !hasActors)) {
+    const sources = props.persistSources;
+    const needZh = sources.includes("douban") && !work.summary_zh;
+    const needEn = sources.includes("imdb") && !work.summary_en;
+    const needActors = sources.includes("douban") && !hasActors;
+    const needRt = sources.includes("rt") && !work.rt_rating;
+    if (!autoTried() && work.douban_id && (needZh || needEn || needActors || needRt)) {
       autoTried.set(true);
       void loadFresh();
     }
@@ -102,7 +110,7 @@ export function WorkDetail(props: {
               {w.original_title ? <Text style={{ fontFamily: "Iowan Old Style", fontSize: 15, color: COLORS.faint, fontStyle: "italic" }}>{w.original_title}</Text> : null}
               <Text style={{ fontSize: 12, color: COLORS.muted }}>{[w.creator, (w.countries || []).join(" / ")].filter(Boolean).join("  ·  ")}</Text>
               <View class="flex-row flex-wrap items-center gap-4">
-                <RatingLine work={w} />
+                <RatingLine work={w} sources={props.ratingSources} />
                 {w.douban_votes ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{(w.douban_votes || 0).toLocaleString()} 人评价</Text> : null}
               </View>
               <View class="flex-row flex-wrap gap-2">
@@ -114,10 +122,19 @@ export function WorkDetail(props: {
                   )}
                 </Each>
               </View>
-              <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>{w.summary || "暂无简介。"}</Text>
-              <Text style={{ fontSize: 8, color: COLORS.faint }}>
-                简介来源：{w.summary_source === "imdb" ? "IMDb（豆瓣暂无）" : w.summary_source === "douban" ? "豆瓣" : "待固化"}
-              </Text>
+              {w.summary_zh ? (
+                <View class="gap-1">
+                  <Eyebrow color={COLORS.amber}>中文简介 · 豆瓣</Eyebrow>
+                  <Text style={{ fontSize: 13, lineHeight: 24, color: "#c3b7a5", maxWidth: 760 }}>{w.summary_zh}</Text>
+                </View>
+              ) : null}
+              {w.summary_en ? (
+                <View class="gap-1">
+                  <Eyebrow color={COLORS.sage}>ENGLISH SYNOPSIS · IMDb</Eyebrow>
+                  <Text style={{ fontFamily: "Iowan Old Style", fontSize: 12, lineHeight: 21, color: "#a79b8a", maxWidth: 760 }}>{w.summary_en}</Text>
+                </View>
+              ) : null}
+              {!w.summary_zh && !w.summary_en && !w.summary ? <Text style={{ fontSize: 13, color: "#c3b7a5" }}>暂无简介。</Text> : null}
 
             </View>
           </View>
@@ -158,7 +175,7 @@ export function WorkDetail(props: {
           <Text style={{ fontSize: 9, color: COLORS.faint }}>正在读取演员资料…</Text>
         ) : null}
 
-        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} />
+        <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} />
 
         {props.series && props.series.works?.length ? (
           <View class="gap-4 border-t border-[#2c261e] pt-6">
@@ -202,12 +219,12 @@ export function WorkDetail(props: {
   );
 }
 
-function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean }) {
+function EntryEditor(props: { work: Work; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean; syncDefault: boolean }) {
   const status = signal(props.work.entry?.status ?? "wish");
   const rating = signal(props.work.entry?.rating ?? 0);
   const review = signal(props.work.entry?.review ?? "");
   const favorite = signal(!!props.work.entry?.favorite);
-  const syncRemote = signal(true);
+  const syncRemote = signal(props.syncDefault);
   const saving = signal(false);
   const removing = signal(false);
   let currentId = props.work.id;

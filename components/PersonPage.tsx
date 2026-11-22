@@ -16,6 +16,7 @@ const DECADES = [
 export function PersonPage(props: {
   name: string;
   posterScale: string;
+  ratingSources: string[];
   onPosterScale: (v: string) => void;
   onBack: () => void;
   onOpenWork: (id: number) => void;
@@ -179,7 +180,7 @@ export function PersonPage(props: {
                       <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 14, color: COLORS.text }}>{w().title}</Text>
                       <Text class="truncate" style={{ fontSize: 9, color: COLORS.faint }}>{[w().year, w().type_label || (w().media_type === "tv" ? "剧集" : w().media_type === "book" ? "图书" : "电影")].filter(Boolean).join("  ·  ")}</Text>
                       <View class="flex-row items-center justify-between">
-                        <RatingLine work={{ ...w(), entry: null } as any} compact />
+                        <RatingLine work={{ ...w(), entry: null } as any} compact sources={props.ratingSources} />
                         {w().work_id ? <Text style={{ fontSize: 8, color: COLORS.sage }}>已在馆藏</Text> : <Text style={{ fontSize: 8, color: COLORS.amber }}>预览</Text>}
                       </View>
                     </View>

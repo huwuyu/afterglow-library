@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from ..db import db, json_load
-from ..providers import douban, imdb
+from ..providers import douban, imdb, rt
 
 _state: dict[str, Any] = {
     "running": False, "total": 0, "done": 0, "updated": 0, "failed": 0,
@@ -56,62 +56,75 @@ def start(limit: int = 400, force: bool = False) -> dict[str, Any]:
 def _run(limit: int, force: bool) -> None:
     try:
         with db() as conn:
+            raw_sources = conn.execute("SELECT value FROM settings WHERE key='persist_sources'").fetchone()
+            try:
+                sources = set(json.loads(raw_sources[0])) if raw_sources else {"douban", "imdb", "rt"}
+            except Exception:
+                sources = {"douban", "imdb", "rt"}
             where = "douban_id IS NOT NULL AND douban_id <> ''"
             if not force:
                 where += " AND (summary_source IS NULL OR summary_source NOT IN ('douban','imdb'))"
-            rows = conn.execute(f"SELECT id,title,original_title,year,media_type,douban_id,metadata_json FROM works WHERE {where} LIMIT ?", (limit,)).fetchall()
+            rows = conn.execute(
+                f"SELECT id,title,original_title,year,media_type,douban_id,metadata_json,summary_en,rt_rating FROM works WHERE {where} LIMIT ?",
+                (limit,),
+            ).fetchall()
         with _lock:
             _state["total"] = len(rows)
             _state["message"] = f"共 {len(rows)} 条待固化"
         for row in rows:
-            try:
-                data = douban.subject(row["media_type"], str(row["douban_id"]))
-            except Exception:
-                data = None
-            if not data:
-                with _lock:
-                    _state["failed"] += 1
-                    _state["done"] += 1
-                    _state["message"] = f"失败：{row['title']}（豆瓣未返回）"
-                time.sleep(1.2)
-                continue
-            summary = (data.get("summary") or "").strip()
-            if summary:
-                meta = json_load(row["metadata_json"], {})
-                meta.update({k: v for k, v in (data.get("metadata") or {}).items() if v})
-                with db() as conn:
-                    conn.execute(
-                        """UPDATE works SET summary=?, summary_source='douban', summary_synced_at=?,
-                           metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?""",
-                        (summary, datetime.utcnow().isoformat(timespec="seconds"),
-                         json.dumps(meta, ensure_ascii=False), row["id"]),
-                    )
-                with _lock:
-                    _state["updated"] += 1
-                    _state["message"] = f"已固化：{row['title']}"
-            else:
+            changed = False
+            data = douban.subject(row["media_type"], str(row["douban_id"])) if "douban" in sources else None
+            if data:
+                summary = (data.get("summary") or "").strip()
+                if summary:
+                    meta = json_load(row["metadata_json"], {})
+                    meta.update({k: v for k, v in (data.get("metadata") or {}).items() if v})
+                    with db() as conn:
+                        conn.execute(
+                            """UPDATE works SET summary=?, summary_zh=?, summary_source='douban', summary_synced_at=?,
+                               metadata_json=?, updated_at=CURRENT_TIMESTAMP WHERE id=?""",
+                            (summary, summary, datetime.utcnow().isoformat(timespec="seconds"),
+                             json.dumps(meta, ensure_ascii=False), row["id"]),
+                        )
+                    changed = True
+                    with _lock:
+                        _state["message"] = f"豆瓣简介：{row['title']}"
+            if "imdb" in sources and not row["summary_en"]:
                 imdb_data = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
                                          "year": row["year"], "douban_id": row["douban_id"],
                                          "media_type": row["media_type"]}, allow_headless=False)
                 if imdb_data and imdb_data.get("imdb_plot"):
                     with db() as conn:
                         conn.execute(
-                            """UPDATE works SET summary=?, summary_source='imdb', summary_synced_at=?,
-                               imdb_id=COALESCE(NULLIF(?,''),imdb_id), imdb_rating=COALESCE(?,imdb_rating),
-                               updated_at=CURRENT_TIMESTAMP WHERE id=?""",
-                            (imdb_data.get("imdb_plot"), datetime.utcnow().isoformat(timespec="seconds"),
-                             imdb_data.get("imdb_id"), imdb_data.get("imdb_rating"), row["id"]),
+                            """UPDATE works SET summary_en=?, summary=CASE WHEN summary='' THEN ? ELSE summary END,
+                               summary_source=CASE WHEN summary='' THEN 'imdb' ELSE summary_source END,
+                               summary_synced_at=?, imdb_id=COALESCE(NULLIF(?,''),imdb_id),
+                               imdb_rating=COALESCE(?,imdb_rating), updated_at=CURRENT_TIMESTAMP WHERE id=?""",
+                            (imdb_data.get("imdb_plot"), imdb_data.get("imdb_plot"),
+                             datetime.utcnow().isoformat(timespec="seconds"), imdb_data.get("imdb_id"),
+                             imdb_data.get("imdb_rating"), row["id"]),
                         )
+                    changed = True
                     with _lock:
-                        _state["updated"] += 1
-                        _state["message"] = f"IMDb 兜底：{row['title']}"
-                else:
+                        _state["message"] = f"IMDb 英文简介：{row['title']}"
+            if "rt" in sources and not row["rt_rating"]:
+                rt_data = rt.find(row["title"], row["original_title"], row["year"], row["media_type"])
+                if rt_data:
+                    with db() as conn:
+                        conn.execute(
+                            "UPDATE works SET rt_rating=?, rt_votes=?, rt_url=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                            (rt_data.get("rt_rating"), rt_data.get("rt_votes"), rt_data.get("rt_url"), row["id"]),
+                        )
+                    changed = True
                     with _lock:
-                        _state["failed"] += 1
-                        _state["message"] = f"两边都无简介：{row['title']}"
+                        _state["message"] = f"烂番茄评分：{row['title']}"
             with _lock:
                 _state["done"] += 1
-            time.sleep(0.8)
+                if changed:
+                    _state["updated"] += 1
+                else:
+                    _state["failed"] += 1
+            time.sleep(0.65)
     except Exception as exc:
         with _lock:
             _state["message"] = f"任务异常：{exc}"

@@ -115,6 +115,15 @@ export async function saveSettings(payload: any): Promise<any> {
   return request("/api/settings", { method: "PATCH", body: JSON.stringify(payload) });
 }
 
+export function parseSources(value: string | undefined, fallback = ["douban", "imdb", "rt"]): string[] {
+  if (!value) return fallback;
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.filter((x) => typeof x === "string");
+  } catch {}
+  return fallback;
+}
+
 export function mediaLabel(type: string): string {
   return ({ movie: "电影", tv: "剧集", music: "音乐", book: "图书" } as Record<string, string>)[type] || type;
 }

@@ -200,6 +200,8 @@ def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[s
         "languages": [str(x) for x in (s.get("languages") or []) if x],
         "tags": tags,
         "summary": str(s.get("intro") or s.get("description") or "").strip(),
+        "summary_zh": str(s.get("intro") or s.get("description") or "").strip(),
+        "summary_en": "",
         "cover_url": cover,
         "douban_id": str(s.get("id") or "").strip(),
         "douban_url": str(s.get("url") or "").strip(),

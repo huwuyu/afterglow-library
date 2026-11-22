@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -45,6 +46,11 @@ CREATE TABLE IF NOT EXISTS works (
     languages_json TEXT DEFAULT '[]',
     tags_json TEXT DEFAULT '[]',
     summary TEXT DEFAULT '',
+    summary_zh TEXT DEFAULT '',
+    summary_en TEXT DEFAULT '',
+    rt_rating REAL,
+    rt_votes INTEGER,
+    rt_url TEXT DEFAULT '',
     cover_url TEXT DEFAULT '',
     douban_id TEXT,
     douban_url TEXT DEFAULT '',
@@ -180,6 +186,7 @@ def init_db(seed: bool = True) -> None:
         conn.executescript(SCHEMA)
         _migrate(conn)
         _migrate_rating_scale(conn)
+        _migrate_summaries(conn)
         count = conn.execute("SELECT COUNT(*) FROM works").fetchone()[0]
     if seed and count == 0 and SEED_PATH.exists():
         load_seed()
@@ -198,6 +205,12 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE works ADD COLUMN summary_source TEXT")
     if "summary_synced_at" not in wcols:
         conn.execute("ALTER TABLE works ADD COLUMN summary_synced_at TEXT")
+    for name, sqltype in (
+        ("summary_zh", "TEXT DEFAULT ''"), ("summary_en", "TEXT DEFAULT ''"),
+        ("rt_rating", "REAL"), ("rt_votes", "INTEGER"), ("rt_url", "TEXT DEFAULT ''"),
+    ):
+        if name not in wcols:
+            conn.execute(f"ALTER TABLE works ADD COLUMN {name} {sqltype}")
 
 
 def _migrate_rating_scale(conn: sqlite3.Connection) -> None:
@@ -220,6 +233,22 @@ def _migrate_rating_scale(conn: sqlite3.Connection) -> None:
                 pass
     conn.execute("INSERT INTO settings(key,value) VALUES('rating_scale','10') "
                  "ON CONFLICT(key) DO UPDATE SET value='10'")
+
+
+def _migrate_summaries(conn: sqlite3.Connection) -> None:
+    rows = conn.execute("SELECT id,summary,summary_source,summary_zh,summary_en FROM works").fetchall()
+    for row in rows:
+        summary = row["summary"] or ""
+        if not summary:
+            continue
+        has_zh = bool(re.search(r"[\u4e00-\u9fff]", summary))
+        source = row["summary_source"] or ""
+        if source == "douban" or (not source and has_zh):
+            if not row["summary_zh"]:
+                conn.execute("UPDATE works SET summary_zh=? WHERE id=?", (summary, row["id"]))
+        elif source == "imdb" or (not source and not has_zh):
+            if not row["summary_en"]:
+                conn.execute("UPDATE works SET summary_en=? WHERE id=?", (summary, row["id"]))
 
 
 def baseline_snapshots(conn: sqlite3.Connection) -> None:

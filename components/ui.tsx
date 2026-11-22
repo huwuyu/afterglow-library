@@ -189,20 +189,27 @@ export function Stars(props: { value: number | null; size?: number; onPick?: (v:
   );
 }
 
-export function RatingLine(props: { work: Work; compact?: boolean }) {
+export function RatingLine(props: { work: Work; compact?: boolean; sources?: string[] }) {
   const work = props.work;
+  const sources = props.sources || ["douban", "imdb", "rt"];
   return (
-    <View class="flex-row items-center gap-2">
-      {work.douban_rating ? (
+    <View class="flex-row flex-wrap items-center gap-2">
+      {work.douban_rating && sources.includes("douban") ? (
         <View class="flex-row items-center gap-1">
           <Text style={{ fontSize: 9, color: COLORS.sage, fontWeight: "700" }}>豆瓣</Text>
           <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{work.douban_rating.toFixed(1)}</Text>
         </View>
       ) : null}
-      {work.imdb_rating ? (
+      {work.imdb_rating && sources.includes("imdb") ? (
         <View class="flex-row items-center gap-1">
           <Text style={{ fontSize: 9, color: COLORS.amber, fontWeight: "700" }}>IMDb</Text>
           <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{work.imdb_rating.toFixed(1)}</Text>
+        </View>
+      ) : null}
+      {work.rt_rating && sources.includes("rt") ? (
+        <View class="flex-row items-center gap-1">
+          <Text style={{ fontSize: 9, color: COLORS.clay, fontWeight: "700" }}>RT</Text>
+          <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{Math.round(work.rt_rating)}%</Text>
         </View>
       ) : null}
     </View>
@@ -272,7 +279,7 @@ export function Cover(props: { work: Work; ratio?: number; rounded?: number; sho
   );
 }
 
-export function WorkCard(props: { work: Work; onOpen: (id: number) => void }) {
+export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[] }) {
   return (
     <View
       onPress={() => props.onOpen(props.work.id)}
@@ -291,7 +298,7 @@ export function WorkCard(props: { work: Work; onOpen: (id: number) => void }) {
           {[props.work.year, props.work.creator].filter(Boolean).join("  ·  ")}
         </Text>
         <View class="flex-row items-center justify-between pt-1">
-          <RatingLine work={props.work} compact />
+          <RatingLine work={props.work} compact sources={props.sources} />
           <Text style={{ fontSize: 9, color: mediaColor(props.work.media_type), letterSpacing: 1 }}>
             {mediaLabel(props.work.media_type)}
           </Text>

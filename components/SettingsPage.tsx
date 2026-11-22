@@ -1,8 +1,8 @@
 import { Text, View, openUrl, signal } from "nsh";
 import { Input } from "nsh/base";
-import { API_BASE } from "../lib/api";
+import { API_BASE, parseSources } from "../lib/api";
 import type { Bootstrap, Settings } from "../lib/types";
-import { Button, COLORS, Divider, Eyebrow, SectionTitle } from "./ui";
+import { Button, Chip, COLORS, Divider, Eyebrow, SectionTitle } from "./ui";
 import { MaintenanceCard } from "./MaintenanceCard";
 
 export function SettingsPage(props: {
@@ -15,6 +15,26 @@ export function SettingsPage(props: {
   const note = signal(props.data.settings.persona_note || "");
   const saving = signal(false);
   const message = signal("");
+  const ratingSources = signal<string[]>(parseSources(props.data.settings.rating_sources));
+  const persistSources = signal<string[]>(parseSources(props.data.settings.persist_sources));
+  const syncDouban = signal<boolean>((props.data.settings.sync_douban || "1") !== "0");
+
+  const toggleIn = (current: string[], key: string) => current.includes(key) ? current.filter((x) => x !== key) : [...current, key];
+  const saveSources = async () => {
+    saving.set(true);
+    try {
+      await props.onSave({
+        rating_sources: JSON.stringify(ratingSources()),
+        persist_sources: JSON.stringify(persistSources()),
+        sync_douban: syncDouban() ? "1" : "0",
+      });
+      message.set("数据源设置已保存。");
+    } catch (e: any) {
+      message.set(e?.message || "保存失败");
+    } finally {
+      saving.set(false);
+    }
+  };
 
   const save = async () => {
     saving.set(true);
@@ -53,6 +73,34 @@ export function SettingsPage(props: {
         <View testID="open-douban-settings" onPress={props.onOpenDouban} role="button">
           <Button label="管理连接 / 导入 / 同步" tone="line" small onPress={props.onOpenDouban} />
         </View>
+      </View>
+
+      <View class="gap-4 rounded-[20px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
+        <View class="flex-row flex-wrap items-center justify-between gap-3">
+          <View class="gap-1">
+            <Eyebrow color={COLORS.amber}>DATA SOURCES</Eyebrow>
+            <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>评分显示与固化来源</Text>
+          </View>
+          <Button label={saving() ? "保存中…" : "保存来源设置"} tone="line" small onPress={saveSources} disabled={saving()} />
+        </View>
+        <View class="flex-row flex-wrap items-center gap-2">
+          <Text style={{ fontSize: 9, color: COLORS.faint, width: 56 }}>评分显示</Text>
+          <Chip label="豆瓣" active={ratingSources().includes("douban")} onPress={() => ratingSources.set(toggleIn(ratingSources(), "douban"))} color={COLORS.sage} />
+          <Chip label="IMDb" active={ratingSources().includes("imdb")} onPress={() => ratingSources.set(toggleIn(ratingSources(), "imdb"))} color={COLORS.amber} />
+          <Chip label="烂番茄" active={ratingSources().includes("rt")} onPress={() => ratingSources.set(toggleIn(ratingSources(), "rt"))} color={COLORS.clay} />
+        </View>
+        <View class="flex-row flex-wrap items-center gap-2">
+          <Text style={{ fontSize: 9, color: COLORS.faint, width: 56 }}>固化来源</Text>
+          <Chip label="豆瓣中文简介" active={persistSources().includes("douban")} onPress={() => persistSources.set(toggleIn(persistSources(), "douban"))} color={COLORS.sage} />
+          <Chip label="IMDb 英文简介" active={persistSources().includes("imdb")} onPress={() => persistSources.set(toggleIn(persistSources(), "imdb"))} color={COLORS.amber} />
+          <Chip label="烂番茄评分" active={persistSources().includes("rt")} onPress={() => persistSources.set(toggleIn(persistSources(), "rt"))} color={COLORS.clay} />
+        </View>
+        <View class="flex-row flex-wrap items-center gap-2">
+          <Text style={{ fontSize: 9, color: COLORS.faint, width: 56 }}>豆瓣同步</Text>
+          <Chip label={syncDouban() ? "保存时同步" : "仅本地保存"} active={syncDouban()} onPress={() => syncDouban.set(!syncDouban())} color={syncDouban() ? COLORS.sage : COLORS.faint} />
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>控制详情页「保存修改」是否默认推送豆瓣。</Text>
+        </View>
+        {message() ? <Text style={{ fontSize: 9, color: message().includes("失败") ? COLORS.clay : COLORS.sage }}>{message()}</Text> : null}
       </View>
 
       <View class="flex-col xl:flex-row gap-6 items-start">
