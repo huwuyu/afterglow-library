@@ -39,6 +39,7 @@ test("opens Douban account management from Settings", async () => {
   expect(app.texts()).toContain("批量固化已选来源");
   expect(app.texts()).toContain("评分来源");
   expect(app.texts()).toContain("演员资料来源");
+  expect(app.texts()).toContain("TMDB");
   await app.press("id:open-douban-settings");
   await app.waitFor("text:豆瓣已连接", { timeout: 10000 });
   expect(app.texts()).toContain("当前账户");
