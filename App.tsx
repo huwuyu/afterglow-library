@@ -2,7 +2,7 @@ import { Scroll, Text, View, computed, mount, signal } from "nsh";
 import { Head } from "nsh/web";
 import { importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
 import type { Bootstrap, ImportResult, PersonWork, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
-import { MobileNav, Sidebar, TopBar } from "./components/Shell";
+import { FloatingSearch, MobileNav, Sidebar } from "./components/Shell";
 import { Library } from "./components/Library";
 import { SeriesPage } from "./components/Series";
 import { Discover } from "./components/Discover";
@@ -305,7 +305,6 @@ function App() {
           <View class="flex-1 flex-row">
             <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} />
             <View class="flex-1 flex-col min-w-0">
-              <TopBar onSearch={() => searchOpen.set(true)} onHome={() => go("library")} />
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
                   <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
@@ -442,6 +441,7 @@ function App() {
           </View>
         )}
       </If>
+      <FloatingSearch onSearch={() => searchOpen.set(true)} />
     </View>
   );
 }

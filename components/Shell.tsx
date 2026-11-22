@@ -113,39 +113,22 @@ export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => vo
   );
 }
 
-export function TopBar(props: {
-  onSearch: () => void;
-  onHome: () => void;
-}) {
+export function FloatingSearch(props: { onSearch: () => void }) {
   return (
     <View
-      class="flex-row items-center justify-between"
+      testID="top-search-open"
+      onPress={props.onSearch}
+      role="button"
+      class="flex-row items-center gap-2 rounded-full active:scale-95"
       style={{
-        height: 68,
-        flexShrink: 0,
-        borderBottomWidth: 1,
-        borderBottomColor: COLORS.line,
-        paddingHorizontal: 30,
+        position: "absolute", right: 24, top: "50%", transform: "translateY(-50%)",
+        zIndex: 45, paddingLeft: 15, paddingRight: 16, paddingVertical: 11,
+        backgroundColor: "#17140f", borderWidth: 1, borderColor: "#4a3d2a",
+        boxShadow: "0 10px 30px rgba(0,0,0,0.35)",
       }}
     >
-      <View class="flex-row items-center gap-3 md:hidden" onPress={props.onHome} role="button">
-        <View style={{ width: 20, height: 20, borderRadius: 20, backgroundColor: COLORS.amber }} />
-        <Text style={{ fontFamily: "Songti SC", fontSize: 18, color: COLORS.text }}>拾光</Text>
-      </View>
-      <View class="flex-row items-center gap-2">
-        <View
-          testID="top-search-open"
-          onPress={props.onSearch}
-          role="button"
-          class="flex-row items-center gap-2 rounded-full border border-[#3a3227] active:opacity-70"
-          style={{ paddingLeft: 14, paddingRight: 14, paddingVertical: 7, minWidth: 244, backgroundColor: "#12100d" }}
-        >
-          <Text style={{ fontSize: 16, color: COLORS.faint }}>⌕</Text>
-          <Text style={{ fontSize: 11, color: "#5d5346", flex: 1 }}>搜索作品</Text>
-          <Text style={{ fontSize: 8, color: "#4d463c", letterSpacing: 0.5 }}>⌘K</Text>
-        </View>
-
-      </View>
+      <Text style={{ fontSize: 18, color: COLORS.amber }}>⌕</Text>
+      <Text style={{ fontSize: 10, color: COLORS.muted, letterSpacing: 1 }}>搜索</Text>
     </View>
   );
 }

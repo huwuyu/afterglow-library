@@ -67,7 +67,7 @@ test("opens a work detail from search", async () => {
   await app.press("id:top-search-open");
   await app.waitFor("text:找一部作品", { timeout: 5000 });
   await app.type("id:search-input", "沙丘");
-  await app.press("text:搜索");
+  await app.press("id:search-submit");
   await app.waitFor("id:search-result-3001114", { timeout: 20000 });
   await app.press("id:search-result-3001114");
   await app.waitFor("text:你的批注", { timeout: 20000 });

@@ -52,6 +52,7 @@ export function Button(props: {
   disabled?: boolean;
   small?: boolean;
   accent?: string;
+  testID?: string;
 }) {
   const tone = props.tone ?? "solid";
   const accent = props.accent ?? COLORS.amber;
@@ -59,6 +60,7 @@ export function Button(props: {
   const line = tone === "line";
   return (
     <View
+      testID={props.testID}
       role="button"
       onPress={props.disabled ? undefined : props.onPress}
       disabled={props.disabled}

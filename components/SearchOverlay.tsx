@@ -138,7 +138,7 @@ export function SearchOverlay(props: {
                 <Text style={{ fontSize: 9, color: COLORS.muted }}>清除</Text>
               </View>
             ) : null}
-            <Button label={loading() ? "搜索中…" : "搜索"} onPress={run} disabled={loading()} />
+            <Button testID="search-submit" label={loading() ? "搜索中…" : "搜索"} onPress={run} disabled={loading()} />
           </View>
 
           <View class="flex-row flex-wrap gap-2">
