@@ -26,7 +26,7 @@ test("explores series and the taste portrait", async () => {
   expect(app.texts()).toContain("季播剧集");
   await app.press("发现");
   await app.waitFor("text:你不是一份口味清单。", { timeout: 10000 });
-  await app.waitFor("text:CURATED FOR YOU", { timeout: 20000 });
+  await app.waitFor("text:YOUR ARCHETYPE", { timeout: 20000 });
   expect(app.texts()).toContain("暗房诗人");
 });
 
