@@ -90,6 +90,19 @@ CREATE TABLE IF NOT EXISTS entries (
     remote_synced_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS episodes (
+    work_id INTEGER NOT NULL,
+    season INTEGER DEFAULT 1,
+    episode INTEGER NOT NULL,
+    title TEXT DEFAULT '',
+    summary TEXT DEFAULT '',
+    air_date TEXT DEFAULT '',
+    cover_url TEXT DEFAULT '',
+    cast_json TEXT DEFAULT '[]',
+    douban_id TEXT DEFAULT '',
+    PRIMARY KEY (work_id, season, episode)
+);
+
 CREATE TABLE IF NOT EXISTS people (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

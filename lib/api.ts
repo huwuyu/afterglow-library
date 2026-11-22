@@ -43,6 +43,10 @@ export async function removeEntry(workId: number): Promise<any> {
   return request(`/api/works/${workId}/entry`, { method: "DELETE" });
 }
 
+export async function workEpisodes(workId: number): Promise<any> {
+  return request(`/api/works/${workId}/episodes`);
+}
+
 export async function workCast(workId: number): Promise<any> {
   return request(`/api/works/${workId}/cast`);
 }

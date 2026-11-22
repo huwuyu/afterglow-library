@@ -554,6 +554,10 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         if not changed:
             return {"ok": False, "persisted": False, "changed": False,
                     "message": "；".join(warnings) or "没有拿到新的资料", "work": work}
+        if work.get("media_type") == "tv" and work.get("douban_id") and not library.get_episodes(conn, work_id):
+            episodes = douban.tv_episodes(str(work["douban_id"]))
+            if episodes:
+                library.replace_episodes(conn, work_id, episodes)
         if persist:
             library.update_work(conn, work_id, merged)
             if merged.get("imdb_rating"):
@@ -590,6 +594,21 @@ def resolve_sync(body: SyncResolve) -> dict[str, Any]:
         refresh_profile(conn)
         return result
 
+
+
+@app.get("/api/works/{work_id}/episodes")
+def work_episodes(work_id: int) -> dict[str, Any]:
+    with db() as conn:
+        work = library.get_work(conn, work_id)
+        if not work:
+            raise HTTPException(404, "作品不存在")
+        episodes = library.get_episodes(conn, work_id)
+        if not episodes and work.get("media_type") == "tv" and work.get("douban_id"):
+            episodes = douban.tv_episodes(str(work["douban_id"]))
+            if episodes:
+                library.replace_episodes(conn, work_id, episodes)
+                episodes = library.get_episodes(conn, work_id)
+        return {"episodes": episodes}
 
 
 @app.get("/api/works/{work_id}/cast")

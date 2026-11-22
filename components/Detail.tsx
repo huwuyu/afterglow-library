@@ -1,7 +1,7 @@
 import { Image, Scroll, Text, View, effect, signal } from "nsh";
 import { Input } from "nsh/base";
-import { asset, mediaLabel, statusLabel, workCast } from "../lib/api";
-import type { Candidate, CastMember, Series, Work } from "../lib/types";
+import { asset, mediaLabel, statusLabel, workCast, workEpisodes } from "../lib/api";
+import type { Candidate, CastMember, Episode, Series, Work } from "../lib/types";
 import { Button, COLORS, Cover, Eyebrow, Stars, StatusPill, mediaColor } from "./ui";
 
 export function WorkDetail(props: {
@@ -57,6 +57,9 @@ export function WorkDetail(props: {
   const refreshing = signal(false);
   const cast = signal<CastMember[]>([]);
   const castLoading = signal(false);
+  const episodes = signal<Episode[]>([]);
+  const selectedEpisode = signal<Episode | null>(null);
+  const episodesLoading = signal(false);
   const autoTried = signal(false);
   const loadCast = async () => {
     if (!w.douban_id) return;
@@ -72,6 +75,22 @@ export function WorkDetail(props: {
     }
   };
   void loadCast();
+
+  const loadEpisodes = async () => {
+    if (w.media_type !== "tv") return;
+    episodesLoading.set(true);
+    try {
+      const res = await workEpisodes(w.id);
+      const list = (res.episodes || []) as Episode[];
+      episodes.set(list);
+      if (list.length) selectedEpisode.set(list[0]);
+    } catch {
+      episodes.set([]);
+    } finally {
+      episodesLoading.set(false);
+    }
+  };
+  void loadEpisodes();
 
   const loadFresh = async () => {
     refreshing.set(true);
@@ -194,6 +213,66 @@ export function WorkDetail(props: {
       </View>
 
       <View class="p-6 md:p-9 pt-2 gap-8">
+        {episodes().length ? (
+          <View class="gap-3">
+            <View class="flex-row items-center justify-between">
+              <Eyebrow color={COLORS.amber}>EPISODES · 分集</Eyebrow>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>{episodes().length} 集 · 点击查看本集简介与演员</Text>
+            </View>
+            <Scroll horizontal scrollbar={false}>
+              <View class="flex-row gap-2 pb-1">
+                <Each of={episodes()} key={(e: Episode) => `${e.season}-${e.episode}`}>
+                  {(e) => (
+                    <View
+                      testID={`episode-${e().episode}`}
+                      onPress={() => selectedEpisode.set(e())}
+                      role="button"
+                      class="gap-1 rounded-[12px] border px-4 py-3 active:opacity-70"
+                      style={{
+                        minWidth: 118,
+                        flexShrink: 0,
+                        borderColor: selectedEpisode()?.episode === e().episode ? COLORS.amber : "#3a3125",
+                        backgroundColor: selectedEpisode()?.episode === e().episode ? "#2a2115" : "#15120e",
+                      }}
+                    >
+                      <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1 }}>EP {String(e().episode).padStart(2, "0")}</Text>
+                      <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 14, color: COLORS.text }}>{e().title}</Text>
+                      {e().air_date ? <Text style={{ fontSize: 8, color: COLORS.faint }}>{e().air_date}</Text> : null}
+                    </View>
+                  )}
+                </Each>
+              </View>
+            </Scroll>
+            {selectedEpisode() ? (
+              <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 760 }}>
+                <View class="flex-row flex-wrap items-center justify-between gap-2">
+                  <Text style={{ fontFamily: "Songti SC", fontSize: 18, color: COLORS.text }}>第 {selectedEpisode()!.episode} 集 · {selectedEpisode()!.title}</Text>
+                  {selectedEpisode()!.air_date ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{selectedEpisode()!.air_date}</Text> : null}
+                </View>
+                <Text style={{ fontSize: 11, lineHeight: 20, color: "#b9ad9b" }}>{selectedEpisode()!.summary || "本集暂无简介。"}</Text>
+                <View class="gap-2">
+                  <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>本集演员</Text>
+                  {selectedEpisode()!.cast && selectedEpisode()!.cast!.length ? (
+                    <View class="flex-row flex-wrap gap-2">
+                      <Each of={selectedEpisode()!.cast!} key={(name: string) => name}>
+                        {(name) => (
+                          <View onPress={() => props.onPerson(name())} role="button" class="rounded-full border border-[#3a3125] px-3 py-1.5 active:bg-[#211b14]">
+                            <Text style={{ fontSize: 10, color: COLORS.amberSoft }}>{name()}</Text>
+                          </View>
+                        )}
+                      </Each>
+                    </View>
+                  ) : (
+                    <Text style={{ fontSize: 9, color: COLORS.faint }}>本集演员资料暂缺。</Text>
+                  )}
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : episodesLoading() ? (
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>正在读取分集资料…</Text>
+        ) : null}
+
         {cast().length ? (
           <View class="gap-3">
             <View class="flex-row items-center justify-between">

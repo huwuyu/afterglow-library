@@ -526,3 +526,48 @@ def person_thumbnail(name: str) -> Optional[dict[str, Any]]:
             "imdb_id": imdb_id,
         }
     return None
+
+
+def tv_episodes(douban_id: str) -> list[dict[str, Any]]:
+    """Read the episode list for a Douban TV subject when available."""
+    if not douban_id:
+        return []
+    data = _get_json(f"{API}/tv/{douban_id}/episodes", {"start": 0, "count": 100})
+    if not data:
+        return []
+    raw = data.get("episodes") or data.get("items") or data.get("data") or []
+    if not isinstance(raw, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for idx, item in enumerate(raw, 1):
+        if not isinstance(item, dict):
+            continue
+        raw_ep = item.get("episode") or item.get("episode_number") or item.get("ep") or idx
+        m = re.search(r"\d+", str(raw_ep))
+        ep_no = int(m.group(0)) if m else idx
+        season = item.get("season") or item.get("season_number") or 1
+        try:
+            season = int(season)
+        except Exception:
+            season = 1
+        actors = item.get("actors") or item.get("cast") or []
+        cast = []
+        for a in actors:
+            if isinstance(a, dict) and a.get("name"):
+                cast.append(str(a["name"]))
+            elif isinstance(a, str):
+                cast.append(a)
+        cover = item.get("cover_url") or item.get("cover") or ""
+        if isinstance(cover, dict):
+            cover = (cover.get("large") or {}).get("url") or cover.get("url") or ""
+        out.append({
+            "season": season,
+            "episode": ep_no,
+            "title": str(item.get("title") or item.get("name") or f"第{ep_no}集"),
+            "summary": str(item.get("intro") or item.get("summary") or item.get("description") or ""),
+            "air_date": str(item.get("airdate") or item.get("air_date") or item.get("pubdate") or ""),
+            "cover_url": str(cover or ""),
+            "cast": cast[:20],
+            "douban_id": str(item.get("id") or ""),
+        })
+    return sorted(out, key=lambda x: (x["season"], x["episode"]))

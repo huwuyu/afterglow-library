@@ -86,6 +86,18 @@ export interface Stats {
   top_creators: [string, number][];
 }
 
+export interface Episode {
+  work_id?: number;
+  season: number;
+  episode: number;
+  title: string;
+  summary?: string;
+  air_date?: string;
+  cover_url?: string;
+  cast?: string[];
+  douban_id?: string;
+}
+
 export interface CastMember {
   name: string;
   person_id?: string | null;
