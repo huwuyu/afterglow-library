@@ -132,7 +132,7 @@ function App() {
         summary: work.summary || "",
         cover_url: work.cover_url || "",
         genres: work.genres || [],
-        status: "unmarked",
+        status: "",
         enrich: false,
         sync_remote: false,
       });

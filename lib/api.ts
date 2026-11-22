@@ -173,6 +173,6 @@ export function statusLabel(type: string, status: string): string {
   if (status === "done") return ({ movie: "已看", tv: "已看", music: "已听", book: "已读" } as Record<string, string>)[type] || "已完成";
   if (status === "wish") return ({ movie: "想看", tv: "想看", music: "想听", book: "想读" } as Record<string, string>)[type] || "想做";
   if (status === "doing") return "进行中";
-  if (status === "unmarked") return "未标记";
-  return "搁置";
+  if (status === "dropped") return "搁置";
+  return "未标记";
 }

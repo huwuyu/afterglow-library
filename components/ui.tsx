@@ -133,6 +133,7 @@ export function Chip(props: {
 }
 
 export function StatusPill(props: { status: string; type: string; small?: boolean }) {
+  if (!props.status) return null;
   const color = statusColor(props.status);
   return (
     <View

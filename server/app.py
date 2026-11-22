@@ -191,9 +191,10 @@ def create_work(body: WorkCreate) -> dict[str, Any]:
         if body.enrich and data["media_type"] in ("movie", "tv"):
             work = library.get_work(conn, work_id) or data
             library.apply_imdb(conn, work_id, work)
-        library.upsert_entry(conn, work_id, {
-            "status": body.status, "rating": body.rating, "review": body.review, "favorite": False,
-        })
+        if body.status:
+            library.upsert_entry(conn, work_id, {
+                "status": body.status, "rating": body.rating, "review": body.review, "favorite": False,
+            })
         sync_result = None
         created = library.get_work(conn, work_id)
         if body.sync_remote and auth.cookie() and created and created.get("douban_id") and body.status != "dropped":

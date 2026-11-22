@@ -439,9 +439,9 @@ def douban_entry_to_local(entry: Optional[dict[str, Any]]) -> dict[str, Any]:
 
 def entry_state(entry: Optional[dict[str, Any]]) -> dict[str, Any]:
     if not entry:
-        return {"status": "wish", "rating": None, "review": ""}
+        return {"status": "", "rating": None, "review": ""}
     return {
-        "status": entry.get("status") or "wish",
+        "status": entry.get("status") or "",
         "rating": entry.get("rating"),
         "review": entry.get("review") or "",
     }
@@ -455,8 +455,10 @@ def set_remote_snapshot(conn: sqlite3.Connection, work_id: int, state: dict[str,
 
 
 def upsert_entry(conn: sqlite3.Connection, work_id: int, entry: dict[str, Any]) -> None:
-    status = entry.get("status") or "wish"
-    if status not in ("done", "wish", "doing", "dropped"):
+    status = entry.get("status")
+    if status is None:
+        status = "wish"
+    if status and status not in ("done", "wish", "doing", "dropped"):
         status = "wish"
     now = datetime.utcnow().isoformat(timespec="seconds")
     existing = conn.execute("SELECT * FROM entries WHERE work_id=?", (work_id,)).fetchone()
