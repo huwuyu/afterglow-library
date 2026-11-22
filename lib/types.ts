@@ -134,6 +134,7 @@ export interface Person {
   imdb_id?: string;
   image_url?: string;
   bio?: string;
+  source?: string;
   works: PersonWork[];
 }
 

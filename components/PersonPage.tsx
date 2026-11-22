@@ -86,7 +86,7 @@ export function PersonPage(props: {
       {loading() ? (
         <View class="items-center justify-center gap-2 py-24">
           <Text style={{ fontSize: 11, color: COLORS.muted }}>正在解析演员资料…</Text>
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>豆瓣人物 + 作品</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>TMDB 优先，豆瓣兜底</Text>
         </View>
       ) : person() ? (
         <View class="gap-7">
@@ -101,14 +101,14 @@ export function PersonPage(props: {
               )}
             </View>
             <View class="flex-1 gap-3 min-w-0">
-              <Eyebrow color={COLORS.amber}>PERSON · 豆瓣人物</Eyebrow>
+              <Eyebrow color={COLORS.amber}>{person()!.source === "tmdb" ? "PERSON · TMDB 人物" : "PERSON · 豆瓣人物"}</Eyebrow>
               <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{person()!.name}</Text>
               <View class="flex-row flex-wrap gap-3">
                 {person()!.imdb_id ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{person()!.imdb_id}</Text> : null}
                 <Text style={{ fontSize: 9, color: COLORS.faint }}>DOUBAN {person()!.douban_id || ""}</Text>
               </View>
               <Text style={{ fontSize: 12, lineHeight: 22, color: "#c3b7a5", maxWidth: 760 }}>
-                {person()!.bio || "豆瓣暂无这位演员的详细简介。"}
+                {person()!.bio || "暂无这位演员的详细简介。"}
               </Text>
             </View>
           </View>
@@ -186,7 +186,7 @@ export function PersonPage(props: {
       ) : (
         <View class="items-center justify-center gap-3 py-20">
           <Text style={{ fontFamily: "Songti SC", fontSize: 24, color: COLORS.text }}>没有找到这位演员</Text>
-          <Text style={{ fontSize: 11, color: COLORS.muted }}>{error() || "豆瓣人物搜索没有返回匹配结果。"}</Text>
+          <Text style={{ fontSize: 11, color: COLORS.muted }}>{error() || "TMDB 与豆瓣都没有返回匹配结果。"}</Text>
         </View>
       )}
 
