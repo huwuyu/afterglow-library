@@ -625,10 +625,17 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             if season_episodes:
                 library.replace_episodes(conn, work_id, season_episodes)
         changed = bool(tmdb_data)
+        current_meta = merged.get("metadata") or {}
+        need_douban = bool(
+            work.get("douban_id") and "douban" in sources and (
+                not merged.get("summary_zh") or not merged.get("douban_rating")
+                or not (current_meta.get("actors") or [])
+            )
+        )
         fresh = douban.subject(
             work.get("media_type", "movie"), str(work.get("douban_id") or ""),
             retry=False,
-        ) if work.get("douban_id") and "douban" in sources else None
+        ) if need_douban else None
         if not fresh and "douban" in sources and work.get("douban_id"):
             warnings.append("豆瓣详情暂不可用")
         if fresh:
@@ -648,28 +655,10 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             else:
                 meta = dict(merged.get("metadata") or {})
                 fresh_meta = fresh.get("metadata") or {}
-                def has_cjk(value: str) -> bool:
-                    return bool(re.search(r"[\u4e00-\u9fff]", value or ""))
-
-                # TMDB often returns romanised credits for Chinese-language
-                # works. Prefer Douban's Chinese names when TMDB has none.
-                for key in ("directors", "writers"):
-                    current = list(meta.get(key) or [])
-                    incoming = list(fresh_meta.get(key) or [])
-                    if incoming and not any(has_cjk(x) for x in current):
-                        meta[key] = incoming
-                        if key == "directors":
-                            merged["creators"] = incoming
-                            merged["creator"] = " / ".join(incoming[:2])
                 for key, value in fresh_meta.items():
                     if key in ("actors", "actors_zh", "actor_images", "actor_images_zh", "actor_ids", "actor_ids_zh", "characters", "characters_zh"):
-                        current = meta.get("actors") or []
                         if not meta.get(key) and value:
                             meta[key] = value
-                        elif key == "actors_zh" and value and not any(has_cjk(x) for x in current):
-                            meta["actors"] = value
-                            meta["actors_zh"] = value
-                            meta["actor_images"] = fresh_meta.get("actor_images_zh") or meta.get("actor_images") or {}
                     elif not meta.get(key) and value:
                         meta[key] = value
                 merged["metadata"] = meta

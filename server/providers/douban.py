@@ -48,6 +48,7 @@ def client() -> httpx.Client:
 
 
 _LAST_ERROR = ""
+_BLOCKED_UNTIL = 0.0
 
 
 def last_error() -> str:
@@ -55,7 +56,10 @@ def last_error() -> str:
 
 
 def _get_json(url: str, params: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
-    global _LAST_ERROR
+    global _LAST_ERROR, _BLOCKED_UNTIL
+    if time.monotonic() < _BLOCKED_UNTIL:
+        _LAST_ERROR = "subject_ip_rate_limit (1309)"
+        return None
     _LAST_ERROR = ""
     _throttle()
     try:
@@ -67,6 +71,8 @@ def _get_json(url: str, params: Optional[dict[str, Any]] = None) -> Optional[dic
                     _LAST_ERROR = str(payload.get("msg") or payload.get("localized_message") or "")
                     if payload.get("code"):
                         _LAST_ERROR = f"{_LAST_ERROR} ({payload.get('code')})"
+                    if "rate_limit" in _LAST_ERROR:
+                        _BLOCKED_UNTIL = time.monotonic() + 300.0
                 except Exception:
                     _LAST_ERROR = f"HTTP {r.status_code}"
                 return None
