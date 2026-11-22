@@ -91,3 +91,16 @@ test("clears the browser-like top search", async () => {
   await app.press("id:top-search-clear");
   expect(app.value("id:top-search")).toBe("");
 });
+
+
+test("lights half and full stars when clicked", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.press("text:漫长的季节");
+  await app.waitFor("text:你的评分", { timeout: 10000 });
+  await app.press("id:star-5-left");
+  await app.waitFor("text:4.5", { timeout: 5000 });
+  await app.waitFor("id:star-5-fill", { timeout: 5000 });
+  await app.press("id:star-5-right");
+  await app.waitFor("text:5.0", { timeout: 5000 });
+});
