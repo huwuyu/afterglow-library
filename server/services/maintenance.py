@@ -12,7 +12,8 @@ from .. import auth
 from ..providers import douban, imdb, rt
 
 _state: dict[str, Any] = {
-    "running": False, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0, "failed": 0,
+    "running": False, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0,
+    "summary_updated": 0, "actors_updated": 0, "rt_updated": 0, "failed": 0,
     "message": "尚未运行", "started_at": None, "finished_at": None,
 }
 _lock = threading.Lock()
@@ -54,6 +55,7 @@ def start(limit: int = 400, force: bool = False) -> dict[str, Any]:
             return dict(_state)
         _state.update({
             "running": True, "cancel": False, "blocked": False, "warning": "", "total": 0, "done": 0, "updated": 0,
+            "summary_updated": 0, "actors_updated": 0, "rt_updated": 0,
             "failed": 0, "message": "正在准备…", "started_at": datetime.utcnow().isoformat(timespec="seconds"),
             "finished_at": None,
         })
@@ -159,6 +161,10 @@ def _run(limit: int, force: bool) -> None:
                             )
                     changed = True
                     with _lock:
+                        if summary:
+                            _state["summary_updated"] += 1
+                        if incoming_meta.get("actors"):
+                            _state["actors_updated"] += 1
                         _state["message"] = f"资料：{row['title']}"
             if "imdb" in sources and not row["summary_en"]:
                 imdb_data = imdb.enrich({"title": row["title"], "original_title": row["original_title"],
@@ -177,6 +183,7 @@ def _run(limit: int, force: bool) -> None:
                         )
                     changed = True
                     with _lock:
+                        _state["summary_updated"] += 1
                         _state["message"] = f"IMDb 英文简介：{row['title']}"
             if "rt" in sources and not row["rt_rating"]:
                 rt_data = rt.find(row["title"], row["original_title"], row["year"], row["media_type"])
@@ -188,6 +195,7 @@ def _run(limit: int, force: bool) -> None:
                         )
                     changed = True
                     with _lock:
+                        _state["rt_updated"] += 1
                         _state["message"] = f"烂番茄评分：{row['title']}"
             with _lock:
                 _state["done"] += 1
@@ -203,7 +211,9 @@ def _run(limit: int, force: bool) -> None:
         with _lock:
             _state["running"] = False
             _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
-            suffix = f"；{_state['warning']}" if _state.get("warning") else ""
+            suffix = f"；简介 {_state['summary_updated']} · 演员 {_state['actors_updated']} · 烂番茄 {_state['rt_updated']}"
+            if _state.get("warning"):
+                suffix += f"；{_state['warning']}"
             if _state.get("blocked"):
                 pass
             elif _state.get("cancel"):

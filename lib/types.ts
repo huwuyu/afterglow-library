@@ -215,6 +215,9 @@ export interface SummaryJob {
   total: number;
   done: number;
   updated: number;
+  summary_updated?: number;
+  actors_updated?: number;
+  rt_updated?: number;
   failed: number;
   message: string;
   started_at?: string | null;

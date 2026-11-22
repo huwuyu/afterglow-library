@@ -88,20 +88,28 @@ export function MaintenanceCard(props: { sources: string[] }) {
       </Text>
 
       {stats() ? (
-        <View class="flex-row flex-wrap gap-x-4 gap-y-2 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
-          {enabled.includes("douban") ? (
-            <Text style={{ fontSize: 9, color: COLORS.sage }}>豆瓣简介 {stats().zh_done || 0} / 待 {stats().zh_pending || 0}</Text>
-          ) : null}
-          {enabled.includes("imdb") ? (
-            <Text style={{ fontSize: 9, color: COLORS.amber }}>IMDb 英文 {stats().en_done || 0} / 待 {stats().en_pending || 0}</Text>
-          ) : null}
-          {enabled.includes("rt") ? (
-            <Text style={{ fontSize: 9, color: COLORS.clay }}>烂番茄 {stats().rt_done || 0} / 待 {stats().rt_pending || 0}</Text>
-          ) : null}
+        <View class="gap-2">
+          <View class="gap-1.5 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
+            <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>简介 / 评分</Text>
+            <View class="flex-row flex-wrap gap-x-4 gap-y-1">
+              {enabled.includes("douban") ? (
+                <Text style={{ fontSize: 9, color: COLORS.sage }}>豆瓣 {stats().zh_done || 0} / 待 {stats().zh_pending || 0}</Text>
+              ) : null}
+              {enabled.includes("imdb") ? (
+                <Text style={{ fontSize: 9, color: COLORS.amber }}>IMDb {stats().en_done || 0} / 待 {stats().en_pending || 0}</Text>
+              ) : null}
+              {enabled.includes("rt") ? (
+                <Text style={{ fontSize: 9, color: COLORS.clay }}>烂番茄 {stats().rt_done || 0} / 待 {stats().rt_pending || 0}</Text>
+              ) : null}
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>共 {stats().total || 0}</Text>
+            </View>
+          </View>
           {enabled.includes("douban") || enabled.includes("imdb") ? (
-            <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>演员 {stats().actors_done || 0} / 待 {stats().actors_pending || 0}</Text>
+            <View class="gap-1.5 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
+              <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>演员资料</Text>
+              <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>已补全 {stats().actors_done || 0} / 待 {stats().actors_pending || 0}</Text>
+            </View>
           ) : null}
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>共 {stats().total || 0}</Text>
         </View>
       ) : null}
 
@@ -127,7 +135,8 @@ export function MaintenanceCard(props: { sources: string[] }) {
             <Text style={{ fontSize: 9, color: COLORS.muted }}>
               {job()!.running ? "进度" : job()!.done < job()!.total ? "已结束" : "完成"} {job()!.done}/{job()!.total}
             </Text>
-            <Text style={{ fontSize: 9, color: COLORS.sage }}>更新 {job()!.updated}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.sage }}>简介 {job()!.summary_updated || 0}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>演员 {job()!.actors_updated || 0}</Text>
             <Text style={{ fontSize: 9, color: COLORS.clay }}>失败 {job()!.failed}</Text>
           </View>
         </View>
