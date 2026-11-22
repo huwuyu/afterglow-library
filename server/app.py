@@ -280,7 +280,7 @@ def get_profile() -> dict[str, Any]:
 
 
 @app.get("/api/recommendations")
-def get_recommendations(limit: int = 8, refresh: int = 0) -> dict[str, Any]:
+def get_recommendations(limit: int = 10, refresh: int = 0) -> dict[str, Any]:
     with db() as conn:
         recs = recommend.recommendations(conn, min(limit, 12), bool(refresh))
         refresh_profile(conn)

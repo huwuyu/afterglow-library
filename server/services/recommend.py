@@ -116,7 +116,7 @@ def _candidate_payload(row: sqlite3.Row) -> dict[str, Any]:
     return payload
 
 
-def recommendations(conn: sqlite3.Connection, limit: int = 8, refresh: bool = False) -> list[dict[str, Any]]:
+def recommendations(conn: sqlite3.Connection, limit: int = 10, refresh: bool = False) -> list[dict[str, Any]]:
     """Deterministic, local, zero-token recommendations.
 
     Scores each candidate against a TF-style taste vector built from the

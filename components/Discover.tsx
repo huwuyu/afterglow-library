@@ -78,7 +78,6 @@ export function Discover(props: {
                 它不懂你，但它诚实。{p.shadow ? ` ${p.shadow}` : ""}
               </Text>
             </View>
-            <Text style={{ fontSize: 8, color: COLORS.faint }}>0 TOKEN · LOCAL ONLY</Text>
           </View>
 
           <View class="flex-1" />
