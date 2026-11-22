@@ -172,7 +172,8 @@ export function WorkDetail(props: {
           </View>
 
           <View class="flex-col md:flex-row gap-8 md:gap-12 items-start">
-            <View style={{ width: 330, flexShrink: 0, maxWidth: "100%", position: "relative" }}>
+            <View class="gap-3" style={{ width: 330, flexShrink: 0, maxWidth: "100%", position: "relative" }}>
+              <Text style={{ fontFamily: "Songti SC", fontSize: 30, lineHeight: 38, color: COLORS.text, fontWeight: "600" }}>{displayTitle}</Text>
               <View
                 onMouseEnter={() => posterHover.set(true)}
                 onMouseLeave={() => posterHover.set(false)}
@@ -205,7 +206,6 @@ export function WorkDetail(props: {
             </View>
 
             <View class="flex-1 gap-4 min-w-0 md:pl-2">
-              <Text style={{ fontFamily: "Songti SC", fontSize: 32, lineHeight: 40, color: COLORS.text, fontWeight: "600" }}>{displayTitle}</Text>
               <View class="grid grid-cols-1 gap-y-2 rounded-[14px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 620 }}>
                 <Each of={visibleInfoRows} key={(row: any) => row.label}>
                   {(row) => (
