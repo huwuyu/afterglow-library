@@ -648,10 +648,28 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             else:
                 meta = dict(merged.get("metadata") or {})
                 fresh_meta = fresh.get("metadata") or {}
+                def has_cjk(value: str) -> bool:
+                    return bool(re.search(r"[\u4e00-\u9fff]", value or ""))
+
+                # TMDB often returns romanised credits for Chinese-language
+                # works. Prefer Douban's Chinese names when TMDB has none.
+                for key in ("directors", "writers"):
+                    current = list(meta.get(key) or [])
+                    incoming = list(fresh_meta.get(key) or [])
+                    if incoming and not any(has_cjk(x) for x in current):
+                        meta[key] = incoming
+                        if key == "directors":
+                            merged["creators"] = incoming
+                            merged["creator"] = " / ".join(incoming[:2])
                 for key, value in fresh_meta.items():
                     if key in ("actors", "actors_zh", "actor_images", "actor_images_zh", "actor_ids", "actor_ids_zh", "characters", "characters_zh"):
+                        current = meta.get("actors") or []
                         if not meta.get(key) and value:
                             meta[key] = value
+                        elif key == "actors_zh" and value and not any(has_cjk(x) for x in current):
+                            meta["actors"] = value
+                            meta["actors_zh"] = value
+                            meta["actor_images"] = fresh_meta.get("actor_images_zh") or meta.get("actor_images") or {}
                     elif not meta.get(key) and value:
                         meta[key] = value
                 merged["metadata"] = meta
