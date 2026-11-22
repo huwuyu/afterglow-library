@@ -138,7 +138,6 @@ function App() {
       });
       if (res?.work?.id) {
         await refresh();
-        notify("已加入图书馆，可填写评分和评论");
         openWork(res.work.id);
         return;
       }
