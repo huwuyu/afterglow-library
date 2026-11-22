@@ -42,10 +42,16 @@ def _remote_state(e: Optional[dict[str, Any]]) -> dict[str, Any]:
     return state
 
 
+def _rating_equal(a: Any, b: Any) -> bool:
+    if a is None or b is None:
+        return (a or None) == (b or None)
+    return douban_write.to_stars(a) == douban_write.to_stars(b)
+
+
 def _same(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return (
         a.get("status") == b.get("status")
-        and (a.get("rating") or None) == (b.get("rating") or None)
+        and _rating_equal(a.get("rating"), b.get("rating"))
         and _review_equal(a.get("review") or "", b.get("review") or "")
     )
 

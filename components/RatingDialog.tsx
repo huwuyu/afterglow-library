@@ -42,9 +42,15 @@ export function RatingDialog(props: {
 
           <View class="gap-2">
             <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>你的评分（10 分制，可跳过）</Text>
-            <View class="flex-row items-center gap-3">
-              <Stars value={rating()} size={25} onPick={(v) => rating.set(v)} />
+            <View class="flex-row items-center gap-2">
+              <Stars value={rating()} size={22} onPick={(v) => rating.set(v)} />
+              <View onPress={() => rating.set(Math.max(0, rating() - 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
+                <Text style={{ fontSize: 9, color: COLORS.muted }}>−0.5</Text>
+              </View>
               <Text style={{ fontFamily: "Iowan Old Style", fontSize: 22, color: rating() ? COLORS.amber : COLORS.faint }}>{rating() ? rating().toFixed(1) : "—"}</Text>
+              <View onPress={() => rating.set(Math.min(10, rating() + 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
+                <Text style={{ fontSize: 9, color: COLORS.muted }}>+0.5</Text>
+              </View>
             </View>
           </View>
 

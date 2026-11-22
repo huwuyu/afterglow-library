@@ -19,6 +19,13 @@ DOMAIN = {"movie": "movie.douban.com", "tv": "movie.douban.com",
 INTEREST = {"done": "collect", "wish": "wish", "doing": "do"}
 
 
+def to_stars(rating: Optional[float]) -> Optional[int]:
+    """Map a 10-point local rating (0.5 step) to Douban's 1-5 stars."""
+    if rating is None or float(rating) <= 0:
+        return None
+    return max(1, min(5, int((float(rating) + 1.0) // 2)))
+
+
 def _ck() -> str:
     raw = auth_cookie()
     for part in raw.split(";"):
@@ -59,9 +66,9 @@ def set_interest(media_type: str, douban_id: str, status: str, rating: Optional[
         comment = comment[:350]
         warning = "豆瓣短评最多 350 字，已同步前 350 字；完整长文仍保存在本地。"
     data: dict[str, str] = {"interest": interest, "ck": ck}
-    if rating:
-        # Local ratings are 10-point; Douban's interest form is 1-5 stars.
-        data["rating"] = str(max(1, min(5, int(round(float(rating) / 2.0)))))
+    stars = to_stars(rating)
+    if stars:
+        data["rating"] = str(stars)
     if comment:
         data["comment"] = comment
     domain = DOMAIN.get(media_type, "movie.douban.com")

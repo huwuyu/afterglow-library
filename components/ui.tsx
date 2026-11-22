@@ -150,6 +150,8 @@ export function StatusPill(props: { status: string; type: string; small?: boolea
 
 export function Stars(props: { value: number | null; size?: number; onPick?: (v: number) => void }) {
   const value = props.value ?? 0;
+  const full = Math.floor(value);
+  const hasHalf = Math.abs(value - full) >= 0.25;
   return (
     <View class="flex-row items-center gap-1">
       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
@@ -160,7 +162,7 @@ export function Stars(props: { value: number | null; size?: number; onPick?: (v:
         >
           <Text style={{
             fontSize: props.size ?? 12,
-            color: n <= Math.round(value) ? COLORS.amber : COLORS.line2,
+            color: n <= full ? COLORS.amber : (n === Math.ceil(value) && hasHalf ? COLORS.amberSoft : COLORS.line2),
           }}>
             ★
           </Text>
