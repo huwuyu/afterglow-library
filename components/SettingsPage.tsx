@@ -242,7 +242,6 @@ export function SettingsPage(props: {
           </View>
           <View class="flex-row flex-wrap items-center gap-3">
             <Button label={saving() ? "保存中…" : "保存设置"} onPress={save} disabled={saving()} />
-            <Button label="重新计算人格" tone="line" small onPress={async () => { await props.onRefresh(); message.set("已重新计算。"); }} />
             {message() ? <Text style={{ fontSize: 10, color: message().includes("失败") ? COLORS.clay : COLORS.sage }}>{message()}</Text> : null}
           </View>
           <Divider />

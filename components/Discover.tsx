@@ -23,7 +23,10 @@ export function Discover(props: {
           title="你不是一份口味清单。"
           description="从你的已完成、评分和评论里，读出一些你自己也未必说清楚的偏好。然后，只推荐此刻可能真正击中你的东西。"
         />
-        <Button label="换一批 →" tone="line" small onPress={props.onRefresh} disabled={props.loading} />
+        <View class="flex-row flex-wrap gap-2">
+          <Button label="重新计算人格" tone="line" small onPress={props.onRefresh} disabled={props.loading} />
+          <Button label="换一批 →" tone="line" small onPress={props.onRefresh} disabled={props.loading} />
+        </View>
       </View>
 
       <View class="flex-col xl:flex-row gap-6 items-start">

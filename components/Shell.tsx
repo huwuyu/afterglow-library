@@ -15,6 +15,8 @@ export function Sidebar(props: {
   profile: Persona;
   stats: Stats;
   displayName: string;
+  contentLanguage: string;
+  onToggleLanguage: () => void;
 }) {
   return (
     <View
@@ -86,6 +88,17 @@ export function Sidebar(props: {
           <View class="flex-row items-center justify-between pt-1">
             <Text style={{ fontSize: 9, color: COLORS.muted }}>{props.stats.total} 件藏品</Text>
             <Text style={{ fontSize: 13, color: COLORS.amber }}>→</Text>
+          </View>
+        </View>
+        <View class="gap-2 px-1">
+          <Eyebrow>LANGUAGE · 语言</Eyebrow>
+          <View class="flex-row rounded-full border border-[#3a3125] p-1" style={{ backgroundColor: "#11100d" }}>
+            <View onPress={() => props.contentLanguage !== "zh" && props.onToggleLanguage()} role="button" class="flex-1 items-center rounded-full py-1.5" style={{ backgroundColor: props.contentLanguage === "zh" ? COLORS.amber : "transparent" }}>
+              <Text style={{ fontSize: 9, color: props.contentLanguage === "zh" ? "#17130e" : COLORS.muted }}>中文</Text>
+            </View>
+            <View onPress={() => props.contentLanguage !== "en" && props.onToggleLanguage()} role="button" class="flex-1 items-center rounded-full py-1.5" style={{ backgroundColor: props.contentLanguage === "en" ? COLORS.amber : "transparent" }}>
+              <Text style={{ fontSize: 9, color: props.contentLanguage === "en" ? "#17130e" : COLORS.muted }}>EN</Text>
+            </View>
           </View>
         </View>
         <View class="flex-row items-center justify-between px-1">

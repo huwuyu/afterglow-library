@@ -312,7 +312,7 @@ function App() {
       <If when={data()} else={<Splash error={error()} />}>
         {(model) => (
           <View class="flex-1 flex-row">
-            <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} />
+            <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} contentLanguage={model().settings.content_language === "en" ? "en" : "zh"} onToggleLanguage={() => { void doSaveSettings({ content_language: model().settings.content_language === "en" ? "zh" : "en" }); }} />
             <View class="flex-1 flex-col min-w-0">
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
