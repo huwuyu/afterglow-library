@@ -122,7 +122,7 @@ def recommendations(conn: sqlite3.Connection, limit: int = 10, refresh: bool = F
     Scores each candidate against a TF-style taste vector built from the
     library. Quotas keep the discovery shelf from becoming all films.
     """
-    rows = conn.execute(WORK_SELECT + " WHERE e.status IS NOT NULL").fetchall()
+    rows = conn.execute(WORK_SELECT + " WHERE e.status IS NOT NULL AND e.status <> 'viewed'").fetchall()
     library = [work_from_row(r) for r in rows]
     if not library:
         return []

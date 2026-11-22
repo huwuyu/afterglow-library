@@ -25,7 +25,7 @@ export function mediaColor(type: MediaType): string {
 }
 
 export function statusColor(status: string): string {
-  return ({ done: COLORS.sage, wish: COLORS.amber, doing: COLORS.blue, dropped: COLORS.faint, unmarked: COLORS.muted } as Record<string, string>)[status] || COLORS.muted;
+  return ({ done: COLORS.sage, wish: COLORS.amber, doing: COLORS.blue, dropped: COLORS.faint, viewed: COLORS.plum } as Record<string, string>)[status] || COLORS.muted;
 }
 
 export function BrandMark(props: { size?: number }) {

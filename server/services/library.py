@@ -37,6 +37,8 @@ def media_label(media_type: str) -> str:
 
 
 def status_label(media_type: str, status: str) -> str:
+    if status == "viewed":
+        return "已浏览"
     if not status:
         return "未标记"
     if status == "done":
@@ -460,7 +462,7 @@ def upsert_entry(conn: sqlite3.Connection, work_id: int, entry: dict[str, Any]) 
     status = entry.get("status")
     if status is None:
         status = "wish"
-    if status and status not in ("done", "wish", "doing", "dropped"):
+    if status and status not in ("done", "wish", "doing", "dropped", "viewed"):
         status = "wish"
     now = datetime.utcnow().isoformat(timespec="seconds")
     existing = conn.execute("SELECT * FROM entries WHERE work_id=?", (work_id,)).fetchone()
@@ -504,7 +506,7 @@ def delete_entry(conn: sqlite3.Connection, work_id: int) -> None:
 
 
 def stats(conn: sqlite3.Connection) -> dict[str, Any]:
-    rows = conn.execute(WORK_SELECT + " WHERE e.status IS NOT NULL").fetchall()
+    rows = conn.execute(WORK_SELECT + " WHERE e.status IS NOT NULL AND e.status <> 'viewed'").fetchall()
     works = [work_from_row(r) for r in rows]
     by_type: dict[str, dict[str, Any]] = {}
     status_counts = {"done": 0, "wish": 0, "doing": 0, "dropped": 0}

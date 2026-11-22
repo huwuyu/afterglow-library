@@ -31,6 +31,7 @@ export function Library(props: {
     const sec = section();
     const t = typeFilter();
     return props.works.filter((w) => {
+      if (w.entry?.status === "viewed") return false;
       if (sec === "book" && w.media_type !== "book") return false;
       if (sec === "movie" && w.media_type !== "movie" && w.media_type !== "tv") return false;
       if (t !== "all" && w.media_type !== t) return false;

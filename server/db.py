@@ -83,7 +83,7 @@ CREATE INDEX IF NOT EXISTS idx_works_type ON works(media_type);
 
 CREATE TABLE IF NOT EXISTS entries (
     work_id INTEGER PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
-    status TEXT NOT NULL CHECK (status IN ('','done','wish','doing','dropped')),
+    status TEXT NOT NULL CHECK (status IN ('','done','wish','doing','dropped','viewed')),
     rating REAL,
     review TEXT DEFAULT '',
     favorite INTEGER DEFAULT 0,
@@ -561,12 +561,12 @@ def _migrate_titles(conn: sqlite3.Connection) -> None:
 
 def _migrate_entry_status_empty(conn: sqlite3.Connection) -> None:
     sql = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='entries'").fetchone()
-    if not sql or "CHECK (status IN ('done','wish','doing','dropped'))" not in (sql[0] or ""):
+    if not sql or "viewed" in (sql[0] or ""):
         return
     conn.execute("DROP TABLE IF EXISTS entries_new")
     conn.execute("""CREATE TABLE entries_new (
       work_id INTEGER PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
-      status TEXT NOT NULL CHECK (status IN ('','done','wish','doing','dropped')),
+      status TEXT NOT NULL CHECK (status IN ('','done','wish','doing','dropped','viewed')),
       rating REAL, review TEXT DEFAULT '', favorite INTEGER DEFAULT 0, progress REAL DEFAULT 0,
       started_at TEXT, finished_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP, remote_snapshot_json TEXT, remote_synced_at TEXT
