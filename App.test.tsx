@@ -36,7 +36,7 @@ test("opens Douban account management from Settings", async () => {
   await app.press("设置");
   await app.waitFor("text:DOUBAN ACCOUNT", { timeout: 5000 });
   expect(app.texts()).toContain("豆瓣已连接");
-  expect(app.texts()).toContain("批量固化豆瓣简介");
+  expect(app.texts()).toContain("批量固化已选来源");
   expect(app.texts()).toContain("评分显示");
   expect(app.texts()).toContain("固化来源");
   await app.press("id:open-douban-settings");

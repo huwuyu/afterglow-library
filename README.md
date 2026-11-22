@@ -140,7 +140,7 @@ FastAPI (127.0.0.1:8001)
 | GET | `/api/search?q=&media_type=` | 豆瓣搜索 + HTML 兜底 |
 | GET | `/api/preview?media_type=&douban_id=` | 搜索结果的实时详情（不落库） |
 | POST | `/api/works/{id}/refresh?persist=1` | 刷新简介；`persist=0` 只预览不保存 |
-| POST | `/api/works/refresh-summaries` | 批量固化豆瓣简介（后台任务） |
+| POST | `/api/works/refresh-summaries` | 按已勾选来源批量固化（后台任务） |
 | GET | `/api/works/refresh-summaries/status` | 批量任务进度 |
 | GET | `/api/summary-stats` | 已固化 / 待固化统计 |
 | GET | `/api/works/{id}/cast` | 演员列表（豆瓣优先） |

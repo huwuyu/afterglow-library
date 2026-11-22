@@ -20,6 +20,11 @@ export function SettingsPage(props: {
   const syncDouban = signal<boolean>((props.data.settings.sync_douban || "1") !== "0");
 
   const toggleIn = (current: string[], key: string) => current.includes(key) ? current.filter((x) => x !== key) : [...current, key];
+  const togglePersist = (key: string) => {
+    const next = toggleIn(persistSources(), key);
+    persistSources.set(next);
+    void props.onSave({ persist_sources: JSON.stringify(next) });
+  };
   const saveSources = async () => {
     saving.set(true);
     try {
@@ -91,9 +96,9 @@ export function SettingsPage(props: {
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
           <Text style={{ fontSize: 9, color: COLORS.faint, width: 56 }}>固化来源</Text>
-          <Chip label="豆瓣中文简介" active={persistSources().includes("douban")} onPress={() => persistSources.set(toggleIn(persistSources(), "douban"))} color={COLORS.sage} />
-          <Chip label="IMDb 英文简介" active={persistSources().includes("imdb")} onPress={() => persistSources.set(toggleIn(persistSources(), "imdb"))} color={COLORS.amber} />
-          <Chip label="烂番茄评分" active={persistSources().includes("rt")} onPress={() => persistSources.set(toggleIn(persistSources(), "rt"))} color={COLORS.clay} />
+          <Chip label="豆瓣中文简介" active={persistSources().includes("douban")} onPress={() => togglePersist("douban")} color={COLORS.sage} />
+          <Chip label="IMDb 英文简介" active={persistSources().includes("imdb")} onPress={() => togglePersist("imdb")} color={COLORS.amber} />
+          <Chip label="烂番茄评分" active={persistSources().includes("rt")} onPress={() => togglePersist("rt")} color={COLORS.clay} />
         </View>
         <View class="flex-row flex-wrap items-center gap-2">
           <Text style={{ fontSize: 9, color: COLORS.faint, width: 56 }}>豆瓣同步</Text>
@@ -102,6 +107,8 @@ export function SettingsPage(props: {
         </View>
         {message() ? <Text style={{ fontSize: 9, color: message().includes("失败") ? COLORS.clay : COLORS.sage }}>{message()}</Text> : null}
       </View>
+
+      <MaintenanceCard sources={persistSources()} />
 
       <View class="flex-col xl:flex-row gap-6 items-start">
         <View class="flex-1 w-full gap-5 rounded-[22px] border border-[#3a3125] p-6" style={{ backgroundColor: "#17140f" }}>
@@ -145,7 +152,6 @@ export function SettingsPage(props: {
         </View>
 
         <View class="w-full xl:w-[360px] gap-4">
-          <MaintenanceCard />
           <InfoCard
             title="数据来源"
             lines={[

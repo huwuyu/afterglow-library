@@ -30,11 +30,17 @@ def stats() -> dict[str, Any]:
             """SELECT COUNT(*) AS total,
                       SUM(CASE WHEN summary_source='douban' THEN 1 ELSE 0 END) AS douban,
                       SUM(CASE WHEN summary_source='imdb' THEN 1 ELSE 0 END) AS imdb,
+                      SUM(CASE WHEN summary_zh <> '' THEN 1 ELSE 0 END) AS zh_done,
+                      SUM(CASE WHEN summary_en <> '' THEN 1 ELSE 0 END) AS en_done,
+                      SUM(CASE WHEN rt_rating IS NOT NULL THEN 1 ELSE 0 END) AS rt_done,
                       SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS unknown,
-                      SUM(CASE WHEN summary_source IS NULL OR summary_source NOT IN ('douban','imdb') THEN 1 ELSE 0 END) AS pending
+                      SUM(CASE WHEN summary_zh = '' OR summary_zh IS NULL OR summary_en = '' OR summary_en IS NULL OR rt_rating IS NULL THEN 1 ELSE 0 END) AS pending
                FROM works WHERE douban_id IS NOT NULL AND douban_id <> ''"""
         ).fetchone()
-    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "unknown", "pending")}
+    data = {k: int(row[k] or 0) for k in ("total", "douban", "imdb", "zh_done", "en_done", "rt_done", "unknown", "pending")}
+    data["zh_pending"] = max(0, data["total"] - data["zh_done"])
+    data["en_pending"] = max(0, data["total"] - data["en_done"])
+    data["rt_pending"] = max(0, data["total"] - data["rt_done"])
     data["solidified"] = data["douban"] + data["imdb"]
     return data
 
@@ -64,23 +70,36 @@ def stop() -> dict[str, Any]:
 
 def _run(limit: int, force: bool) -> None:
     try:
-        check = auth.validate(auth.cookie())
-        if not check.get("ok"):
+        with db() as conn:
+            raw_sources = conn.execute("SELECT value FROM settings WHERE key='persist_sources'").fetchone()
+        try:
+            probe_sources = set(json.loads(raw_sources[0])) if raw_sources else {"douban", "imdb", "rt"}
+        except Exception:
+            probe_sources = {"douban", "imdb", "rt"}
+        if not probe_sources:
             with _lock:
                 _state["running"] = False
                 _state["blocked"] = True
-                _state["message"] = "豆瓣登录态已失效，请到设置里重新连接后再固化"
+                _state["message"] = "没有勾选任何固化来源，请先在评分显示与固化来源里选择"
                 _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
             return
-        # Preflight: a profile check can pass while the rexxar API is rejecting
-        # the session (`invalid_request`), so probe a known subject first.
-        if not douban.subject("movie", "3001114"):
-            with _lock:
-                _state["running"] = False
-                _state["blocked"] = True
-                _state["message"] = "豆瓣详情接口返回无效请求，通常是登录态过期或被限流；请重新连接豆瓣或稍后再试"
-                _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
-            return
+        if "douban" in probe_sources:
+            check = auth.validate(auth.cookie())
+            if not check.get("ok"):
+                with _lock:
+                    _state["running"] = False
+                    _state["blocked"] = True
+                    _state["message"] = "豆瓣登录态已失效，请到设置里重新连接后再固化"
+                    _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
+                return
+            # A profile check can pass while the rexxar API rejects the session.
+            if not douban.subject("movie", "3001114"):
+                with _lock:
+                    _state["running"] = False
+                    _state["blocked"] = True
+                    _state["message"] = "豆瓣详情接口返回无效请求，通常是登录态过期或被限流；请重新连接豆瓣或稍后再试"
+                    _state["finished_at"] = datetime.utcnow().isoformat(timespec="seconds")
+                return
         with db() as conn:
             raw_sources = conn.execute("SELECT value FROM settings WHERE key='persist_sources'").fetchone()
             try:
@@ -89,7 +108,14 @@ def _run(limit: int, force: bool) -> None:
                 sources = {"douban", "imdb", "rt"}
             where = "douban_id IS NOT NULL AND douban_id <> ''"
             if not force:
-                where += " AND (summary_source IS NULL OR summary_source NOT IN ('douban','imdb'))"
+                needs = []
+                if "douban" in sources:
+                    needs.append("(summary_zh IS NULL OR summary_zh='')")
+                if "imdb" in sources:
+                    needs.append("(summary_en IS NULL OR summary_en='')")
+                if "rt" in sources:
+                    needs.append("rt_rating IS NULL")
+                where += " AND (" + " OR ".join(needs) + ")" if needs else " AND 0"
             rows = conn.execute(
                 f"SELECT id,title,original_title,year,media_type,douban_id,metadata_json,summary_en,rt_rating FROM works WHERE {where} LIMIT ?",
                 (limit,),

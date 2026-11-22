@@ -3,7 +3,7 @@ import { startSummaryRefresh, stopSummaryRefresh, summaryRefreshStatus, summaryS
 import type { SummaryJob } from "../lib/types";
 import { Button, COLORS, Eyebrow, ProgressBar } from "./ui";
 
-export function MaintenanceCard() {
+export function MaintenanceCard(props: { sources: string[] }) {
   const job = signal<SummaryJob | null>(null);
   const stats = signal<any>(null);
   const busy = signal(false);
@@ -22,7 +22,6 @@ export function MaintenanceCard() {
         clearInterval(timer);
         timer = null;
         void loadStats();
-  void poll();
       }
     } catch {}
   };
@@ -30,6 +29,7 @@ export function MaintenanceCard() {
   void poll();
 
   const start = async () => {
+    if (!props.sources.length) return;
     busy.set(true);
     try {
       const st = (await startSummaryRefresh(400, false)) as SummaryJob;
@@ -49,41 +49,54 @@ export function MaintenanceCard() {
       if (timer) clearInterval(timer);
       timer = null;
       void loadStats();
-  void poll();
     } finally {
       busy.set(false);
     }
   };
 
   const j = job();
+  const enabled = props.sources;
   return (
     <View class="gap-3 rounded-[18px] border border-[#2e281f] p-5" style={{ backgroundColor: "#16130f" }}>
       <Eyebrow color={COLORS.sage}>MAINTENANCE</Eyebrow>
       <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>简介与演员资料</Text>
       <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.muted }}>
-        简介优先拉豆瓣；豆瓣没有时才用 IMDb 英文简介兜底。批量固化会把简介、演员名单写进本地 SQLite，之后离线也能看。
+        只固化上面已勾选的来源：豆瓣中文简介、IMDb 英文简介、烂番茄评分。未勾选的来源不会请求，也不会写入。
       </Text>
       <Text style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>
-        存储压力很小：一条简介约 200–500 字，232 条约 100 KB；即使 10,000 条也约 4 MB。演员资料按需缓存，不预先拉全量。
+        存储压力很小：一条简介约 200–500 字，10,000 条约 4–10 MB。演员资料按需缓存，不预先拉全量。
       </Text>
+
       {stats() ? (
-        <View class="flex-row flex-wrap gap-3 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
-          <Text style={{ fontSize: 9, color: COLORS.sage }}>已固化 {stats().solidified}</Text>
-          <Text style={{ fontSize: 9, color: COLORS.clay }}>待固化 {stats().pending}</Text>
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>豆瓣 {stats().douban} · IMDb {stats().imdb}</Text>
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>共 {stats().total}</Text>
+        <View class="flex-row flex-wrap gap-x-4 gap-y-2 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
+          {enabled.includes("douban") ? (
+            <Text style={{ fontSize: 9, color: COLORS.sage }}>豆瓣简介 {stats().zh_done || 0} / 待 {stats().zh_pending || 0}</Text>
+          ) : null}
+          {enabled.includes("imdb") ? (
+            <Text style={{ fontSize: 9, color: COLORS.amber }}>IMDb 英文 {stats().en_done || 0} / 待 {stats().en_pending || 0}</Text>
+          ) : null}
+          {enabled.includes("rt") ? (
+            <Text style={{ fontSize: 9, color: COLORS.clay }}>烂番茄 {stats().rt_done || 0} / 待 {stats().rt_pending || 0}</Text>
+          ) : null}
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>共 {stats().total || 0}</Text>
         </View>
       ) : null}
-      <View class="flex-row flex-wrap items-center gap-2">
-        <Button
-          label={j?.running ? "停止固化" : "批量固化豆瓣简介"}
-          tone={j?.running ? "line" : "solid"}
-          small
-          onPress={j?.running ? stop : start}
-          disabled={busy()}
-        />
-        <Text style={{ fontSize: 9, color: COLORS.faint }}>{j?.message || "尚未运行"}</Text>
-      </View>
+
+      {enabled.length ? (
+        <View class="flex-row flex-wrap items-center gap-2">
+          <Button
+            label={j?.running ? "停止固化" : "批量固化已选来源"}
+            tone={j?.running ? "line" : "solid"}
+            small
+            onPress={j?.running ? stop : start}
+            disabled={busy()}
+          />
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>{j?.message || "尚未运行"}</Text>
+        </View>
+      ) : (
+        <Text style={{ fontSize: 9, color: COLORS.clay }}>没有勾选固化来源，批量固化不会执行。</Text>
+      )}
+
       {j && j.total > 0 ? (
         <View class="gap-2">
           <ProgressBar value={j.total ? (j.done * 100) / j.total : 0} color={COLORS.sage} height={5} />
