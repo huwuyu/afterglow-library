@@ -133,16 +133,10 @@ export function WorkDetail(props: {
 
   effect(() => {
     const work = props.work;
-    const hasActors = !!((work.metadata && work.metadata.actors) || []).length;
-    const sources = props.persistSources;
     if (work.media_type === "book") return;
-    const needZh = (sources.includes("tmdb") || sources.includes("douban")) && !work.summary_zh;
-    const needEn = sources.includes("tmdb") && !work.summary_en;
-    const needActors = sources.includes("actors") && !hasActors;
-    const needRt = sources.includes("rt") && !work.rt_rating;
     const checkedAt = Date.parse(String(meta.details_checked_at || ""));
     const recentlyChecked = Number.isFinite(checkedAt) && Date.now() - checkedAt < 10 * 60 * 1000;
-    if (!autoTried() && !recentlyChecked && work.douban_id && (needZh || needEn || needActors || needRt)) {
+    if (!autoTried() && !recentlyChecked && props.persistSources.length) {
       autoTried.set(true);
       void loadFresh();
     }

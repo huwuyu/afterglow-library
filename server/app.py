@@ -560,7 +560,7 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         changed = bool(tmdb_data)
         fresh = douban.subject(
             work.get("media_type", "movie"), str(work.get("douban_id") or ""),
-            retry=not ({"tmdb", "imdb", "rt"} & sources),
+            retry=False,
         ) if work.get("douban_id") and "douban" in sources else None
         if not fresh and "douban" in sources and work.get("douban_id"):
             warnings.append("豆瓣详情暂不可用")
@@ -599,7 +599,7 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             fcast = [{"name": n, "image_url": (fmeta.get("actor_images") or {}).get(n, ""),
                       "character": (fmeta.get("characters") or {}).get(n, "")} for n in (fmeta.get("actors") or [])]
             library.save_credits(conn, work_id, "douban", "zh", fcast, fmeta.get("directors") or [], fmeta.get("writers") or [])
-        if work.get("media_type") in ("movie", "tv") and "imdb" in sources and not merged.get("imdb_rating"):
+        if work.get("media_type") in ("movie", "tv") and "imdb" in sources:
             imdb_data = imdb.enrich(merged, allow_headless=True)
             if imdb_data:
                 merged["imdb_id"] = imdb_data.get("imdb_id") or merged.get("imdb_id")
