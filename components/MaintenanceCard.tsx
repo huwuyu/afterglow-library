@@ -7,7 +7,9 @@ export function MaintenanceCard(props: { sources: string[] }) {
   const job = signal<SummaryJob | null>(null);
   const stats = signal<any>(null);
   const busy = signal(false);
+  const notice = signal("");
   let timer: any = null;
+  let statusTimer: any = null;
 
   const loadStats = async () => {
     try { stats.set(await summaryStats()); } catch {}
@@ -18,15 +20,19 @@ export function MaintenanceCard(props: { sources: string[] }) {
     try {
       const st = (await summaryRefreshStatus()) as SummaryJob;
       job.set(st);
+      notice.set("");
       if (!st.running && timer) {
         clearInterval(timer);
         timer = null;
         void loadStats();
       }
-    } catch {}
+    } catch (e: any) {
+      notice.set(e?.message || "读取固化状态失败");
+    }
   };
 
   void poll();
+  statusTimer = setInterval(() => { void poll(); }, 4000);
 
   const start = async () => {
     if (!props.sources.length) return;
@@ -34,8 +40,11 @@ export function MaintenanceCard(props: { sources: string[] }) {
     try {
       const st = (await startSummaryRefresh(400, false)) as SummaryJob;
       job.set(st);
+      notice.set("");
       if (timer) clearInterval(timer);
       timer = setInterval(() => { void poll(); }, 1800);
+    } catch (e: any) {
+      notice.set(e?.message || "启动固化失败");
     } finally {
       busy.set(false);
     }
@@ -46,9 +55,12 @@ export function MaintenanceCard(props: { sources: string[] }) {
     try {
       const st = (await stopSummaryRefresh()) as SummaryJob;
       job.set(st);
+      notice.set("");
       if (timer) clearInterval(timer);
       timer = null;
       void loadStats();
+    } catch (e: any) {
+      notice.set(e?.message || "停止固化失败");
     } finally {
       busy.set(false);
     }
@@ -91,7 +103,7 @@ export function MaintenanceCard(props: { sources: string[] }) {
             onPress={j?.running ? stop : start}
             disabled={busy()}
           />
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>{j?.message || "尚未运行"}</Text>
+          <Text style={{ fontSize: 9, color: notice() ? COLORS.clay : COLORS.faint }}>{j?.message || notice() || "尚未运行"}</Text>
         </View>
       ) : (
         <Text style={{ fontSize: 9, color: COLORS.clay }}>没有勾选固化来源，批量固化不会执行。</Text>
