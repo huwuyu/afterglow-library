@@ -379,7 +379,7 @@ export function WorkDetail(props: {
 
 function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean; syncDefault: boolean; showReviews: boolean }) {
   const en = props.lang === "en";
-  const status = signal(props.work.entry?.status ?? "wish");
+  const status = signal(props.work.entry?.status ?? "unmarked");
   const rating = signal(props.work.entry?.rating ?? 0);
   const review = signal(props.work.entry?.review ?? "");
   const favorite = signal(!!props.work.entry?.favorite);
@@ -435,7 +435,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
       </View>
 
       <View class="flex-row flex-wrap items-center gap-2">
-        {["wish", "doing", "done", "dropped"].map((s) => (
+        {["unmarked", "wish", "doing", "done", "dropped"].map((s) => (
           <View
             onPress={() => status.set(s as any)}
             role="button"
@@ -445,7 +445,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
               backgroundColor: status() === s ? COLORS.amber : "transparent",
             }}
           >
-            <Text style={{ fontSize: 10, color: status() === s ? "#17130e" : COLORS.muted }}>{en ? ({wish:"Wishlist",doing:"Watching",done:"Watched",dropped:"Dropped"} as any)[s] : statusLabel(props.work.media_type, s)}</Text>
+            <Text style={{ fontSize: 10, color: status() === s ? "#17130e" : COLORS.muted }}>{en ? ({unmarked:"未标记",wish:"想看",doing:"进行中",done:"已看",dropped:"搁置"} as any)[s] : statusLabel(props.work.media_type, s)}</Text>
           </View>
         ))}
       </View>
