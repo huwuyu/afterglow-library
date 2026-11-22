@@ -208,7 +208,7 @@ export function WorkDetail(props: {
             </View>
 
             <View class="flex-1 gap-4 min-w-0 md:pl-2">
-              <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{displayTitle}</Text>
+              <Text style={{ fontFamily: "Songti SC", fontSize: 32, lineHeight: 40, color: COLORS.text, fontWeight: "600" }}>{displayTitle}</Text>
               <View class="grid grid-cols-1 gap-y-2 rounded-[14px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 620 }}>
                 <Each of={visibleInfoRows} key={(row: any) => row.label}>
                   {(row) => (
@@ -561,7 +561,7 @@ export function RecommendationDetail(props: {
             <Eyebrow color={color}>{`CURATED · ${Math.round(props.rec.score)}% MATCH`}</Eyebrow>
             <Text style={{ fontSize: 9, color: COLORS.faint }}>{mediaLabel(c.media_type)}</Text>
           </View>
-          <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{c.title}</Text>
+          <Text style={{ fontFamily: "Songti SC", fontSize: 32, lineHeight: 40, color: COLORS.text, fontWeight: "600" }}>{c.title}</Text>
           <Text style={{ fontSize: 12, color: COLORS.muted }}>{[c.year, c.creator].filter(Boolean).join("  ·  ")}</Text>
           <View class="flex-row flex-wrap items-center gap-4">
             {c.douban_rating ? <Text style={{ fontSize: 11, color: COLORS.sage }}>豆瓣 {c.douban_rating.toFixed(1)}</Text> : null}
