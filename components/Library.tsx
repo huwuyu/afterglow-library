@@ -226,7 +226,7 @@ export function Library(props: {
             }}
           >
             <Each of={filtered()} key={(work: Work) => work.id}>
-              {(work) => <WorkCard work={work()} onOpen={props.onOpen} sources={props.ratingSources} hoverDelay={props.hoverDelay} />}
+              {(work) => <WorkCard work={work()} onOpen={props.onOpen} sources={props.ratingSources} hoverDelay={props.hoverDelay} compactHover={props.posterScale === "tiny"} />}
             </Each>
           </View>
         ) : (

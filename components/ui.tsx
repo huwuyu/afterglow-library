@@ -278,7 +278,7 @@ export function Cover(props: { work: Work; ratio?: number; rounded?: number; sho
 }
 
 
-export function HoverSummary(props: { summary?: string; children: any; testID?: string; delay?: number }) {
+export function HoverSummary(props: { summary?: string; children: any; testID?: string; delay?: number; compact?: boolean }) {
   const show = signal(false);
   let timer: any = null;
   const enter = () => {
@@ -296,14 +296,14 @@ export function HoverSummary(props: { summary?: string; children: any; testID?: 
       <If when={show()}>
         <View
           style={{
-            position: "absolute", left: 0, bottom: 0, width: 280, padding: 12,
-            backgroundColor: "rgba(15,14,12,0.94)", borderRadius: 12,
+            position: "absolute", left: 0, bottom: 0, width: props.compact ? 170 : 280, padding: props.compact ? 8 : 12,
+            backgroundColor: "rgba(15,14,12,0.94)", borderRadius: props.compact ? 9 : 12,
             borderWidth: 1, borderColor: "#4a3d2a",
             pointerEvents: "none",
           }}
         >
-          <Text style={{ fontSize: 8, color: COLORS.amber, letterSpacing: 1.6, paddingBottom: 4 }}>PREVIEW · 简介</Text>
-          <Text class="line-clamp-6" style={{ fontSize: 10, lineHeight: 17, color: "#d5c8b5" }}>
+          <Text style={{ fontSize: props.compact ? 7 : 8, color: COLORS.amber, letterSpacing: props.compact ? 1 : 1.6, paddingBottom: props.compact ? 2 : 4 }}>PREVIEW · 简介</Text>
+          <Text class={props.compact ? "line-clamp-4" : "line-clamp-6"} style={{ fontSize: props.compact ? 9 : 10, lineHeight: props.compact ? 14 : 17, color: "#d5c8b5" }}>
             {props.summary || "暂无简介"}
           </Text>
         </View>
@@ -312,7 +312,7 @@ export function HoverSummary(props: { summary?: string; children: any; testID?: 
   );
 }
 
-export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[]; hoverDelay?: number }) {
+export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[]; hoverDelay?: number; compactHover?: boolean }) {
   const title = props.work.title_zh || props.work.title;
   const summary = props.work.summary_zh || props.work.summary;
   return (
@@ -321,7 +321,7 @@ export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sour
       role="button"
       class="gap-3 transition-all hover:-translate-y-1 active:scale-[0.99]"
     >
-      <HoverSummary testID={`hover-${props.work.id}`} summary={summary} delay={props.hoverDelay}>
+      <HoverSummary testID={`hover-${props.work.id}`} summary={summary} delay={props.hoverDelay} compact={props.compactHover}>
         <Cover work={props.work} />
       </HoverSummary>
       <View class="gap-1 px-1">
