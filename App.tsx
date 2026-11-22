@@ -305,7 +305,7 @@ function App() {
           <View class="flex-1 flex-row">
             <Sidebar view={view()} onNavigate={go} profile={model().profile} stats={model().stats} displayName={model().settings.display_name} />
             <View class="flex-1 flex-col min-w-0">
-              <TopBar view={view()} onSearch={() => searchOpen.set(true)} onHome={() => go("library")} />
+              <TopBar onSearch={() => searchOpen.set(true)} onHome={() => go("library")} />
               <Scroll style={{ flex: 1 }} scrollbar={false}>
                 <If when={view() === "library"}>
                   <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={parseSources(model().settings.rating_sources)} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />

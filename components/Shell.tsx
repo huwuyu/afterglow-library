@@ -114,12 +114,9 @@ export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => vo
 }
 
 export function TopBar(props: {
-  view: AppView;
   onSearch: () => void;
   onHome: () => void;
 }) {
-  const baseLabel = ({ library: "图书馆", series: "系列", discover: "发现", import: "豆瓣账户", settings: "设置", person: "演员", external: "作品详情" } as Record<string, string>)[props.view] || "图书馆";
-  const label = props.view === "detail" ? "作品档案" : props.view === "rec" ? "策展详情" : baseLabel;
   return (
     <View
       class="flex-row items-center justify-between"
@@ -134,10 +131,6 @@ export function TopBar(props: {
       <View class="flex-row items-center gap-3 md:hidden" onPress={props.onHome} role="button">
         <View style={{ width: 20, height: 20, borderRadius: 20, backgroundColor: COLORS.amber }} />
         <Text style={{ fontFamily: "Songti SC", fontSize: 18, color: COLORS.text }}>拾光</Text>
-      </View>
-      <View class="hidden md:flex flex-row items-center gap-3">
-        <Text style={{ fontSize: 9, letterSpacing: 2.5, color: COLORS.faint }}>拾光 /</Text>
-        <Text style={{ fontSize: 11, color: COLORS.muted }}>{label}</Text>
       </View>
       <View class="flex-row items-center gap-2">
         <View
