@@ -271,8 +271,6 @@ export function WorkDetail(props: {
               </View>
             ) : null}
           </View>
-        ) : episodesLoading() ? (
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>正在读取分集资料…</Text>
         ) : null}
 
         {cast().length ? (
@@ -306,8 +304,6 @@ export function WorkDetail(props: {
               </View>
             </Scroll>
           </View>
-        ) : castLoading() ? (
-          <Text style={{ fontSize: 9, color: COLORS.faint }}>正在读取演员资料…</Text>
         ) : null}
 
         <EntryEditor work={w} onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} />
