@@ -218,9 +218,9 @@ export function Library(props: {
           <View
             class="grid gap-x-5 gap-y-8"
             classList={{
-              "grid-cols-3 md:grid-cols-4 xl:grid-cols-6": props.posterScale === "compact",
-              "grid-cols-2 md:grid-cols-3 xl:grid-cols-4": props.posterScale !== "compact" && props.posterScale !== "large",
-              "grid-cols-1 md:grid-cols-2 xl:grid-cols-3": props.posterScale === "large",
+              "grid-cols-4 md:grid-cols-6 xl:grid-cols-8": props.posterScale === "compact",
+              "grid-cols-3 md:grid-cols-4 xl:grid-cols-6": props.posterScale !== "compact" && props.posterScale !== "large",
+              "grid-cols-2 md:grid-cols-3 xl:grid-cols-4": props.posterScale === "large",
             }}
           >
             <Each of={filtered()} key={(work: Work) => work.id}>
