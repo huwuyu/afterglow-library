@@ -55,15 +55,6 @@ export function Discover(props: {
               )}
             </Each>
           </View>
-          <View class="flex-row flex-wrap gap-2">
-            <Each of={p.keywords} key={(k: string) => k}>
-              {(k) => (
-                <View class="rounded-full border border-[#4b3e2c] px-2.5 py-1">
-                  <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>{k()}</Text>
-                </View>
-              )}
-            </Each>
-          </View>
           <View class="gap-2 rounded-[14px] p-3" style={{ backgroundColor: "#1f1a13" }}>
             <Text style={{ fontSize: 9, letterSpacing: 1.4, color: COLORS.faint }}>READING NOTES</Text>
             <Each of={p.evidence} key={(e: string) => e}>
