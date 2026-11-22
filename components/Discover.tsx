@@ -70,6 +70,17 @@ export function Discover(props: {
               {(e) => <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.muted }}>· {e()}</Text>}
             </Each>
           </View>
+          <View class="rounded-[16px] border border-[#2e281f] p-4 gap-2" style={{ backgroundColor: "#1b1711" }}>
+            <View class="gap-1">
+              <Eyebrow>THE METHOD</Eyebrow>
+              <Text style={{ fontSize: 10, color: COLORS.muted, lineHeight: 18 }}>
+                推荐分数 = 类型 / 标签 / 国别 / 创作者 / 年代的相似度 × 0.72 + 豆瓣与 IMDb 口碑 × 0.22 + 媒介新鲜度 × 0.06。
+                它不懂你，但它诚实。{p.shadow ? ` ${p.shadow}` : ""}
+              </Text>
+            </View>
+            <Text style={{ fontSize: 8, color: COLORS.faint }}>0 TOKEN · LOCAL ONLY</Text>
+          </View>
+
           <View class="flex-1" />
           <Button label="继续完善我的收藏" tone="ghost" small onPress={props.onLibrary} />
         </View>
@@ -149,16 +160,6 @@ export function Discover(props: {
             </View>
           )}
 
-          <View class="rounded-[20px] border border-[#2e281f] p-5 flex-row flex-wrap items-center justify-between gap-4" style={{ backgroundColor: "#16130f" }}>
-            <View class="gap-1">
-              <Eyebrow>THE METHOD</Eyebrow>
-              <Text style={{ fontSize: 11, color: COLORS.muted, lineHeight: 19, maxWidth: 640 }}>
-                推荐分数 = 类型 / 标签 / 国别 / 创作者 / 年代的相似度 × 0.72 + 豆瓣与 IMDb 口碑 × 0.22 + 媒介新鲜度 × 0.06。
-                它不懂你，但它诚实。{p.shadow ? ` ${p.shadow}` : ""}
-              </Text>
-            </View>
-            <Text style={{ fontSize: 9, color: COLORS.faint }}>0 TOKEN · LOCAL ONLY</Text>
-          </View>
         </View>
       </View>
     </View>
