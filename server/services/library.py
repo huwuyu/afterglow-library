@@ -153,6 +153,28 @@ def apply_imdb(conn: sqlite3.Connection, work_id: int, work: dict[str, Any]) -> 
             (rt_data.get("rt_rating"), rt_data.get("rt_votes"), rt_data.get("rt_url", ""),
              datetime.utcnow().isoformat(timespec="seconds"), work_id),
         )
+    if data and data.get("imdb_id"):
+        extra = imdb.credits(str(data["imdb_id"]))
+        if extra:
+            meta = dict(work.get("metadata") or {})
+            cast = extra.get("cast") or []
+            if cast and not meta.get("actors"):
+                meta["actors"] = [c["name"] for c in cast if c.get("name")]
+                meta["actor_images"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
+                meta["actor_ids"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
+                meta["characters"] = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
+            for key in ("directors", "writers", "release_dates", "aka"):
+                if extra.get(key) and not meta.get(key):
+                    meta[key] = extra[key]
+            conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
+                         (json.dumps(meta, ensure_ascii=False), work_id))
+            conn.execute(
+                """UPDATE works SET countries_json=CASE WHEN countries_json='[]' THEN ? ELSE countries_json END,
+                   languages_json=CASE WHEN languages_json='[]' THEN ? ELSE languages_json END
+                   WHERE id=?""",
+                (json.dumps(extra.get("countries") or [], ensure_ascii=False),
+                 json.dumps(extra.get("languages") or [], ensure_ascii=False), work_id),
+            )
     return {"ok": True, "data": data, "rt": rt_data}
 
 

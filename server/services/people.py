@@ -5,7 +5,7 @@ import sqlite3
 from typing import Any, Optional
 
 from ..db import json_load
-from ..providers import douban
+from ..providers import douban, imdb
 from . import library
 
 
@@ -46,7 +46,20 @@ def resolve_by_name(conn: sqlite3.Connection, name: str) -> Optional[dict[str, A
             return _serialize(row)
     data = douban.search_person(name)
     if not data:
-        return None
+        found = imdb.find_person(name)
+        person_data = imdb.person(found["imdb_id"]) if found else None
+        if not person_data:
+            return None
+        pid = "imdb:" + person_data["imdb_id"]
+        conn.execute(
+            """INSERT INTO people(id,name,douban_id,imdb_id,image_url,bio,source,known_for_json,updated_at)
+               VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+               ON CONFLICT(id) DO UPDATE SET name=excluded.name,image_url=excluded.image_url,
+               bio=excluded.bio,known_for_json=excluded.known_for_json,updated_at=CURRENT_TIMESTAMP""",
+            (pid, person_data["name"], "", person_data["imdb_id"], person_data["image_url"],
+             person_data["bio"], "imdb", json.dumps(person_data["works"], ensure_ascii=False)),
+        )
+        return get(conn, pid)
     works = []
     for w in data.get("works", []):
         item = dict(w)
@@ -84,8 +97,24 @@ def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any]) -> list[dict[s
                 meta.update(fresh.get("metadata") or {})
                 conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
                              (json.dumps(meta, ensure_ascii=False), work["id"]))
+    if not names and work.get("imdb_id"):
+        data = imdb.credits(str(work["imdb_id"]))
+        if data:
+            cast = data.get("cast") or []
+            names = [c.get("name") for c in cast if c.get("name")]
+            meta["actors"] = names
+            meta["actor_images"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
+            meta["actor_ids"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
+            conn.execute("UPDATE works SET metadata_json=? WHERE id=?",
+                         (json.dumps(meta, ensure_ascii=False), work["id"]))
     out = []
-    for name in names[:6]:
+    for name in names[:8]:
+        image = (meta.get("actor_images") or {}).get(name, "")
+        if image:
+            row = conn.execute("SELECT id,image_url FROM people WHERE name=? ORDER BY updated_at DESC LIMIT 1", (name,)).fetchone()
+            out.append({"name": name, "person_id": row["id"] if row else None,
+                        "image_url": library.image_url(image)})
+            continue
         row = ensure_basic(conn, name)
         out.append({
             "name": name,

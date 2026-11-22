@@ -273,3 +273,138 @@ def enrich(work: dict[str, Any], allow_headless: bool = True) -> Optional[dict[s
         return None
     data["imdb_id"] = data.get("imdb_id") or imdb_id
     return data
+
+
+CREDITS_QUERY = """
+query Credits($id: ID!) {
+  title(id: $id) {
+    id
+    credits(first: 100) {
+      edges {
+        node {
+          name { id nameText { text } primaryImage { url } }
+          ... on Cast { characters { name } }
+          ... on Crew { category { id text } }
+        }
+      }
+    }
+    countriesOfOrigin { countries { text } }
+    spokenLanguages { spokenLanguages { text } }
+    releaseDate { day month year }
+    akas(first: 12) { edges { node { text } } }
+  }
+}
+"""
+
+PERSON_QUERY = """
+query Person($id: ID!) {
+  name(id: $id) {
+    id
+    nameText { text }
+    bio { text { plainText } }
+    primaryImage { url }
+    knownFor(first: 12) {
+      edges {
+        node {
+          title {
+            id
+            titleText { text }
+            releaseYear { year }
+            titleType { id }
+            primaryImage { url }
+            ratingsSummary { aggregateRating voteCount }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+def _graphql(query: str, variables: dict[str, Any]) -> Optional[dict[str, Any]]:
+    try:
+        with _client() as c:
+            r = c.post(GRAPHQL, headers=HEADERS, json={"query": query, "variables": variables})
+            if r.status_code == 200:
+                return r.json().get("data") or {}
+    except Exception:
+        pass
+    return None
+
+
+def credits(imdb_id: str) -> Optional[dict[str, Any]]:
+    data = _graphql(CREDITS_QUERY, {"id": imdb_id}) or {}
+    title = data.get("title") or {}
+    if not title:
+        return None
+    cast, directors, writers = [], [], []
+    for edge in ((title.get("credits") or {}).get("edges") or []):
+        node = edge.get("node") or {}
+        name = node.get("name") or {}
+        label = ((name.get("nameText") or {}).get("text") or "").strip()
+        if not label:
+            continue
+        image = ((name.get("primaryImage") or {}).get("url") or "")
+        category = ((node.get("category") or {}).get("id") or "")
+        if category in ("director", "writer"):
+            (directors if category == "director" else writers).append(label)
+            continue
+        if category:
+            continue
+        chars = [c.get("name") for c in (node.get("characters") or []) if c.get("name")]
+        cast.append({"name": label, "imdb_id": name.get("id") or "", "image_url": image, "characters": chars})
+    release = title.get("releaseDate") or {}
+    release_date = ""
+    if release.get("year"):
+        release_date = "-".join(str(x).zfill(2) for x in (release.get("year"), release.get("month") or 1, release.get("day") or 1))
+    return {
+        "cast": cast[:24],
+        "directors": list(dict.fromkeys(directors)),
+        "writers": list(dict.fromkeys(writers)),
+        "countries": [x.get("text") for x in ((title.get("countriesOfOrigin") or {}).get("countries") or []) if x.get("text")],
+        "languages": [x.get("text") for x in ((title.get("spokenLanguages") or {}).get("spokenLanguages") or []) if x.get("text")],
+        "release_dates": [release_date] if release_date else [],
+        "aka": [((e.get("node") or {}).get("text") or "") for e in ((title.get("akas") or {}).get("edges") or [])],
+    }
+
+
+def find_person(name: str) -> Optional[dict[str, Any]]:
+    target = _norm_name(name)
+    if not target:
+        return None
+    for item in search_suggestions(name):
+        if str(item.get("id", "")).startswith("nm") and _norm_name(str(item.get("l") or "")) == target:
+            return {"imdb_id": item["id"], "name": item.get("l") or name}
+    return None
+
+
+def person(imdb_id: str) -> Optional[dict[str, Any]]:
+    data = _graphql(PERSON_QUERY, {"id": imdb_id}) or {}
+    name = data.get("name") or {}
+    if not name:
+        return None
+    works = []
+    for edge in ((name.get("knownFor") or {}).get("edges") or []):
+        title = (edge.get("node") or {}).get("title") or {}
+        if not title.get("id"):
+            continue
+        kind = ((title.get("titleType") or {}).get("id") or "movie")
+        works.append({
+            "media_type": "tv" if kind.startswith("tv") else "movie",
+            "title": ((title.get("titleText") or {}).get("text") or ""),
+            "year": (title.get("releaseYear") or {}).get("year"),
+            "cover_url": (title.get("primaryImage") or {}).get("url") or "",
+            "imdb_id": title.get("id"),
+            "douban_id": None,
+            "douban_rating": None,
+            "imdb_rating": (title.get("ratingsSummary") or {}).get("aggregateRating"),
+            "summary": "",
+        })
+    return {
+        "imdb_id": name.get("id") or imdb_id,
+        "name": ((name.get("nameText") or {}).get("text") or ""),
+        "bio": (((name.get("bio") or {}).get("text") or {}).get("plainText") or ""),
+        "image_url": (name.get("primaryImage") or {}).get("url") or "",
+        "works": works,
+    }

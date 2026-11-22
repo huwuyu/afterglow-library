@@ -544,6 +544,30 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
                     merged["summary"] = merged.get("summary_en") or ""
                     if merged["summary"]:
                         merged["summary_source"] = "imdb"
+        if work.get("media_type") in ("movie", "tv") and "imdb" in sources and merged.get("imdb_id"):
+            imdb_extra = imdb.credits(str(merged["imdb_id"]))
+            if imdb_extra:
+                meta = dict(merged.get("metadata") or {})
+                cast = imdb_extra.get("cast") or []
+                if cast and not meta.get("actors"):
+                    meta["actors"] = [c["name"] for c in cast if c.get("name")]
+                    meta["actor_images"] = {c["name"]: c.get("image_url", "") for c in cast if c.get("name")}
+                    meta["actor_ids"] = {c["name"]: c.get("imdb_id", "") for c in cast if c.get("name")}
+                    meta["characters"] = {c["name"]: " / ".join(c.get("characters") or []) for c in cast if c.get("name")}
+                if imdb_extra.get("directors") and not meta.get("directors"):
+                    meta["directors"] = imdb_extra["directors"]
+                if imdb_extra.get("writers") and not meta.get("writers"):
+                    meta["writers"] = imdb_extra["writers"]
+                if imdb_extra.get("release_dates") and not meta.get("release_dates"):
+                    meta["release_dates"] = imdb_extra["release_dates"]
+                if imdb_extra.get("aka") and not meta.get("aka"):
+                    meta["aka"] = imdb_extra["aka"]
+                merged["metadata"] = meta
+                if not merged.get("countries") and imdb_extra.get("countries"):
+                    merged["countries"] = imdb_extra["countries"]
+                if not merged.get("languages") and imdb_extra.get("languages"):
+                    merged["languages"] = imdb_extra["languages"]
+                changed = True
         if work.get("media_type") in ("movie", "tv") and "rt" in sources:
             rt_data = rt.find(work.get("title", ""), work.get("original_title", ""), work.get("year"), work.get("media_type", "movie"))
             if rt_data:
