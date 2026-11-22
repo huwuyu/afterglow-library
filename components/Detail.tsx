@@ -21,6 +21,22 @@ export function WorkDetail(props: {
 }) {
   const w = props.work;
   const color = mediaColor(w.media_type);
+  const meta = w.metadata || {};
+  const asList = (v: any): string[] => {
+    if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean);
+    return v ? [String(v)] : [];
+  };
+  const infoRows = [
+    { label: "导演", value: asList(meta.directors).length ? asList(meta.directors).join(" / ") : (w.creators || []).join(" / ") || w.creator || "" },
+    { label: "编剧", value: asList(meta.writers).join(" / ") },
+    { label: "主演", value: asList(meta.actors).slice(0, 8).join(" / ") },
+    { label: "类型", value: (w.genres || []).join(" / ") },
+    { label: "制片国家/地区", value: (w.countries || []).join(" / ") },
+    { label: "语言", value: (w.languages || []).join(" / ") },
+    { label: "上映日期", value: asList(meta.release_dates || meta.pubdate).join(" / ") },
+    { label: "片长", value: w.runtime_minutes ? `${w.runtime_minutes} 分钟` : asList(meta.durations).join(" / ") },
+    { label: "又名", value: asList(meta.aka).join(" / ") },
+  ].filter((x) => x.value);
   const refreshing = signal(false);
   const cast = signal<CastMember[]>([]);
   const castLoading = signal(false);
@@ -109,6 +125,16 @@ export function WorkDetail(props: {
               <Text style={{ fontFamily: "Songti SC", fontSize: 42, lineHeight: 52, color: COLORS.text, fontWeight: "600" }}>{w.title}</Text>
               {w.original_title ? <Text style={{ fontFamily: "Iowan Old Style", fontSize: 15, color: COLORS.faint, fontStyle: "italic" }}>{w.original_title}</Text> : null}
               <Text style={{ fontSize: 12, color: COLORS.muted }}>{[w.creator, (w.countries || []).join(" / ")].filter(Boolean).join("  ·  ")}</Text>
+              <View class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 rounded-[14px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d" }}>
+                <Each of={infoRows} key={(row: any) => row.label}>
+                  {(row) => (
+                    <View class="flex-row gap-3" style={{ alignItems: "flex-start" }}>
+                      <Text style={{ fontSize: 9, color: COLORS.faint, width: 72, flexShrink: 0, paddingTop: 2 }}>{row().label}</Text>
+                      <Text style={{ fontSize: 10, lineHeight: 17, color: COLORS.muted, flex: 1 }}>{row().value}</Text>
+                    </View>
+                  )}
+                </Each>
+              </View>
               <View class="flex-row flex-wrap items-center gap-4">
                 <RatingLine work={w} sources={props.ratingSources} />
                 {w.douban_votes ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{(w.douban_votes || 0).toLocaleString()} 人评价</Text> : null}

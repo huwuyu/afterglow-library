@@ -185,7 +185,11 @@ def normalize_subject(s: dict[str, Any], fallback_type: str = "movie") -> dict[s
         "songs": [x.get("name") for x in (s.get("songs") or []) if isinstance(x, dict) and x.get("name")][:30],
         "aka": s.get("aka") or [],
         "honors": [x.get("title") for x in (s.get("honor_infos") or []) if isinstance(x, dict) and x.get("title")],
+        "directors": [str(x.get("name")) for x in (directors or []) if isinstance(x, dict) and x.get("name")],
+        "writers": [str(x.get("name")) for x in (s.get("writers") or s.get("scriptwriters") or s.get("screenwriters") or []) if isinstance(x, dict) and x.get("name")],
         "actors": [str(x.get("name")) for x in (s.get("actors") or []) if isinstance(x, dict) and x.get("name")][:12],
+        "release_dates": s.get("pubdate") or s.get("release_date") or [],
+        "durations": s.get("durations") or s.get("duration") or [],
     }
 
     return {
