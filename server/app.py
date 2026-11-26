@@ -219,7 +219,7 @@ def patch_entry(work_id: int, body: EntryPatch) -> dict[str, Any]:
         incoming = dict(current)
         for field in fields:
             incoming[field] = getattr(body, field)
-        if incoming.get("status") not in ("done", "wish", "doing", "dropped"):
+        if incoming.get("status") not in ("", "done", "wish", "doing", "dropped", "viewed"):
             raise HTTPException(400, "状态不正确")
         library.upsert_entry(conn, work_id, incoming)
         sync_result = None
