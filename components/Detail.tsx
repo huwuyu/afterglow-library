@@ -399,13 +399,14 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
     }
   });
 
-  const saveWith = async (nextStatus: string = status()) => {
+  const undoOpen = signal(false);
+  const saveWith = async (nextStatus: string = status(), nextRating: number = rating(), nextReview: string = review()) => {
     saving.set(true);
     try {
       await props.onSave({
         status: nextStatus,
-        rating: rating() || null,
-        review: review(),
+        rating: nextRating || null,
+        review: nextReview,
         favorite: favorite(),
         sync_remote: props.canSync && syncRemote(),
       });
@@ -438,7 +439,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
       <View class="flex-row flex-wrap items-center gap-2">
         <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1, width: 40 }}>状态</Text>
         {status() === "done" ? (
-          <View onPress={() => { status.set("wish"); void saveWith("wish"); }} role="button" class="px-2 py-1">
+          <View onPress={() => undoOpen.set(true)} role="button" class="px-2 py-1">
             <Text style={{ fontSize: 9, color: COLORS.faint }}>撤销已看</Text>
           </View>
         ) : null}
@@ -456,6 +457,19 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
           </View>
         ))}
       </View>
+
+      <If when={undoOpen()}>
+        <View class="gap-3 rounded-[14px] border border-[#493d2a] p-4" style={{ backgroundColor: "#211b13" }}>
+          <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.amberSoft }}>
+            撤销已看会改回「想看」。评分和短评要保留，还是一起清除？
+          </Text>
+          <View class="flex-row flex-wrap gap-2">
+            <Button label="保留评分和短评" tone="line" small onPress={() => { undoOpen.set(false); status.set("wish"); void saveWith("wish"); }} disabled={saving()} />
+            <Button label="清除后改回" tone="line" small onPress={() => { undoOpen.set(false); status.set("wish"); rating.set(0); review.set(""); void saveWith("wish", 0, ""); }} disabled={saving()} />
+            <Button label="取消" tone="quiet" small onPress={() => undoOpen.set(false)} />
+          </View>
+        </View>
+      </If>
 
       <View class="flex-row flex-wrap items-center gap-5">
         <View class="gap-1">
