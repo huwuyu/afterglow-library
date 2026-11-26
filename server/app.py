@@ -767,7 +767,12 @@ def data_audit() -> dict[str, Any]:
             except Exception:
                 actors = []
             if not actors:
-                items.append({"type": "missing_actors", "work_id": w["id"], "title": w["title"], "detail": "没有演员资料"})
+                try:
+                    meta = json.loads(w["metadata_json"] or "{}")
+                except Exception:
+                    meta = {}
+                if not (meta.get("no_fixed_cast") or meta.get("anthology")):
+                    items.append({"type": "missing_actors", "work_id": w["id"], "title": w["title"], "detail": "没有演员资料"})
         groups = conn.execute(
             "SELECT tmdb_id,COUNT(*) n,GROUP_CONCAT(title,' / ') titles,"
             "COUNT(DISTINCT COALESCE(season_number, -id)) seasons "

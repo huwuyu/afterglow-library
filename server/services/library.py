@@ -109,6 +109,11 @@ def serialize(work: dict[str, Any]) -> dict[str, Any]:
     return work
 
 
+def no_fixed_cast(work: dict[str, Any]) -> bool:
+    meta = work.get("metadata") or {}
+    return bool(meta.get("no_fixed_cast") or meta.get("anthology"))
+
+
 def find_existing(conn: sqlite3.Connection, douban_id: str = "", imdb_id: str = "",
                   title: str = "", year: Optional[int] = None, tmdb_id: str = "") -> Optional[int]:
     if douban_id:

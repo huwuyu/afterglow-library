@@ -122,6 +122,8 @@ def get(conn: sqlite3.Connection, person_id: str) -> Optional[dict[str, Any]]:
 
 def cast_for_work(conn: sqlite3.Connection, work: dict[str, Any], lang: str = "zh") -> list[dict[str, Any]]:
     meta = work.get("metadata") or {}
+    if meta.get("no_fixed_cast") or meta.get("anthology"):
+        return []
     names = meta.get("actors") or []
     if not names and work.get("douban_id"):
         fresh = douban.subject(work.get("media_type", "movie"), str(work["douban_id"]), retry=False)
