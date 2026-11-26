@@ -105,12 +105,35 @@ function App() {
     view.set("rec");
   };
 
-  const openSearchResult = (item: SearchResult) => {
+  const openSearchResult = async (item: SearchResult) => {
     searchOpen.set(false);
     if (item.library_id) {
       openWork(item.library_id);
       return;
     }
+    // Use the same detail surface as the library. The work is kept as a
+    // viewed item, so it does not pollute the library until the user marks it.
+    try {
+      const res = await addWork({
+        media_type: item.media_type,
+        douban_id: item.douban_id || null,
+        imdb_id: item.imdb_id || null,
+        title: item.title,
+        year: item.year || null,
+        creator: item.creator || "",
+        summary: item.summary || "",
+        cover_url: item.cover_url || "",
+        genres: item.genres || [],
+        status: "viewed",
+        enrich: false,
+        sync_remote: false,
+      });
+      if (res?.work?.id) {
+        await refresh();
+        openWork(res.work.id);
+        return;
+      }
+    } catch {}
     selectedId.set(null);
     externalBack.set(view());
     searchItem.set(item);

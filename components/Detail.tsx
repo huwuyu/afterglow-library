@@ -399,11 +399,11 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
     }
   });
 
-  const save = async () => {
+  const saveWith = async (nextStatus: string = status()) => {
     saving.set(true);
     try {
       await props.onSave({
-        status: status(),
+        status: nextStatus,
         rating: rating() || null,
         review: review(),
         favorite: favorite(),
@@ -413,6 +413,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
       saving.set(false);
     }
   };
+  const save = () => saveWith();
 
   return (
     <View class="rounded-[22px] border border-[#3a3125] p-5 md:p-6 gap-5" style={{ backgroundColor: "#17140f" }}>
@@ -435,6 +436,11 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
       </View>
 
       <View class="flex-row flex-wrap items-center gap-2">
+        {status() === "done" ? (
+          <View onPress={() => { status.set("wish"); void saveWith("wish"); }} role="button" class="px-2 py-1">
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>撤销已看</Text>
+          </View>
+        ) : null}
         {["wish", "doing", "done"].map((s) => (
           <View
             onPress={() => status.set(s as any)}

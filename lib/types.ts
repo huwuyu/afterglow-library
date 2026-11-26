@@ -287,6 +287,7 @@ export interface SearchResult {
   summary?: string;
   cover_url?: string;
   douban_id?: string | null;
+  imdb_id?: string | null;
   douban_rating?: number | null;
   in_library?: boolean;
   library_id?: number | null;
