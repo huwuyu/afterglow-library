@@ -436,6 +436,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
       </View>
 
       <View class="flex-row flex-wrap items-center gap-2">
+        <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1, width: 40 }}>状态</Text>
         {status() === "done" ? (
           <View onPress={() => { status.set("wish"); void saveWith("wish"); }} role="button" class="px-2 py-1">
             <Text style={{ fontSize: 9, color: COLORS.faint }}>撤销已看</Text>
@@ -443,7 +444,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
         ) : null}
         {["wish", "doing", "done"].map((s) => (
           <View
-            onPress={() => status.set(s as any)}
+            onPress={() => { status.set(s as any); void saveWith(s); }}
             role="button"
             class="rounded-full border px-3 py-1.5"
             style={{
