@@ -635,8 +635,6 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             work.get("media_type", "movie"), str(work.get("douban_id") or ""),
             retry=False,
         ) if need_douban else None
-        if not fresh and "douban" in sources and work.get("douban_id"):
-            warnings.append("豆瓣详情暂不可用")
         if fresh:
             changed = True
             merged["douban_rating"] = fresh.get("douban_rating", merged.get("douban_rating"))

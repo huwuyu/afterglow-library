@@ -141,7 +141,8 @@ export function WorkDetail(props: {
     if (work.media_type === "book") return;
     const checkedAt = Date.parse(String(meta.details_checked_at || ""));
     const recentlyChecked = Number.isFinite(checkedAt) && Date.now() - checkedAt < 10 * 60 * 1000;
-    if (!autoTried() && !recentlyChecked && props.persistSources.length) {
+    const missing = !work.summary_zh || !((meta.actors || []).length) || (!work.tmdb_rating && !work.douban_rating);
+    if (!autoTried() && !recentlyChecked && missing && props.persistSources.length) {
       autoTried.set(true);
       void loadFresh();
     }
@@ -338,7 +339,7 @@ export function WorkDetail(props: {
           <View class="gap-4 border-t border-[#2c261e] pt-6">
             <View class="flex-row items-end justify-between gap-4">
               <View class="gap-1">
-                <Eyebrow color={COLORS.amber}>IN CONTEXT</Eyebrow>
+                <Eyebrow color={COLORS.amber}>SEASONS · 其他季 / 续集</Eyebrow>
                 <Text style={{ fontFamily: "Songti SC", fontSize: 26, color: COLORS.text }}>{props.series.title}</Text>
               </View>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>{props.series.kind === "show" ? "季播剧集" : "系列作品"} · {props.series.count} 部</Text>
