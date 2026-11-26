@@ -459,14 +459,17 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
       </View>
 
       <If when={undoOpen()}>
-        <View class="gap-3 rounded-[14px] border border-[#493d2a] p-4" style={{ backgroundColor: "#211b13" }}>
-          <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.amberSoft }}>
-            撤销已看会改回「已浏览」。评分和短评要保留，还是一起清除？
-          </Text>
-          <View class="flex-row flex-wrap gap-2">
-            <Button label="保留评分和短评" tone="line" small onPress={() => { undoOpen.set(false); status.set("viewed"); void saveWith("viewed"); }} disabled={saving()} />
-            <Button label="清除后改回" tone="line" small onPress={() => { undoOpen.set(false); status.set("viewed"); rating.set(0); review.set(""); void saveWith("viewed", 0, ""); }} disabled={saving()} />
-            <Button label="取消" tone="quiet" small onPress={() => undoOpen.set(false)} />
+        <View style={{ position: "fixed", left: 0, top: 0, right: 0, bottom: 0, zIndex: 100, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(8,7,5,0.72)", padding: 20 }}>
+          <View testID="undo-watched-dialog" class="gap-4 rounded-[18px] border border-[#5b4a32] p-5" style={{ width: 440, maxWidth: "100%", backgroundColor: "#1a1610", boxShadow: "0 20px 60px rgba(0,0,0,0.55)" }}>
+            <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>撤销已看</Text>
+            <Text style={{ fontSize: 11, lineHeight: 19, color: COLORS.amberSoft }}>
+              作品会变成「已浏览」，不再出现在图书馆。评分和短评要保留，还是一起清除？
+            </Text>
+            <View class="flex-row flex-wrap gap-2">
+              <Button label="保留评分和短评" tone="line" small onPress={() => { undoOpen.set(false); status.set("viewed"); void saveWith("viewed"); }} disabled={saving()} />
+              <Button label="清除后改回" tone="line" small onPress={() => { undoOpen.set(false); status.set("viewed"); rating.set(0); review.set(""); void saveWith("viewed", 0, ""); }} disabled={saving()} />
+              <Button label="取消" tone="quiet" small onPress={() => undoOpen.set(false)} />
+            </View>
           </View>
         </View>
       </If>
