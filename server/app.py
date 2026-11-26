@@ -750,8 +750,9 @@ def work_episodes(work_id: int) -> dict[str, Any]:
 def data_audit() -> dict[str, Any]:
     with db() as conn:
         works = conn.execute(
-            "SELECT id,title,media_type,year,tmdb_id,tmdb_rating,summary_zh,douban_id,metadata_json,season_number FROM works "
-            "WHERE media_type IN ('movie','tv') ORDER BY id"
+            "SELECT w.id,w.title,w.media_type,w.year,w.tmdb_id,w.tmdb_rating,w.summary_zh,w.douban_id,w.metadata_json,w.season_number "
+            "FROM works w JOIN entries e ON e.work_id=w.id "
+            "WHERE w.media_type IN ('movie','tv') AND e.status NOT IN ('viewed','') ORDER BY w.id"
         ).fetchall()
         items: list[dict[str, Any]] = []
         for w in works:
