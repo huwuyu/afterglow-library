@@ -69,7 +69,7 @@ export function Sidebar(props: {
                   <Text style={{ fontSize: 13, fontWeight: "600", color: active ? "#19150f" : COLORS.muted, flex: 1 }}>
                     {item.label}
                   </Text>
-                  <Text style={{ fontSize: 7, letterSpacing: 1.2, color: active ? "#8c785d" : "#4d463c" }}>
+                  <Text style={{ fontSize: 9, letterSpacing: 1.2, color: active ? "#7a6749" : COLORS.faint }}>
                     {item.english}
                   </Text>
                 </View>
@@ -100,8 +100,8 @@ export function Sidebar(props: {
           </View>
         </View>
         <View class="flex-row items-center justify-between px-1">
-          <Text style={{ fontSize: 8, color: "#4e463a", letterSpacing: 1 }}>LOCAL · SQLITE</Text>
-          <Text style={{ fontSize: 8, color: "#4e463a" }}>v1.0</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>LOCAL · SQLITE</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint }}>v1.0</Text>
         </View>
       </View>
     </View>
@@ -115,7 +115,7 @@ export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => vo
         const active = props.view === item.view || (props.view === "detail" && item.view === "library") || (props.view === "person" && item.view === "library") || (props.view === "external" && item.view === "library") || (props.view === "rec" && item.view === "discover") || (props.view === "import" && item.view === "settings");
         return (
           <View onPress={() => props.onNavigate(item.view)} role="button" class="items-center gap-1 px-2 py-1">
-            <Text style={{ fontSize: 8, color: active ? COLORS.amber : "#5d5346" }}>{item.index}</Text>
+            <Text style={{ fontSize: 9, color: active ? COLORS.amber : COLORS.faint }}>{item.index}</Text>
             <Text style={{ fontSize: 9, color: active ? COLORS.text : COLORS.faint }}>{item.label}</Text>
           </View>
         );

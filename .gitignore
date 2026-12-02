@@ -21,3 +21,7 @@ node_modules/
 
 .env
 .run/
+
+# Stitch design workspace (local artifacts, not source)
+.stitch/shots/
+.stitch/tools/

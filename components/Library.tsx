@@ -214,7 +214,7 @@ export function Library(props: {
           <Text style={{ fontSize: 10, color: COLORS.faint, letterSpacing: 0.6 }}>
             {String(filtered().length).padStart(2, "0")} 件作品
           </Text>
-          <Text style={{ fontSize: 9, color: "#5d5346", letterSpacing: 1 }}>按年份 · 从新到旧</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>按年份 · 从新到旧</Text>
         </View>
 
         {filtered().length ? (
@@ -227,7 +227,7 @@ export function Library(props: {
             }}
           >
             <Each of={filtered()} key={(work: Work) => work.id}>
-              {(work) => <WorkCard work={work()} onOpen={props.onOpen} sources={props.ratingSources} hoverDelay={props.hoverDelay} compactHover={props.posterScale === "tiny"} />}
+              {(work) => <WorkCard work={work()} onOpen={props.onOpen} sources={props.ratingSources} hoverDelay={props.hoverDelay} compactHover={props.posterScale === "tiny"} denseRatings />}
             </Each>
           </View>
         ) : (

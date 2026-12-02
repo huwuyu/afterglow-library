@@ -609,7 +609,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
           role="button"
           class="px-2 py-1"
         >
-          <Text style={{ fontSize: 9, color: "#775e53" }}>{removing() ? (en ? "Removing…" : "移除中…") : (en ? "Remove from library" : "从图书馆移除")}</Text>
+          <Text style={{ fontSize: 9, color: COLORS.clay }}>{removing() ? (en ? "Removing…" : "移除中…") : (en ? "Remove from library" : "从图书馆移除")}</Text>
         </View>
       </View>
     </View>

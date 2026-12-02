@@ -9,9 +9,14 @@ export const COLORS = {
   card2: "#211d17",
   line: "#302a21",
   line2: "#40382c",
+  // Unfilled star at #40382c sat at 1.63:1 — invisible on the detail card, so a
+  // half-star score could not be read. 3.36:1 clears the 3:1 non-text minimum.
+  starEmpty: "#726656",
   text: "#f2ebde",
   muted: "#9c9283",
-  faint: "#6f675b",
+  // Raised from #6f675b: that value sat at 3.46:1 on the canvas and failed WCAG AA.
+  // #918777 clears AA on all four surfaces (4.74–5.45).
+  faint: "#918777",
   amber: "#e0a45a",
   amberSoft: "#f1c98d",
   sage: "#8fae9d",
@@ -39,7 +44,7 @@ export function BrandMark(props: { size?: number }) {
         <Text style={{ fontFamily: "Songti SC", fontSize: 25, fontWeight: "600", color: COLORS.text, letterSpacing: 2 }}>
           拾光
         </Text>
-        <Text style={{ fontSize: 8, letterSpacing: 3.5, color: COLORS.faint, fontWeight: "600" }}>AFTERGLOW</Text>
+        <Text style={{ fontSize: 9, letterSpacing: 3.5, color: COLORS.faint, fontWeight: "600" }}>AFTERGLOW</Text>
       </View>
     </View>
   );
@@ -160,7 +165,7 @@ export function Stars(props: { value: number | null; size?: number; onPick?: (v:
     <View class="flex-row items-center gap-1">
       {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
         <View style={{ width: size, height: size, position: "relative" }}>
-          <Text style={{ position: "absolute", left: 0, top: 0, width: size, height: size, textAlign: "center", fontSize: size, lineHeight: size, color: COLORS.line2 }}>
+          <Text style={{ position: "absolute", left: 0, top: 0, width: size, height: size, textAlign: "center", fontSize: size, lineHeight: size, color: COLORS.starEmpty }}>
             ★
           </Text>
           {fillFor(n) > 0 ? (
@@ -192,7 +197,7 @@ export function Stars(props: { value: number | null; size?: number; onPick?: (v:
   );
 }
 
-export function RatingLine(props: { work: Work; compact?: boolean; sources?: string[] }) {
+export function RatingLine(props: { work: Work; compact?: boolean; sources?: string[]; dense?: boolean }) {
   const work = props.work;
   const sources = props.sources || ["tmdb", "douban", "imdb"];
   const rows = sources.map((key) => {
@@ -201,16 +206,24 @@ export function RatingLine(props: { work: Work; compact?: boolean; sources?: str
     if (key === "imdb" && work.imdb_rating) return { key, label: "IMDb", value: work.imdb_rating.toFixed(1), color: COLORS.amber };
     return null;
   }).filter(Boolean) as { key: string; label: string; value: string; color: string }[];
+  // `dense` is the poster-grid mode: three sources need ~116px, but a 390px
+  // viewport leaves the card 71px, so the row used to overlap the next card.
+  // Collapse to the primary source and fold the rest into a "+N" suffix.
+  const shown = props.dense ? rows.slice(0, 1) : rows;
+  const hidden = rows.length - shown.length;
   return (
-    <View class="flex-row flex-wrap items-center gap-2">
-      <Each of={rows} key={(row) => row.key}>
+    <View class="flex-row items-center gap-2" style={{ flexWrap: "nowrap", minWidth: 0 }}>
+      <Each of={shown} key={(row) => row.key}>
         {(row) => (
-          <View class="flex-row items-center gap-1">
-            <Text style={{ fontSize: 9, color: row().color, fontWeight: "700" }}>{row().label}</Text>
-            <Text style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{row().value}</Text>
+          <View class="flex-row items-center gap-1" style={{ flexShrink: 0 }}>
+            <Text class="whitespace-nowrap" style={{ fontSize: 9, color: row().color, fontWeight: "700" }}>{row().label}</Text>
+            <Text class="whitespace-nowrap" style={{ fontSize: props.compact ? 10 : 11, color: COLORS.text, fontWeight: "600" }}>{row().value}</Text>
           </View>
         )}
       </Each>
+      {hidden > 0 ? (
+        <Text class="whitespace-nowrap" style={{ fontSize: 9, color: COLORS.faint, flexShrink: 0 }}>+{hidden}</Text>
+      ) : null}
     </View>
   );
 }
@@ -249,7 +262,7 @@ export function Cover(props: { work: Work; ratio?: number; rounded?: number; sho
           <Text style={{ fontFamily: "Songti SC", fontSize: 50, color: color + "aa" }}>
             {work.title.slice(0, 1)}
           </Text>
-          <Text style={{ marginTop: 8, fontSize: 8, letterSpacing: 2, color: COLORS.faint }}>
+          <Text style={{ marginTop: 8, fontSize: 9, letterSpacing: 2, color: COLORS.faint }}>
             AFTERGLOW ARCHIVE
           </Text>
         </View>
@@ -313,7 +326,7 @@ export function HoverSummary(props: { summary?: string; children: any; testID?: 
   );
 }
 
-export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[]; hoverDelay?: number; compactHover?: boolean }) {
+export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sources?: string[]; hoverDelay?: number; compactHover?: boolean; denseRatings?: boolean }) {
   const title = props.work.title_zh || props.work.title;
   const summary = props.work.summary_zh || props.work.summary;
   return (
@@ -335,9 +348,11 @@ export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sour
         <Text class="truncate" style={{ fontSize: 10, color: COLORS.faint, letterSpacing: 0.3 }}>
           {[props.work.year, props.work.creator].filter(Boolean).join("  ·  ")}
         </Text>
-        <View class="flex-row items-center justify-between pt-1">
-          <RatingLine work={props.work} compact sources={props.sources} />
-          <Text style={{ fontSize: 9, color: mediaColor(props.work.media_type), letterSpacing: 1 }}>
+        <View class="flex-row items-center justify-between gap-1 pt-1" style={{ minWidth: 0 }}>
+          <View style={{ flexShrink: 1, minWidth: 0, overflow: "hidden" }}>
+            <RatingLine work={props.work} compact dense={props.denseRatings} sources={props.sources} />
+          </View>
+          <Text class="whitespace-nowrap" style={{ fontSize: 9, color: mediaColor(props.work.media_type), letterSpacing: 1, flexShrink: 0 }}>
             {mediaLabel(props.work.media_type)}
           </Text>
         </View>

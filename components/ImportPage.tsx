@@ -239,7 +239,7 @@ export function ImportPage(props: {
                     >
                       <View style={{ width: 5, height: 5, borderRadius: 5, backgroundColor: on ? COLORS.amber : COLORS.faint }} />
                       <Text style={{ fontSize: 10, color: on ? COLORS.text : COLORS.muted }}>{t.label}</Text>
-                      <Text style={{ fontSize: 8, color: COLORS.faint }}>{t.note}</Text>
+                      <Text style={{ fontSize: 9, color: COLORS.faint }}>{t.note}</Text>
                     </View>
                   );
                 })}
