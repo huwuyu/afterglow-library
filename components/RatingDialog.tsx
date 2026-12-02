@@ -24,7 +24,7 @@ export function RatingDialog(props: {
               <Text style={{ fontFamily: "Songti SC", fontSize: 26, color: COLORS.text }}>看完了，给它留句话？</Text>
               <Text style={{ fontSize: 10, color: COLORS.muted }}>可以现在评分写短评，也可以直接跳过；之后在详情页仍可修改。</Text>
             </View>
-            <View onPress={props.onClose} role="button" class="rounded-full border border-[#3d3427] px-3 py-1.5">
+            <View onPress={props.onClose} role="button" class="rounded-full border border-[#3d3427] px-3 py-1.5" style={{ cursor: "pointer" }}>
               <Text style={{ fontSize: 10, color: COLORS.muted }}>关闭</Text>
             </View>
           </View>
@@ -44,15 +44,15 @@ export function RatingDialog(props: {
             <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>你的评分（10 分制，左半星 0.5 / 右半星 1 分，可跳过）</Text>
             <View class="flex-row items-center gap-2">
               <Stars value={rating()} size={22} onPick={(v) => rating.set(v)} />
-              <View onPress={() => rating.set(Math.max(0, rating() - 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
+              <View onPress={() => rating.set(Math.max(0, rating() - 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1" style={{ cursor: "pointer" }}>
                 <Text style={{ fontSize: 9, color: COLORS.muted }}>−0.5</Text>
               </View>
               <Text style={{ fontFamily: "Iowan Old Style", fontSize: 22, color: rating() ? COLORS.amber : COLORS.faint }}>{rating() ? rating().toFixed(1) : "—"}</Text>
-              <View onPress={() => rating.set(Math.min(10, rating() + 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
+              <View onPress={() => rating.set(Math.min(10, rating() + 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1" style={{ cursor: "pointer" }}>
                 <Text style={{ fontSize: 9, color: COLORS.muted }}>+0.5</Text>
               </View>
               {rating() ? (
-                <View onPress={() => rating.set(0)} role="button" class="px-1.5 py-1">
+                <View onPress={() => rating.set(0)} role="button" class="px-1.5 py-1" style={{ cursor: "pointer" }}>
                   <Text style={{ fontSize: 9, color: COLORS.faint }}>清除</Text>
                 </View>
               ) : null}
@@ -71,7 +71,7 @@ export function RatingDialog(props: {
           </View>
 
           <View class="flex-row flex-wrap items-center justify-between gap-3">
-            <View onPress={props.onSkip} role="button" class="px-2 py-1">
+            <View onPress={props.onSkip} role="button" class="px-2 py-1" style={{ cursor: "pointer" }}>
               <Text style={{ fontSize: 10, color: COLORS.faint }}>跳过，直接标记已看</Text>
             </View>
             <View class="flex-row items-center gap-2">

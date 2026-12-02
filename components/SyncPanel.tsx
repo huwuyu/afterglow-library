@@ -1,7 +1,7 @@
 import { Text, View, signal } from "nsh";
 import type { SyncConflict, SyncRemoved, SyncResult } from "../lib/types";
 import { statusLabel } from "../lib/api";
-import { Button, COLORS, Divider, Eyebrow } from "./ui";
+import { ClampedText, Button, COLORS, Divider, Eyebrow } from "./ui";
 
 export function SyncPanel(props: {
   syncing: boolean;
@@ -156,7 +156,7 @@ function VersionBox(props: {
     <View class="flex-1 gap-1.5 rounded-[10px] border border-[#3a3125] p-2.5" style={{ minWidth: 210, backgroundColor: "#13110d" }}>
       <Text style={{ fontSize: 9, letterSpacing: 1, color: props.color }}>{props.label}</Text>
       <Text style={{ fontSize: 9, color: COLORS.muted }}>{statusLabel(props.type, props.status)} · {props.rating ? `${props.rating.toFixed(1)} 星` : "无评分"}</Text>
-      <Text class="line-clamp-3" style={{ fontSize: 9, lineHeight: 16, color: COLORS.faint }}>{props.review || "（无短评）"}</Text>
+      <ClampedText text={props.review || "（无短评）"} lines={3} fontSize={9} lineHeight={16} label="短评 · 全文" />
     </View>
   );
 }

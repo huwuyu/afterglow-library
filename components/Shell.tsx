@@ -1,5 +1,5 @@
 import { Text, View } from "nsh";
-import { COLORS, BrandMark, Button, Eyebrow } from "./ui";
+import { ClampedText, COLORS, BrandMark, Button, Eyebrow } from "./ui";
 import type { Persona, Stats, View as AppView } from "../lib/types";
 
 const NAV: { view: AppView; index: string; label: string; english: string }[] = [
@@ -33,7 +33,7 @@ export function Sidebar(props: {
       }}
     >
       <View class="gap-10">
-        <View onPress={() => props.onNavigate("library")} role="button" class="gap-3">
+        <View onPress={() => props.onNavigate("library")} role="button" class="gap-3" style={{ cursor: "pointer" }}>
           <BrandMark />
           <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 0.4 }}>{props.displayName} 的暗房</Text>
         </View>
@@ -42,7 +42,7 @@ export function Sidebar(props: {
           onPress={props.onSearch}
           role="button"
           class="flex-row items-center gap-2 rounded-full border border-[#4a3d2a] px-3 py-2 active:opacity-75"
-          style={{ backgroundColor: "#17140f" }}
+          style={{ cursor: "pointer", backgroundColor: "#17140f" }}
         >
           <Text style={{ fontSize: 16, color: COLORS.amber }}>⌕</Text>
           <Text style={{ fontSize: 10, color: COLORS.muted, letterSpacing: 1 }}>搜索</Text>
@@ -57,7 +57,7 @@ export function Sidebar(props: {
                   onPress={() => props.onNavigate(item.view)}
                   role="button"
                   class="flex-row items-center gap-3 rounded-[12px] transition-colors"
-                  style={{
+                  style={{ cursor: "pointer",
                     paddingHorizontal: 12,
                     paddingVertical: 11,
                     backgroundColor: active ? COLORS.text : "transparent",
@@ -84,16 +84,20 @@ export function Sidebar(props: {
           onPress={() => props.onNavigate("discover")}
           role="button"
           class="gap-3 rounded-[18px] border border-[#3a3125] p-4 active:opacity-80"
-          style={{ backgroundColor: "#191611" }}
+          style={{ cursor: "pointer", backgroundColor: "#191611" }}
         >
           <View class="flex-row items-center justify-between">
             <Eyebrow color={COLORS.amber}>TASTE PERSONA</Eyebrow>
             <Text style={{ fontSize: 9, color: COLORS.faint }}>{props.profile.code}</Text>
           </View>
           <Text style={{ fontFamily: "Songti SC", fontSize: 21, color: COLORS.text }}>{props.profile.name}</Text>
-          <Text class="line-clamp-2" style={{ fontSize: 10, lineHeight: 17, color: COLORS.faint }}>
-            {props.profile.epithet || props.profile.meaning}
-          </Text>
+          <ClampedText
+            text={props.profile.epithet || props.profile.meaning}
+            lines={2}
+            fontSize={10}
+            lineHeight={17}
+            label="人格注解 · 全文"
+          />
           <View class="flex-row items-center justify-between pt-1">
             <Text style={{ fontSize: 9, color: COLORS.muted }}>{props.stats.total} 件藏品</Text>
             <Text style={{ fontSize: 13, color: COLORS.amber }}>→</Text>
@@ -114,13 +118,13 @@ export function MobileNav(props: { view: AppView; onNavigate: (v: AppView) => vo
       {NAV.map((item) => {
         const active = props.view === item.view || (props.view === "detail" && item.view === "library") || (props.view === "person" && item.view === "library") || (props.view === "external" && item.view === "library") || (props.view === "rec" && item.view === "discover") || (props.view === "import" && item.view === "settings");
         return (
-          <View onPress={() => props.onNavigate(item.view)} role="button" class="items-center gap-1 px-2 py-1">
+          <View onPress={() => props.onNavigate(item.view)} role="button" class="items-center gap-1 px-2 py-1" style={{ cursor: "pointer" }}>
             <Text style={{ fontSize: 9, color: active ? COLORS.amber : COLORS.faint }}>{item.index}</Text>
             <Text style={{ fontSize: 9, color: active ? COLORS.text : COLORS.faint }}>{item.label}</Text>
           </View>
         );
       })}
-      <View onPress={props.onSearch} role="button" class="items-center gap-1 px-2 py-1">
+      <View onPress={props.onSearch} role="button" class="items-center gap-1 px-2 py-1" style={{ cursor: "pointer" }}>
         <Text style={{ fontSize: 13, color: COLORS.amber }}>⌕</Text>
         <Text style={{ fontSize: 9, color: COLORS.text }}>搜索</Text>
       </View>
@@ -135,7 +139,7 @@ export function FloatingSearch(props: { onSearch: () => void }) {
       onPress={props.onSearch}
       role="button"
       class="flex-row items-center gap-2 rounded-full active:scale-95 left-4 md:left-[262px]"
-      style={{
+      style={{ cursor: "pointer",
         position: "absolute", top: "50%", transform: "translateY(-50%)",
         zIndex: 45, paddingLeft: 15, paddingRight: 16, paddingVertical: 11,
         backgroundColor: "#17140f", borderWidth: 1, borderColor: "#4a3d2a",

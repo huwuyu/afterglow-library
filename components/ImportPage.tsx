@@ -232,7 +232,7 @@ export function ImportPage(props: {
                       onPress={() => toggle(t.key)}
                       role="button"
                       class="flex-row items-center gap-2 rounded-full border px-3 py-2"
-                      style={{
+                      style={{ cursor: "pointer",
                         borderColor: on ? COLORS.amber : COLORS.line,
                         backgroundColor: on ? "#2a2115" : "transparent",
                       }}

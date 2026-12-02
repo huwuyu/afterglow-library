@@ -2,7 +2,7 @@ import { Image, Scroll, Text, View, effect, signal } from "nsh";
 import { Input } from "nsh/base";
 import { asset, mediaLabel, seriesSeasons, statusLabel, workCast, workEpisodes, workPosters } from "../lib/api";
 import type { Candidate, CastMember, Episode, Series, Work } from "../lib/types";
-import { Button, COLORS, Cover, Eyebrow, Stars, StatusPill, mediaColor } from "./ui";
+import { Button, ClampedText, COLORS, Cover, Eyebrow, Stars, StatusPill, mediaColor } from "./ui";
 
 export function WorkDetail(props: {
   work: Work;
@@ -237,7 +237,7 @@ export function WorkDetail(props: {
                 style={{ position: "relative" }}
               >
                 <Cover work={{ ...w, cover_url: posterFor() }} ratio={0.68} rounded={22} />
-                <View testID="poster-zoom" onPress={() => posterZoom.set(true)} role="button" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 1 }} />
+                <View testID="poster-zoom" onPress={() => posterZoom.set(true)} role="button" style={{ cursor: "pointer", position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 1 }} />
 
               </View>
 
@@ -281,7 +281,16 @@ export function WorkDetail(props: {
                 <Eyebrow color={COLORS.amber}>STORY · 简介</Eyebrow>
                 <View class="gap-1">
                   <Text style={{ fontSize: 9, color: COLORS.faint }}>{summaryLabel}</Text>
-                  <Text style={{ fontFamily: contentLang === "en" ? "Iowan Old Style" : "Songti SC", fontSize: 13, lineHeight: 24, color: "#c3b7a5" }}>{summaryMain || (contentLang === "en" ? "No synopsis." : "暂无简介。")}</Text>
+                  <ClampedText
+                    testID="story-summary"
+                    text={summaryMain || (contentLang === "en" ? "No synopsis." : "暂无简介。")}
+                    lines={5}
+                    fontSize={13}
+                    lineHeight={24}
+                    color="#c3b7a5"
+                    fontFamily={contentLang === "en" ? "Iowan Old Style" : "Songti SC"}
+                    label={contentLang === "en" ? "SYNOPSIS" : "简介 · 全文"}
+                  />
                 </View>
               </View>
 
@@ -298,7 +307,7 @@ export function WorkDetail(props: {
           <View class="gap-3">
             <View class="flex-row items-center justify-between">
               <Eyebrow color={COLORS.amber}>EPISODES · 分集</Eyebrow>
-              <Text style={{ fontSize: 9, color: COLORS.faint }}>{episodes().length} {L("集", "episodes")} · {L("点击查看本集简介与演员", "select an episode for synopsis and cast")}</Text>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>{episodes().length} {L("集", "episodes")} · {L("点击查看本集简介", "select an episode for its synopsis")}</Text>
             </View>
             <Scroll horizontal scrollbar={false}>
               <View class="flex-row gap-2 pb-1">
@@ -309,7 +318,7 @@ export function WorkDetail(props: {
                       onPress={() => selectedEpisode.set(e())}
                       role="button"
                       class="gap-1 rounded-[12px] border px-4 py-3 active:opacity-70"
-                      style={{
+                      style={{ cursor: "pointer",
                         minWidth: 118,
                         flexShrink: 0,
                         borderColor: selectedEpisode()?.episode === e().episode ? COLORS.amber : "#3a3125",
@@ -325,28 +334,14 @@ export function WorkDetail(props: {
               </View>
             </Scroll>
             {selectedEpisode() ? (
-              <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 760 }}>
+              // Fixed height: episode synopses differ by a line or two, and letting
+              // the card grow pushed CAST and SEASONS up and down on every click.
+              <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 760, minHeight: 168 }}>
                 <View class="flex-row flex-wrap items-center justify-between gap-2">
                   <Text style={{ fontFamily: "Songti SC", fontSize: 18, color: COLORS.text }}>{L(`第 ${selectedEpisode()!.episode} 集`, `Episode ${selectedEpisode()!.episode}`)} · {contentLang === "en" ? (selectedEpisode()!.title_en || selectedEpisode()!.title) : (selectedEpisode()!.title_zh || selectedEpisode()!.title)}</Text>
                   {selectedEpisode()!.air_date ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{selectedEpisode()!.air_date}</Text> : null}
                 </View>
-                <Text style={{ fontSize: 11, lineHeight: 20, color: "#b9ad9b" }}>{contentLang === "en" ? (selectedEpisode()!.summary_en || selectedEpisode()!.summary || "No synopsis for this episode.") : (selectedEpisode()!.summary_zh || selectedEpisode()!.summary || "本集暂无简介。")}</Text>
-                <View class="gap-2">
-                  <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>{L("本集演员", "EPISODE CAST")}</Text>
-                  {selectedEpisode()!.cast && selectedEpisode()!.cast!.length ? (
-                    <View class="flex-row flex-wrap gap-2">
-                      <Each of={selectedEpisode()!.cast!} key={(name: string) => name}>
-                        {(name) => (
-                          <View onPress={() => props.onPerson(name())} role="button" class="rounded-full border border-[#3a3125] px-3 py-1.5 active:bg-[#211b14]">
-                            <Text style={{ fontSize: 10, color: COLORS.amberSoft }}>{name()}</Text>
-                          </View>
-                        )}
-                      </Each>
-                    </View>
-                  ) : (
-                    <Text style={{ fontSize: 9, color: COLORS.faint }}>{L("本集演员资料暂缺。", "No episode cast available.")}</Text>
-                  )}
-                </View>
+                <Text class="line-clamp-3" style={{ fontSize: 11, lineHeight: 20, color: "#b9ad9b" }}>{contentLang === "en" ? (selectedEpisode()!.summary_en || selectedEpisode()!.summary || "No synopsis for this episode.") : (selectedEpisode()!.summary_zh || selectedEpisode()!.summary || "本集暂无简介。")}</Text>
               </View>
             ) : null}
           </View>
@@ -367,7 +362,7 @@ export function WorkDetail(props: {
                       onPress={() => props.onPerson(a().name)}
                       role="button"
                       class="items-center gap-2 active:opacity-70"
-                      style={{ width: 84, flexShrink: 0 }}
+                      style={{ cursor: "pointer", width: 84, flexShrink: 0 }}
                     >
                       <View class="items-center justify-center rounded-full overflow-hidden" style={{ width: 72, height: 72, backgroundColor: "#2b241a", borderWidth: 1, borderColor: "#3a3125" }}>
                         {a().image_url ? (
@@ -395,7 +390,7 @@ export function WorkDetail(props: {
               </View>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>{props.series.kind === "show" ? "季播剧集" : "系列作品"} · {seasonCards().length} 部</Text>
             </View>
-            <Text style={{ fontSize: 11, lineHeight: 19, color: COLORS.muted, maxWidth: 760 }}>{props.series.overview}</Text>
+            <ClampedText text={props.series.overview} lines={2} fontSize={11} lineHeight={19} label="系列简介 · 全文" />
             <View class="flex-row flex-wrap gap-3">
               <Each of={seasonCards()} key={(it: any) => `season-${it.number}`}>
                 {(it) => {
@@ -408,7 +403,7 @@ export function WorkDetail(props: {
                       onPress={() => { if (busy) return; if (item.workId) props.onOpen(item.workId); else void openSeason(item.number); }}
                       role="button"
                       class="gap-2 active:opacity-75"
-                      style={{ width: 120, flexShrink: 0, opacity: busy ? 0.6 : item.remote ? 0.88 : 1 }}
+                      style={{ cursor: "pointer", width: 120, flexShrink: 0, opacity: busy ? 0.6 : item.remote ? 0.88 : 1 }}
                     >
                       <View class="relative">
                         <Cover work={{ media_type: (props.series as Series).media_type, title: item.title, cover_url: item.cover, entry: null } as any} ratio={0.68} rounded={12} />
@@ -490,7 +485,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
             onPress={() => favorite.set(!favorite())}
             role="button"
             class="rounded-full border px-3 py-1.5"
-            style={{ borderColor: favorite() ? COLORS.clay : COLORS.line, backgroundColor: favorite() ? "#2a1714" : "transparent" }}
+            style={{ cursor: "pointer", borderColor: favorite() ? COLORS.clay : COLORS.line, backgroundColor: favorite() ? "#2a1714" : "transparent" }}
           >
             <Text style={{ fontSize: 10, color: favorite() ? COLORS.clay : COLORS.faint }}>{favorite() ? (en ? "♥ Favorite" : "♥ 心爱") : (en ? "♡ Favorite" : "♡ 标记心爱")}</Text>
           </View>
@@ -501,23 +496,36 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
       <View class="flex-row flex-wrap items-center gap-2">
         <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1, width: 40 }}>状态</Text>
         {status() === "done" ? (
-          <View onPress={() => undoOpen.set(true)} role="button" class="px-2 py-1">
-            <Text style={{ fontSize: 9, color: COLORS.faint }}>撤销已看</Text>
-          </View>
-        ) : null}
-        {["wish", "doing", "done"].map((s) => (
-          <View
-            onPress={() => { status.set(s as any); void saveWith(s); }}
-            role="button"
-            class="rounded-full border px-3 py-1.5"
-            style={{
-              borderColor: status() === s ? COLORS.amber : COLORS.line,
-              backgroundColor: status() === s ? COLORS.amber : "transparent",
-            }}
-          >
-            <Text style={{ fontSize: 10, color: status() === s ? "#17130e" : COLORS.muted }}>{en ? ({wish:"想看",doing:"进行中",done:"已看"} as any)[s] : statusLabel(props.work.media_type, s)}</Text>
-          </View>
-        ))}
+          // Status is exclusive, so a watched work shows only its own state plus
+          // the undo escape hatch. Offering 想看/进行中 next to 已看 reads as if
+          // two states could hold at once.
+          <>
+            <View
+              role="button"
+              class="rounded-full border px-3 py-1.5"
+              style={{ cursor: "pointer", borderColor: COLORS.amber, backgroundColor: COLORS.amber }}
+            >
+              <Text style={{ fontSize: 10, color: "#17130e" }}>{en ? "Watched" : statusLabel(props.work.media_type, "done")}</Text>
+            </View>
+            <View onPress={() => undoOpen.set(true)} role="button" class="px-2 py-1" style={{ cursor: "pointer" }}>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>{en ? "Undo watched" : "撤销已看"}</Text>
+            </View>
+          </>
+        ) : (
+          ["wish", "doing", "done"].map((s) => (
+            <View
+              onPress={() => { status.set(s as any); void saveWith(s); }}
+              role="button"
+              class="rounded-full border px-3 py-1.5"
+              style={{ cursor: "pointer",
+                borderColor: status() === s ? COLORS.amber : COLORS.line,
+                backgroundColor: status() === s ? COLORS.amber : "transparent",
+              }}
+            >
+              <Text style={{ fontSize: 10, color: status() === s ? "#17130e" : COLORS.muted }}>{en ? ({wish:"想看",doing:"进行中",done:"已看"} as any)[s] : statusLabel(props.work.media_type, s)}</Text>
+            </View>
+          ))
+        )}
       </View>
 
       <If when={undoOpen()}>
@@ -541,17 +549,17 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
           <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>{en ? "Your rating" : "你的评分"}</Text>
           <View class="flex-row items-center gap-2">
             <Stars value={rating()} size={22} onPick={(v) => rating.set(v)} />
-            <View onPress={() => rating.set(Math.max(0, rating() - 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
+            <View onPress={() => rating.set(Math.max(0, rating() - 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1" style={{ cursor: "pointer" }}>
               <Text style={{ fontSize: 9, color: COLORS.muted }}>−0.5</Text>
             </View>
             <Text style={{ fontFamily: "Iowan Old Style", fontSize: 20, color: rating() ? COLORS.amber : COLORS.faint }}>
               {rating() ? rating().toFixed(1) : "—"}
             </Text>
-            <View onPress={() => rating.set(Math.min(10, rating() + 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1">
+            <View onPress={() => rating.set(Math.min(10, rating() + 0.5))} role="button" class="rounded-full border border-[#3d3427] px-2 py-1" style={{ cursor: "pointer" }}>
               <Text style={{ fontSize: 9, color: COLORS.muted }}>+0.5</Text>
             </View>
             {rating() ? (
-              <View onPress={() => rating.set(0)} role="button" class="px-1.5 py-1">
+              <View onPress={() => rating.set(0)} role="button" class="px-1.5 py-1" style={{ cursor: "pointer" }}>
                 <Text style={{ fontSize: 9, color: COLORS.faint }}>清除</Text>
               </View>
             ) : null}
@@ -592,7 +600,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
               onPress={() => syncRemote.set(!syncRemote())}
               role="button"
               class="flex-row items-center gap-2 rounded-full border px-3 py-1.5"
-              style={{ borderColor: syncRemote() ? COLORS.sage : COLORS.line, backgroundColor: syncRemote() ? "#1d2a24" : "transparent" }}
+              style={{ cursor: "pointer", borderColor: syncRemote() ? COLORS.sage : COLORS.line, backgroundColor: syncRemote() ? "#1d2a24" : "transparent" }}
             >
               <Text style={{ fontSize: 9, color: syncRemote() ? COLORS.sage : COLORS.faint }}>{syncRemote() ? (en ? "✓ Also sync to Douban" : "✓ 同时同步到豆瓣") : (en ? "Local only" : "仅保存本地")}</Text>
             </View>

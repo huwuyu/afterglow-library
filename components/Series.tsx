@@ -1,7 +1,7 @@
 import { Scroll, Text, View, effect, signal } from "nsh";
 import { mediaLabel, seriesSeasons } from "../lib/api";
 import type { Series } from "../lib/types";
-import { COLORS, Cover, Eyebrow, SectionTitle } from "./ui";
+import { ClampedText, COLORS, Cover, Eyebrow, SectionTitle } from "./ui";
 
 export function SeriesPage(props: { series: Series[]; onOpen: (id: number) => void; onOpenSeason: (seriesId: number, seasonNumber: number) => Promise<void> }) {
   return (
@@ -120,7 +120,7 @@ function SeriesRow(props: { series: Series; index: number; onOpen: (id: number) 
               </View>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>{s.kind === "show" ? "季播剧集" : "系列作品"}</Text>
             </View>
-            <Text class="line-clamp-2" style={{ fontSize: 11, lineHeight: 19, color: COLORS.muted, maxWidth: 720 }}>{s.overview}</Text>
+            <ClampedText text={s.overview} lines={2} fontSize={11} lineHeight={19} label="系列简介 · 全文" />
             <View class="flex-row items-center gap-3">
               <Text style={{ fontSize: 9, color: COLORS.sage }}>{cards().length} 部</Text>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>已完成 {s.done_count} 部</Text>
@@ -143,7 +143,7 @@ function SeriesRow(props: { series: Series; index: number; onOpen: (id: number) 
               onPress={() => { if (busy) return; if (card.workId) props.onOpen(card.workId); else void openSeason(card.number); }}
               role="button"
               class="gap-2 active:opacity-75"
-              style={{ width: 120, flexShrink: 0, opacity: busy ? 0.6 : card.remote ? 0.88 : 1 }}
+              style={{ cursor: "pointer", width: 120, flexShrink: 0, opacity: busy ? 0.6 : card.remote ? 0.88 : 1 }}
             >
               <View class="relative">
                 <Cover work={{ media_type: s.media_type, title: card.title, cover_url: card.cover, entry: null } as any} ratio={0.68} rounded={12} />

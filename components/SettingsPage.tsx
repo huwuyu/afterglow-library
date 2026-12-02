@@ -130,12 +130,12 @@ export function SettingsPage(props: {
         <View class="gap-2" style={{ alignItems: "flex-end" }}>
           <View class="flex-row items-center gap-2">
             <Button label={props.syncing ? L("同步中…", "Syncing…") : L("立即同步", "Sync now")} small onPress={props.onSync} disabled={props.syncing} />
-            <View testID="open-douban-settings" onPress={props.onOpenDouban} role="button">
+            <View testID="open-douban-settings" onPress={props.onOpenDouban} role="button" style={{ cursor: "pointer" }}>
               <Button label={L("管理 / 导入", "Manage / Import")} tone="line" small onPress={props.onOpenDouban} />
             </View>
           </View>
           {(props.syncResult?.conflicts.length ?? 0) + (props.syncResult?.removed?.length ?? 0) > 0 ? (
-            <View onPress={props.onOpenDouban} role="button">
+            <View onPress={props.onOpenDouban} role="button" style={{ cursor: "pointer" }}>
               <Text style={{ fontSize: 9, color: COLORS.clay }}>
                 {L("有 ", " ")}{(props.syncResult?.conflicts.length ?? 0) + (props.syncResult?.removed?.length ?? 0)}{L(" 条需要确认 · 去对账 →", " items need a decision →")}
               </Text>
@@ -159,7 +159,7 @@ export function SettingsPage(props: {
             </Text>
             {tmdbMessage() ? <Text style={{ fontSize: 9, color: COLORS.sage }}>{tmdbMessage()}</Text> : null}
           </View>
-          <View testID="manage-tmdb" onPress={() => tmdbManage.set(true)} role="button">
+          <View testID="manage-tmdb" onPress={() => tmdbManage.set(true)} role="button" style={{ cursor: "pointer" }}>
             <Button label={L("管理", "Manage")} tone="line" small onPress={() => tmdbManage.set(true)} />
           </View>
         </View>

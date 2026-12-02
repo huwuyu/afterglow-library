@@ -117,7 +117,7 @@ export function Library(props: {
               onPress={() => { section.set("movie"); typeFilter.set("all"); resetFilters(); }}
               role="button"
               class="rounded-full px-4 py-2"
-              style={{ backgroundColor: section() === "movie" ? COLORS.text : "transparent" }}
+              style={{ cursor: "pointer", backgroundColor: section() === "movie" ? COLORS.text : "transparent" }}
             >
               <Text style={{ fontSize: 12, fontWeight: "600", color: section() === "movie" ? "#17130e" : COLORS.muted }}>
                 电影 · 剧集  {String(movieCount()).padStart(2, "0")}
@@ -128,7 +128,7 @@ export function Library(props: {
               onPress={() => { section.set("book"); typeFilter.set("all"); resetFilters(); }}
               role="button"
               class="rounded-full px-4 py-2"
-              style={{ backgroundColor: section() === "book" ? COLORS.text : "transparent" }}
+              style={{ cursor: "pointer", backgroundColor: section() === "book" ? COLORS.text : "transparent" }}
             >
               <Text style={{ fontSize: 12, fontWeight: "600", color: section() === "book" ? "#17130e" : COLORS.muted }}>
                 图书  {String(bookCount()).padStart(2, "0")}
@@ -185,7 +185,7 @@ export function Library(props: {
               </Each>
             </View>
             {activeFilterCount() ? (
-              <View onPress={resetFilters} role="button" class="rounded-full border border-[#4a3d2a] px-2.5 py-1">
+              <View onPress={resetFilters} role="button" class="rounded-full border border-[#4a3d2a] px-2.5 py-1" style={{ cursor: "pointer" }}>
                 <Text style={{ fontSize: 9, color: COLORS.amber }}>清除筛选</Text>
               </View>
             ) : null}

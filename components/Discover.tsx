@@ -1,7 +1,7 @@
 import { Text, View } from "nsh";
 import type { Persona, Recommendation } from "../lib/types";
 import { asset, mediaLabel } from "../lib/api";
-import { Button, COLORS, Cover, Eyebrow, HoverSummary, ProgressBar, RatingLine, SectionTitle } from "./ui";
+import { Button, ClampedText, COLORS, Cover, Eyebrow, HoverSummary, ProgressBar, RatingLine, SectionTitle } from "./ui";
 
 export function Discover(props: {
   profile: Persona;
@@ -16,6 +16,10 @@ export function Discover(props: {
   hoverDelay: number;
 }) {
   const p = props.profile;
+  // Discover is a screen for films and series only. The recommender still scores
+  // books, but showing them here competed with the library's book tab and the
+  // book cards had no detail surface to open into.
+  const visibleRecs = () => props.recs.filter((r) => r.work.media_type === "movie" || r.work.media_type === "tv");
   return (
     <View class="flex-1 gap-8 p-6 md:p-9">
       <View class="flex-row items-start justify-between gap-6">
@@ -38,8 +42,8 @@ export function Discover(props: {
             <Text style={{ fontFamily: "Songti SC", fontSize: 28, color: COLORS.text, fontWeight: "600" }}>{p.name}</Text>
             <Text style={{ fontSize: 10, color: COLORS.muted, letterSpacing: 0.6 }}>{p.epithet || "尚在显影"}</Text>
           </View>
-          <Text style={{ fontSize: 11, lineHeight: 20, color: "#b7ab99" }}>{p.meaning}</Text>
-          <Text style={{ fontSize: 10, lineHeight: 18, color: COLORS.muted }}>{p.summary}</Text>
+          <ClampedText text={p.meaning} lines={3} fontSize={11} lineHeight={20} color="#b7ab99" label="人格注解 · 全文" />
+          <ClampedText text={p.summary} lines={3} fontSize={10} lineHeight={18} label="审美画像 · 全文" />
           <Button label={props.loading ? "计算中…" : "重新计算人格"} tone="line" small onPress={props.onRefresh} disabled={props.loading} />
           <View style={{ height: 1, backgroundColor: COLORS.line }} />
           <View class="gap-4">
@@ -82,13 +86,15 @@ export function Discover(props: {
               <Text style={{ fontSize: 11, color: COLORS.muted }}>正在从你的收藏里推算下一批…</Text>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>本地计算，通常不到 1 秒</Text>
             </View>
-          ) : props.recs.length ? (
+          ) : visibleRecs().length ? (
             <View class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Each of={props.recs} key={(rec: Recommendation) => rec.candidate_id}>
+              <Each of={visibleRecs()} key={(rec: Recommendation) => rec.candidate_id}>
                 {(rec) => (
                 <View
-                  class="gap-3 rounded-[20px] border border-[#30291f] p-5"
-                  style={{ backgroundColor: "#17140f" }}
+                  onPress={() => props.onOpen(rec())}
+                  role="button"
+                  class="gap-3 rounded-[20px] border border-[#30291f] p-5 active:opacity-90"
+                  style={{ cursor: "pointer", backgroundColor: "#17140f" }}
                 >
                   <View class="flex-row items-start gap-4">
                     <View style={{ width: 96, flexShrink: 0 }}>
@@ -108,26 +114,22 @@ export function Discover(props: {
                       </View>
                     </View>
                   </View>
-                  <Text class="line-clamp-3" style={{ fontSize: 11, lineHeight: 19, color: "#a79b8a" }}>{rec().reason}</Text>
+                  <ClampedText text={rec().reason} lines={3} fontSize={11} lineHeight={19} color="#a79b8a" label="推荐理由 · 全文" />
                   <View class="flex-row items-center gap-2">
                     <View
                       onPress={() => props.onSave(rec(), "wish")}
                       role="button"
-                      class="rounded-full border border-[#4a3d2a] px-3 py-1.5 active:bg-[#2a2115]"
-                    >
+                      class="rounded-full border border-[#4a3d2a] px-3 py-1.5 active:bg-[#2a2115]" style={{ cursor: "pointer" }}>
                       <Text style={{ fontSize: 9, color: COLORS.amber }}>＋ 想看</Text>
                     </View>
                     <View
                       onPress={() => props.onSave(rec(), "done")}
                       role="button"
-                      class="rounded-full border border-[#3d4a41] px-3 py-1.5 active:bg-[#1d2a24]"
-                    >
+                      class="rounded-full border border-[#3d4a41] px-3 py-1.5 active:bg-[#1d2a24]" style={{ cursor: "pointer" }}>
                       <Text style={{ fontSize: 9, color: COLORS.sage }}>✓ 看过</Text>
                     </View>
                     <View class="flex-1" />
-                    <View onPress={() => props.onOpen(rec())} role="button" class="px-2 py-1">
-                      <Text style={{ fontSize: 9, color: COLORS.muted }}>档案 →</Text>
-                    </View>
+                    <Text style={{ fontSize: 9, color: COLORS.faint }}>打开档案 →</Text>
                   </View>
                 </View>
                 )}

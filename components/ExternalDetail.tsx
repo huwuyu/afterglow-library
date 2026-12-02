@@ -1,7 +1,7 @@
 import { Image, Scroll, Text, View, signal } from "nsh";
 import { addWork, asset, mediaLabel, previewWork } from "../lib/api";
 import type { SearchResult, Work } from "../lib/types";
-import { Button, COLORS, Cover, Eyebrow, RatingLine } from "./ui";
+import { Button, ClampedText, COLORS, Cover, Eyebrow, RatingLine } from "./ui";
 
 export function ExternalDetail(props: { item: SearchResult; ratingSources: string[]; onBack: () => void; onAdded: (id: number) => void; onPerson: (name: string) => void }) {
   const work = signal<Work | null>(null);
@@ -83,7 +83,7 @@ export function ExternalDetail(props: { item: SearchResult; ratingSources: strin
                   </View>
                   <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 760 }}>
                     <Eyebrow color={COLORS.amber}>STORY · 简介</Eyebrow>
-                    <Text style={{ fontFamily: "Songti SC", fontSize: 13, lineHeight: 24, color: "#c3b7a5" }}>{(work()!.summary_zh || work()!.summary) || "暂无简介。"}</Text>
+                    <ClampedText text={(work()!.summary_zh || work()!.summary) || "暂无简介。"} lines={5} fontSize={13} lineHeight={24} color="#c3b7a5" fontFamily="Songti SC" label="简介 · 全文" />
                   </View>
                   {(() => {
                     const meta = work()!.metadata || {};
@@ -95,7 +95,7 @@ export function ExternalDetail(props: { item: SearchResult; ratingSources: strin
                         <View class="flex-row flex-wrap gap-3">
                           <Each of={cast} key={(name: string) => name}>
                             {(name) => (
-                              <View onPress={() => props.onPerson(name())} role="button" class="items-center gap-1.5 active:opacity-70" style={{ width: 66 }}>
+                              <View onPress={() => props.onPerson(name())} role="button" class="items-center gap-1.5 active:opacity-70" style={{ cursor: "pointer", width: 66 }}>
                                 <View class="items-center justify-center rounded-full overflow-hidden" style={{ width: 52, height: 52, backgroundColor: "#2b241a", borderWidth: 1, borderColor: "#3a3125" }}>
                                   {images[name()] ? <Image src={asset(images[name()])} style={{ width: 52, height: 52, objectFit: "cover" }} /> : <Text style={{ fontSize: 18, color: COLORS.amberSoft }}>{name().slice(0, 1)}</Text>}
                                 </View>

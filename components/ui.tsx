@@ -80,6 +80,7 @@ export function Button(props: {
       style={{
         paddingHorizontal: props.small ? 13 : 20,
         paddingVertical: props.small ? 8 : 11,
+        cursor: props.disabled ? "default" : "pointer",
       }}
     >
       <Text
@@ -115,6 +116,7 @@ export function Chip(props: {
         paddingVertical: 7,
         borderColor: props.active ? (props.color ?? COLORS.amber) : COLORS.line,
         backgroundColor: props.active ? (props.color ?? COLORS.amber) : "transparent",
+        cursor: props.onPress ? "pointer" : "default",
       }}
     >
       <Text style={{
@@ -316,8 +318,8 @@ export function HoverSummary(props: { summary?: string; children: any; testID?: 
             pointerEvents: "none",
           }}
         >
-          <Text style={{ fontSize: props.compact ? 7 : 8, color: COLORS.amber, letterSpacing: props.compact ? 1 : 1.6, paddingBottom: props.compact ? 2 : 4 }}>PREVIEW · 简介</Text>
-          <Text class={props.compact ? "line-clamp-4" : "line-clamp-6"} style={{ fontSize: props.compact ? 9 : 10, lineHeight: props.compact ? 14 : 17, color: "#d5c8b5" }}>
+          <Text style={{ fontSize: 9, color: COLORS.amber, letterSpacing: props.compact ? 1 : 1.6, paddingBottom: props.compact ? 2 : 4 }}>PREVIEW · 简介</Text>
+          <Text class={props.compact ? "line-clamp-4" : "line-clamp-6"} style={{ fontSize: props.compact ? 10 : 11, lineHeight: props.compact ? 15 : 18, color: "#d5c8b5" }}>
             {props.summary || "暂无简介"}
           </Text>
         </View>
@@ -334,6 +336,7 @@ export function WorkCard(props: { work: Work; onOpen: (id: number) => void; sour
       onPress={() => props.onOpen(props.work.id)}
       role="button"
       class="gap-3 transition-all hover:-translate-y-1 active:scale-[0.99]"
+      style={{ cursor: "pointer" }}
     >
       <HoverSummary testID={`hover-${props.work.id}`} summary={summary} delay={props.hoverDelay} compact={props.compactHover}>
         <Cover work={props.work} />
@@ -412,6 +415,94 @@ export function ProgressBar(props: { value: number; color?: string; height?: num
         class="rounded-full"
         style={{ height: props.height ?? 4, width: `${Math.max(0, Math.min(100, props.value))}%`, backgroundColor: props.color ?? COLORS.amber }}
       />
+    </View>
+  );
+}
+
+/**
+ * A text block whose box never changes size.
+ *
+ * Synopsis, reason and note fields differ by several lines between records, so
+ * letting them size naturally made everything below them jump as you moved from
+ * one work to the next. This clamps the visible text to a fixed number of lines
+ * and, when the content overflows, reveals the whole thing in a hover bubble.
+ *
+ * `lines` sets the reserved height; the bubble opens on hover after `delay`.
+ */
+export function ClampedText(props: {
+  text: string;
+  lines?: number;
+  fontSize?: number;
+  lineHeight?: number;
+  color?: string;
+  fontFamily?: string;
+  label?: string;
+  delay?: number;
+  testID?: string;
+}) {
+  const lines = props.lines ?? 4;
+  const fontSize = props.fontSize ?? 12;
+  const lineHeight = props.lineHeight ?? Math.round(fontSize * 1.7);
+  const delay = props.delay ?? 400;
+  const show = signal(false);
+  let timer: any = null;
+  const text = props.text || "";
+  // Rough overflow test: the bubble is only worth opening when the text cannot
+  // fit, so estimate characters per line from the font size.
+  const overflows = text.length > lines * Math.floor(46 * (12 / fontSize));
+
+  const enter = () => {
+    if (!overflows) return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => show.set(true), Math.max(150, delay));
+  };
+  const leave = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    show.set(false);
+  };
+
+  return (
+    <View
+      testID={props.testID}
+      onMouseEnter={enter}
+      onMouseLeave={leave}
+      style={{ position: "relative" }}
+    >
+      <View
+        class="overflow-hidden"
+        style={{ height: lines * lineHeight }}
+      >
+        <Text
+          style={{
+            fontFamily: props.fontFamily,
+            fontSize,
+            lineHeight,
+            color: props.color ?? COLORS.muted,
+          }}
+        >
+          {text}
+        </Text>
+      </View>
+      <If when={show()}>
+        <View
+          style={{
+            position: "absolute", left: 0, top: lines * lineHeight + 6, zIndex: 60,
+            width: 420, maxWidth: "90vw", padding: 12,
+            backgroundColor: "rgba(15,14,12,0.97)", borderRadius: 12,
+            borderWidth: 1, borderColor: "#4a3d2a",
+            boxShadow: "0 16px 44px rgba(0,0,0,0.6)",
+            pointerEvents: "none",
+          }}
+        >
+          {props.label ? (
+            <Text style={{ fontSize: 9, color: COLORS.amber, letterSpacing: 1.4, paddingBottom: 4 }}>
+              {props.label}
+            </Text>
+          ) : null}
+          <Text style={{ fontSize: fontSize, lineHeight: lineHeight, color: "#d5c8b5" }}>{text}</Text>
+        </View>
+      </If>
     </View>
   );
 }

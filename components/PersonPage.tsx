@@ -161,7 +161,7 @@ export function PersonPage(props: {
               >
                 <Each of={filteredWorks()} key={(w: PersonWork) => (w.douban_id || w.title) + w.media_type}>
                   {(w) => (
-                    <View testID={`person-work-${w().douban_id || w().title}`} onPress={() => openWork(w())} role="button" class="gap-2 active:opacity-75">
+                    <View testID={`person-work-${w().douban_id || w().title}`} onPress={() => openWork(w())} role="button" class="gap-2 active:opacity-75" style={{ cursor: "pointer" }}>
                       <HoverSummary testID={`hover-person-${w().douban_id || w().title}`} summary={w().summary || ""}>
                         <Cover work={{ ...w(), entry: null } as any} ratio={0.68} rounded={12} />
                       </HoverSummary>

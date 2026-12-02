@@ -101,9 +101,31 @@ function App() {
     view.set("detail");
   };
 
-  const openRec = (rec: Recommendation) => {
-    selectedRec.set(rec);
-    view.set("rec");
+  // A candidate has no work row until it is saved, so opening it needs the same
+  // path the search overlay uses: persist it as a browsed preview first, then open
+  // the ordinary archive detail. That keeps one detail surface instead of two.
+  const openRec = async (rec: Recommendation) => {
+    if (recSaving()) return;
+    recSaving.set(rec.candidate_id);
+    try {
+      const res = await saveRecommendation(rec.candidate_id, {
+        status: "browsed",
+        rating: null,
+        review: "",
+        sync_remote: false,
+      });
+      const workId = res?.work?.id;
+      await refresh();
+      if (workId) {
+        openWork(workId);
+        return;
+      }
+      notify("无法打开这件作品");
+    } catch (e: any) {
+      notify(e?.message || "打开失败");
+    } finally {
+      recSaving.set(null);
+    }
   };
 
   const openSearchResult = async (item: SearchResult) => {
@@ -271,7 +293,15 @@ function App() {
       } else {
         notify(status === "done" ? "已标记看过，加入图书馆" : "已加入想看");
       }
-      if (view() === "rec") go("discover");
+      // A recommendation is only a candidate until it is saved, so there is no
+      // library work to show. Once saved it is a real work, and the archive entry
+      // is the surface people expect — same page as opening it from the library.
+      const workId = res?.work?.id;
+      if (workId) {
+        openWork(workId);
+      } else if (view() === "rec") {
+        go("discover");
+      }
     } catch (e: any) {
       notify(e?.message || "操作失败");
     } finally {

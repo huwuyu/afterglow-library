@@ -2,7 +2,7 @@ import { Scroll, Text, View, signal } from "nsh";
 import { Input } from "nsh/base";
 import { addWork, asset, previewWork, searchWorks } from "../lib/api";
 import type { SearchResult, Work } from "../lib/types";
-import { Button, COLORS, Cover, Eyebrow } from "./ui";
+import { Button, ClampedText, COLORS, Cover, Eyebrow } from "./ui";
 
 const TYPES = [
   { key: "movie", label: "电影" },
@@ -102,7 +102,7 @@ export function SearchOverlay(props: {
               <Eyebrow color={COLORS.amber}>SEARCH DOUBAN</Eyebrow>
               <Text style={{ fontFamily: "Songti SC", fontSize: 24, color: COLORS.text }}>找一部作品</Text>
             </View>
-            <View onPress={props.onClose} role="button" class="rounded-full border border-[#3d3427] px-3 py-1.5 active:opacity-60">
+            <View onPress={props.onClose} role="button" class="rounded-full border border-[#3d3427] px-3 py-1.5 active:opacity-60" style={{ cursor: "pointer" }}>
               <Text style={{ fontSize: 10, color: COLORS.muted }}>关闭</Text>
             </View>
           </View>
@@ -133,8 +133,7 @@ export function SearchOverlay(props: {
                 testID="search-clear"
                 onPress={() => { props.onQueryChange(""); results.set([]); searched.set(false); preview.set(null); }}
                 role="button"
-                class="rounded-full border border-[#3d3427] px-3 py-2"
-              >
+                class="rounded-full border border-[#3d3427] px-3 py-2" style={{ cursor: "pointer" }}>
                 <Text style={{ fontSize: 9, color: COLORS.muted }}>清除</Text>
               </View>
             ) : null}
@@ -147,7 +146,7 @@ export function SearchOverlay(props: {
                 onPress={() => { type.set(t.key); if (searched()) run(); }}
                 role="button"
                 class="rounded-full border px-3 py-1.5"
-                style={{
+                style={{ cursor: "pointer",
                   borderColor: type() === t.key ? COLORS.amber : COLORS.line,
                   backgroundColor: type() === t.key ? "#2a2115" : "transparent",
                 }}
@@ -182,8 +181,7 @@ export function SearchOverlay(props: {
                       else void openPreview(item());
                     }}
                       role="button"
-                      class="flex-row items-center gap-3 flex-1 active:opacity-75"
-                    >
+                      class="flex-row items-center gap-3 flex-1 active:opacity-75" style={{ cursor: "pointer" }}>
                       <View style={{ width: 46, flexShrink: 0 }}>
                         <Cover work={{ ...item(), entry: null } as any} ratio={0.7} rounded={7} />
                       </View>
@@ -231,7 +229,7 @@ export function SearchOverlay(props: {
                   <Eyebrow color={COLORS.amber}>LIVE PREVIEW · DOUBAN + IMDb</Eyebrow>
                   <Text style={{ fontFamily: "Songti SC", fontSize: 14, color: COLORS.muted }}>作品详情（未加入馆藏）</Text>
                 </View>
-                <View onPress={() => preview.set(null)} role="button" class="rounded-full border border-[#3d3427] px-3 py-1.5">
+                <View onPress={() => preview.set(null)} role="button" class="rounded-full border border-[#3d3427] px-3 py-1.5" style={{ cursor: "pointer" }}>
                   <Text style={{ fontSize: 10, color: COLORS.muted }}>关闭</Text>
                 </View>
               </View>
@@ -256,7 +254,7 @@ export function SearchOverlay(props: {
                       </View>
                     </View>
                   </View>
-                  <Text style={{ fontSize: 12, lineHeight: 22, color: "#c3b7a5" }}>{preview()!.summary || "暂无简介。"}</Text>
+                  <ClampedText text={preview()!.summary || "暂无简介。"} lines={6} fontSize={12} lineHeight={22} color="#c3b7a5" label="简介 · 全文" />
                   {previewError() ? <Text style={{ fontSize: 9, color: COLORS.clay }}>{previewError()}</Text> : null}
                   <View class="flex-row flex-wrap gap-2">
                     <Button label="＋ 加入想看" onPress={() => add(preview(), "wish")} disabled={adding() !== null || !!preview()!.entry} />
