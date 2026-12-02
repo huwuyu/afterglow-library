@@ -56,11 +56,17 @@ def _same(a: dict[str, Any], b: dict[str, Any]) -> bool:
     )
 
 
-def fetch_remote(user_id: str, max_items: int = 500, include_music: bool = False) -> tuple[list[dict[str, Any]], list[str]]:
-    """Read every marked work through the authenticated wrapper, page by page."""
+def fetch_remote(user_id: str, max_items: int = 500, include_music: bool = False) -> tuple[list[dict[str, Any]], list[str], bool]:
+    """Read every marked work through the authenticated wrapper, page by page.
+
+    The third value tells whether the read looks complete; only then is it safe
+    to treat local-only entries as deleted on Douban.
+    """
     errors: list[str] = []
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
+    expected_total = 0
+    raw_count = 0
     media_types = ["movie", "book"] + (["music"] if include_music else [])
     for media_type in media_types:
         count = 0
@@ -69,14 +75,19 @@ def fetch_remote(user_id: str, max_items: int = 500, include_music: bool = False
             total: Optional[int] = None
             while count < max_items:
                 try:
-                    page_total, items = douban.interests(user_id, media_type, status, start, min(50, max_items - count))
+                    page_total, items = douban.interests(
+                        user_id, media_type, status, start, min(50, max_items - count),
+                        min_gap=1.0, jitter=0.4,
+                    )
                 except Exception as exc:
                     errors.append(f"{media_type}/{status}: {exc}")
                     break
                 if total is None:
                     total = page_total
+                    expected_total += page_total
                 if not items:
                     break
+                raw_count += len(items)
                 for w in items:
                     if not w.get("douban_id") or w["douban_id"] in seen:
                         continue
@@ -88,13 +99,17 @@ def fetch_remote(user_id: str, max_items: int = 500, include_music: bool = False
                 start += len(items)
                 if total is not None and start >= total:
                     break
-    return out, errors
+    # 同一部作品可能同时出现在两个状态里，因此用原始条数对账，而不是去重后的数量。
+    complete = (not errors) and count < max_items and raw_count >= expected_total
+    return out, errors, complete
 
 
 def push_entry(conn: sqlite3.Connection, work: dict[str, Any], entry: dict[str, Any]) -> dict[str, Any]:
     did = work.get("douban_id") or ""
     if not did:
         return {"ok": False, "message": "缺少豆瓣 ID"}
+    if (entry.get("status") or "") in ("", "browsed"):
+        return {"ok": False, "message": "这部作品只在本地浏览过，不参与豆瓣同步"}
     result = douban_write.set_interest(work.get("media_type", "movie"), did, entry.get("status", "wish"),
                                        entry.get("rating"), entry.get("review") or "")
     if result.get("ok"):
@@ -103,7 +118,7 @@ def push_entry(conn: sqlite3.Connection, work: dict[str, Any], entry: dict[str, 
 
 
 def sync(conn: sqlite3.Connection, user_id: str, include_music: bool = False, max_items: int = 500) -> dict[str, Any]:
-    remote, errors = fetch_remote(user_id, max_items=max_items, include_music=include_music)
+    remote, errors, complete = fetch_remote(user_id, max_items=max_items, include_music=include_music)
     local_rows = conn.execute(WORK_SELECT + " WHERE w.douban_id IS NOT NULL").fetchall()
     local_by_douban: dict[str, dict[str, Any]] = {}
     for row in local_rows:
@@ -123,7 +138,29 @@ def sync(conn: sqlite3.Connection, user_id: str, include_music: bool = False, ma
             continue
         remote_state = _remote_state(rw.get("entry"))
         local = local_by_douban.get(did)
+        if local and (local.get("entry") or {}).get("status") in ("", "browsed", "dropped"):
+            # 本地「浏览过」或「搁置」的条目在豆瓣没有对应状态，不参与同步
+            continue
         if not local:
+            # 老数据可能没有豆瓣 ID；先用标题 / 年份认领同一条作品，别再建一份
+            existing_id = library.find_existing(
+                conn, did, str(rw.get("imdb_id") or ""), str(rw.get("title") or ""), rw.get("year"),
+            )
+            if existing_id:
+                conn.execute(
+                    """UPDATE works SET douban_id=?,
+                       douban_url=COALESCE(NULLIF(?,''),douban_url),
+                       douban_rating=COALESCE(douban_rating,?),
+                       douban_votes=COALESCE(douban_votes,?),
+                       updated_at=? WHERE id=?""",
+                    (did, str(rw.get("douban_url") or ""), rw.get("douban_rating"), rw.get("douban_votes"),
+                     datetime.utcnow().isoformat(timespec="seconds"), existing_id),
+                )
+                if not conn.execute("SELECT 1 FROM entries WHERE work_id=?", (existing_id,)).fetchone():
+                    library.upsert_entry(conn, existing_id, remote_state)
+                    library.set_remote_snapshot(conn, existing_id, remote_state)
+                added += 1
+                continue
             remote_work = dict(rw)
             remote_entry = _remote_state(rw.get("entry"))
             remote_work["entry"] = remote_entry
@@ -175,6 +212,30 @@ def sync(conn: sqlite3.Connection, user_id: str, include_music: bool = False, ma
                 "remote": remote_state,
                 "base": snapshot,
             })
+    # 豆瓣上不再存在的条目（删除或标成「抛弃」）。只有读取完整时才敢判断，
+    # 且只认曾经成功同步过、有远端快照的作品，避免把本地独有的条目误判成删除。
+    removed: list[dict[str, Any]] = []
+    if complete:
+        allowed = {"movie", "tv", "book"} | ({"music"} if include_music else set())
+        remote_ids = {str(rw.get("douban_id") or "") for rw in remote}
+        for did, local in local_by_douban.items():
+            if did in remote_ids:
+                continue
+            entry = local.get("entry")
+            if not entry or entry.get("status") in ("", "browsed") or local.get("media_type") not in allowed:
+                continue
+            snapshot_raw = entry.get("remote_snapshot")
+            snapshot = json_load(snapshot_raw, None) if isinstance(snapshot_raw, str) else snapshot_raw
+            if not isinstance(snapshot, dict):
+                continue
+            removed.append({
+                "work_id": local["id"],
+                "title": local["title"],
+                "media_type": local["media_type"],
+                "douban_id": did,
+                "local": _state(entry),
+                "base": _state(snapshot),
+            })
     conn.execute(
         "INSERT INTO settings(key,value) VALUES('douban_last_sync',?) "
         "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
@@ -187,6 +248,8 @@ def sync(conn: sqlite3.Connection, user_id: str, include_music: bool = False, ma
         "unchanged": unchanged,
         "pending": pending,
         "conflicts": conflicts,
+        "removed": removed,
+        "complete": complete,
         "errors": errors,
         "remote_count": len(remote),
     }
@@ -196,6 +259,14 @@ def resolve(conn: sqlite3.Connection, work_id: int, choice: str) -> dict[str, An
     work = library.get_work(conn, work_id)
     if not work or not work.get("douban_id"):
         return {"ok": False, "message": "作品不在豆瓣收藏中"}
+    if choice == "remove":
+        library.delete_entry(conn, work_id)
+        return {"ok": True, "message": "已从本地移除", "work": library.get_work(conn, work_id)}
+    if choice == "restore":
+        pushed = push_entry(conn, work, _state(work.get("entry")))
+        if not pushed.get("ok"):
+            return {"ok": False, "message": pushed.get("message", "豆瓣写入失败"), "work": work}
+        return {"ok": True, "message": "已保留本地并重新推回豆瓣", "work": library.get_work(conn, work_id)}
     remote = douban_write.read_interest(work["media_type"], work["douban_id"])
     if not remote:
         return {"ok": False, "message": "无法读取豆瓣当前状态"}

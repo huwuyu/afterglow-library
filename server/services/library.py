@@ -37,8 +37,8 @@ def media_label(media_type: str) -> str:
 
 
 def status_label(media_type: str, status: str) -> str:
-    if status == "viewed":
-        return "已浏览"
+    if status == "browsed":
+        return "仅浏览"
     if not status:
         return "未标记"
     if status == "done":
@@ -245,21 +245,30 @@ def save_credits(conn: sqlite3.Connection, work_id: int, source: str, lang: str,
                 (work_id, role, source, lang, str(name), idx),
             )
 
-def apply_tmdb(work: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
-    """Merge TMDB as the primary metadata source."""
+def apply_tmdb(work: dict[str, Any], data: dict[str, Any], keep_douban: bool = False) -> dict[str, Any]:
+    """Merge TMDB data.
+
+    `keep_douban=True` keeps Douban's title, year and poster (the work's identity)
+    while still taking TMDB's synopsis, cast, crew, episodes and TMDB rating.
+    """
+    protected = {"title", "title_zh", "year", "cover_url"} if keep_douban else set()
     out = dict(work)
     for key in ("title", "title_zh", "title_en", "original_title", "year", "creator", "creators", "genres", "countries",
                 "languages", "summary", "summary_zh", "summary_en", "cover_url", "tmdb_id",
                 "tmdb_rating", "tmdb_votes", "tmdb_url", "runtime_minutes", "episodes_count",
                 "seasons_count", "imdb_id", "summary_source"):
         value = data.get(key)
-        if value not in (None, "", []):
-            out[key] = value
+        if value in (None, "", []):
+            continue
+        if key in protected and out.get(key) not in (None, "", []):
+            continue
+        out[key] = value
     if data.get("metadata"):
         meta = dict(out.get("metadata") or {})
         meta.update({k: v for k, v in data["metadata"].items() if v not in (None, "", [])})
         out["metadata"] = meta
     return out
+
 
 def apply_imdb(conn: sqlite3.Connection, work_id: int, work: dict[str, Any]) -> dict[str, Any]:
     data = imdb.enrich(work)
@@ -467,7 +476,7 @@ def upsert_entry(conn: sqlite3.Connection, work_id: int, entry: dict[str, Any]) 
     status = entry.get("status")
     if status is None:
         status = "wish"
-    if status and status not in ("done", "wish", "doing", "dropped", "viewed"):
+    if status and status not in ("done", "wish", "doing", "dropped", "browsed"):
         status = "wish"
     now = datetime.utcnow().isoformat(timespec="seconds")
     existing = conn.execute("SELECT * FROM entries WHERE work_id=?", (work_id,)).fetchone()
@@ -511,7 +520,7 @@ def delete_entry(conn: sqlite3.Connection, work_id: int) -> None:
 
 
 def stats(conn: sqlite3.Connection) -> dict[str, Any]:
-    rows = conn.execute(WORK_SELECT + " WHERE e.status IS NOT NULL AND e.status <> 'viewed'").fetchall()
+    rows = conn.execute(WORK_SELECT + " WHERE e.status IS NOT NULL AND e.status <> 'browsed'").fetchall()
     works = [work_from_row(r) for r in rows]
     by_type: dict[str, dict[str, Any]] = {}
     status_counts = {"done": 0, "wish": 0, "doing": 0, "dropped": 0}

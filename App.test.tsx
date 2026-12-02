@@ -158,3 +158,29 @@ test("opens a full detail for an actor work outside the library", async () => {
   await app.waitFor("text:STORY · 简介", { timeout: 20000 });
 });
 
+test("opens an unowned season as a full detail page", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.press("系列");
+  await app.waitFor("text:故事从来不止一部。", { timeout: 10000 });
+  await app.waitFor("id:series-8-season-1", { timeout: 40000 });
+  await app.press("id:series-8-season-1");
+  await app.waitFor("text:ARCHIVE #0097", { timeout: 30000 });
+  await app.waitFor("id:season-5", { timeout: 10000 });
+  await app.press("id:season-4");
+  await app.waitFor("text:ARCHIVE #0296", { timeout: 30000 });
+  await app.waitFor("text:EPISODES · 分集", { timeout: 30000 });
+  expect(app.texts()).toContain("你的批注");
+  expect(app.texts()).toContain("季播剧集 · 5 部");
+});
+
+test("shows unowned seasons on the series page", async () => {
+  const app = await open("./App.tsx", { network: "live", width: 1440, height: 1000 });
+  await app.waitFor("text:影视藏品", { timeout: 20000 });
+  await app.press("系列");
+  await app.waitFor("text:故事从来不止一部。", { timeout: 10000 });
+  await app.waitFor("id:series-12-season-5", { timeout: 40000 });
+  await app.press("id:series-12-season-5");
+  await app.waitFor("text:YOUR MARGIN", { timeout: 40000 });
+  await app.waitFor("text:怪奇物语 第五季", { timeout: 10000 });
+});

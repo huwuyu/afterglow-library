@@ -1,6 +1,6 @@
 import { Scroll, Text, View, computed, mount, signal } from "nsh";
 import { Head } from "nsh/web";
-import { addWork, importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
+import { addWork, importDouban, parseSources, refreshWork, removeEntry as removeEntryApi, loadRecommendations, loginDouban, logoutDouban, openRemoteSeason, patchEntry, saveRecommendation, saveSettings, bootstrap as fetchBootstrap, enrichWork, syncDouban as syncDoubanApi, resolveSync, startSummaryRefresh } from "./lib/api";
 import type { Bootstrap, ImportResult, PersonWork, Recommendation, SearchResult, Series, SyncResult, Work } from "./lib/types";
 import { MobileNav, Sidebar } from "./components/Shell";
 import { Library } from "./components/Library";
@@ -43,6 +43,7 @@ function App() {
   const recSaving = signal<number | null>(null);
   const toast = signal("");
   let toastTimer: any = null;
+  let lastSyncAt = 0;
 
   const notify = (message: string) => {
     toast.set(message);
@@ -112,7 +113,7 @@ function App() {
       return;
     }
     // Use the same detail surface as the library. The work is kept as a
-    // viewed item, so it does not pollute the library until the user marks it.
+    // browsed item, so it does not pollute the library until the user marks it.
     try {
       const res = await addWork({
         media_type: item.media_type,
@@ -124,7 +125,7 @@ function App() {
         summary: item.summary || "",
         cover_url: item.cover_url || "",
         genres: item.genres || [],
-        status: "viewed",
+        status: "browsed",
         enrich: false,
         sync_remote: false,
       });
@@ -155,7 +156,7 @@ function App() {
         summary: work.summary || "",
         cover_url: work.cover_url || "",
         genres: work.genres || [],
-        status: "viewed",
+        status: "browsed",
         enrich: false,
         sync_remote: false,
       });
@@ -171,6 +172,18 @@ function App() {
     selectedId.set(null);
     searchItem.set({ ...work, in_library: false, library_id: null } as any);
     view.set("external");
+  };
+
+  const expandSeason = async (seriesId: number, seasonNumber: number) => {
+    try {
+      const res = await openRemoteSeason(seriesId, seasonNumber);
+      if (res?.work_id) {
+        await refresh();
+        openWork(res.work_id);
+      }
+    } catch (e: any) {
+      notify(e?.message || "这一季暂时打不开");
+    }
   };
 
   const openPerson = (name: string) => {
@@ -279,9 +292,11 @@ function App() {
     try {
       const res = await syncDoubanApi();
       syncResult.set(res as SyncResult);
+      lastSyncAt = Date.now();
       await refresh();
       void startSummaryRefresh(400, false).catch(() => {});
-      notify(`同步完成：新增 ${res.added} · 采纳 ${res.pulled} · 冲突 ${res.conflicts?.length ?? 0}`);
+      const removed = res.removed?.length ?? 0;
+      notify(`同步完成：新增 ${res.added} · 采纳 ${res.pulled} · 冲突 ${res.conflicts?.length ?? 0}${removed ? ` · 豆瓣删除 ${removed}` : ""}`);
     } catch (e: any) {
       notify(e?.message || "豆瓣同步失败");
     } finally {
@@ -296,7 +311,11 @@ function App() {
         notify(res.message || "冲突处理失败");
         return res;
       }
-      syncResult.update((r) => r ? { ...r, conflicts: r.conflicts.filter((c) => c.work_id !== workId) } : r);
+      syncResult.update((r) => r ? {
+        ...r,
+        conflicts: r.conflicts.filter((c) => c.work_id !== workId),
+        removed: (r.removed || []).filter((x) => x.work_id !== workId),
+      } : r);
       await refresh();
       notify(res.message || "冲突已处理");
       return res;
@@ -374,7 +393,7 @@ function App() {
                   <Library works={model().works} stats={model().stats} posterScale={model().settings.poster_scale || "standard"} ratingSources={ratingOrder(model().settings)} hoverDelay={Math.max(0.2, Number(model().settings.hover_delay || "1")) * 1000} onPosterScale={setPosterScale} onOpen={openWork} onImport={() => go("settings")} />
                 </If>
                 <If when={view() === "series"}>
-                  <SeriesPage series={model().series} onOpen={openWork} />
+                  <SeriesPage series={model().series} onOpen={openWork} onOpenSeason={expandSeason} />
                 </If>
                 <If when={view() === "discover"}>
                   <Each of={[model().profile]} key={(p: any) => `${p.updated_at}:${p.stats.total}:${p.stats.rated}`}>
@@ -409,7 +428,7 @@ function App() {
                   />
                 </If>
                 <If when={view() === "settings"}>
-                  <SettingsPage data={model()} onSave={doSaveSettings} onRefresh={() => refresh()} onOpenDouban={() => go("import")} />
+                  <SettingsPage data={model()} onSave={doSaveSettings} onRefresh={() => refresh()} onOpenDouban={() => go("import")} onSync={runSync} syncing={syncing()} syncResult={syncResult()} />
                 </If>
                 <If when={view() === "detail" && !!selectedWork()}>
                   <Each of={selectedWork() ? [selectedWork() as Work] : []} key={(w: Work) => `${w.id}:${w.entry?.updated_at || ""}:${w.imdb_rating || ""}:${w.updated_at || ""}`}>
@@ -423,8 +442,10 @@ function App() {
                         onEnrich={enrich}
                         onRefreshDetails={refreshDetails}
                         onOpen={openWork}
+                        onOpenSeason={expandSeason}
                         onPerson={openPerson}
                         canSync={model().auth.logged_in && !!w().douban_id}
+                        doubanConnected={model().auth.logged_in}
                         syncDefault={(model().settings.sync_douban || "1") !== "0"}
                         showReviews={(model().settings.show_reviews || "1") !== "0"}
                        
@@ -538,7 +559,7 @@ function Splash(props: { error: string }) {
       ) : null}
       <View class="flex-row items-center gap-2">
         <View style={{ width: 5, height: 5, borderRadius: 5, backgroundColor: COLORS.amber }} />
-        <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 2 }}>LOCAL · PRIVATE · 0 TOKEN</Text>
+        <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 2 }}>LOCAL · PRIVATE · 0 TOKEN</Text>
       </View>
     </View>
   );

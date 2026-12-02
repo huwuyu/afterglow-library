@@ -191,7 +191,7 @@ export function SearchOverlay(props: {
                         <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 16, color: COLORS.text }}>{item().title}</Text>
                         <Text style={{ fontSize: 9, color: COLORS.faint }}>{[item().year, item().creator].filter(Boolean).join(" · ")}</Text>
                         <View class="flex-row items-center gap-3">
-                          <Text style={{ fontSize: 8, color: COLORS.sage }}>{item().type_label}</Text>
+                          <Text style={{ fontSize: 9, color: COLORS.sage }}>{item().type_label}</Text>
                           {item().douban_rating ? <Text style={{ fontSize: 9, color: COLORS.amber }}>豆瓣 {item().douban_rating!.toFixed(1)}</Text> : null}
                         </View>
                       </View>

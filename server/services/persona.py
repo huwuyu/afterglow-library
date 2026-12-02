@@ -72,7 +72,7 @@ def _round(value: float) -> int:
 
 
 def build_profile(conn: sqlite3.Connection, note: str = "") -> dict[str, Any]:
-    rows = conn.execute(WORK_SELECT + " WHERE e.status IS NOT NULL AND e.status <> 'viewed'").fetchall()
+    rows = conn.execute(WORK_SELECT + " WHERE e.status IS NOT NULL AND e.status <> 'browsed'").fetchall()
     works = [work_from_row(r) for r in rows]
     if not works:
         return _empty_profile(note)

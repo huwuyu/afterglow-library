@@ -151,9 +151,10 @@ def _run(limit: int, force: bool) -> None:
                     needs.append(f"((NOT json_valid(metadata_json) OR json_array_length(COALESCE(json_extract(metadata_json,'$.actors'),'[]')) = 0) AND {not_checked('actors')})")
                 where += " AND (" + " OR ".join(needs) + ")" if needs else " AND 0"
             rows = conn.execute(
-                f"SELECT id,title,original_title,year,media_type,douban_id,imdb_id,imdb_rating,metadata_json,summary_en FROM works WHERE {where} LIMIT ?",
+                f"SELECT id,title,original_title,year,media_type,season_number,tmdb_id,douban_id,imdb_id,imdb_rating,metadata_json,summary_en FROM works WHERE {where} LIMIT ?",
                 (limit,),
             ).fetchall()
+        rows = [r for r in rows if not r["season_number"]]  # 季由详情页按季刷新，避免整部剧资料覆盖
         with _lock:
             _state["total"] = len(rows)
             _state["message"] = (douban_warning + "；" if douban_warning else "") + f"共 {len(rows)} 条待缓存"
@@ -167,13 +168,22 @@ def _run(limit: int, force: bool) -> None:
             tmdb_changed = False
             actors_done = False
             tmdb_data = None
-            if "tmdb" in sources and tmdb.configured() and row["media_type"] in ("movie", "tv"):
-                tmdb_data = tmdb.full(row["title"], row["original_title"], row["year"], row["media_type"], str(row["imdb_id"] or ""))
+            if "tmdb" in sources and tmdb.configured() and row["media_type"] in ("movie", "tv") and not row["season_number"]:
+                # 季不能拿整部剧的 TMDB 资料去覆盖；有豆瓣条目的作品也不按标题搜 TMDB
+                tmdb_data = None
+                if row["tmdb_id"]:
+                    tmdb_data = tmdb.by_id(int(row["tmdb_id"]), row["media_type"])
+                elif not row["douban_id"]:
+                    tmdb_data = tmdb.full(row["title"], row["original_title"], row["year"], row["media_type"], str(row["imdb_id"] or ""))
+                elif row["imdb_id"]:
+                    found = tmdb.find_by_imdb(str(row["imdb_id"]), row["media_type"])
+                    if found:
+                        tmdb_data = tmdb.by_id(int(found["id"]), row["media_type"])
                 if tmdb_data:
                     with db() as conn:
                         work = library.get_work(conn, row["id"])
                         if work:
-                            merged_tmdb = library.apply_tmdb(work, tmdb_data)
+                            merged_tmdb = library.apply_tmdb(work, tmdb_data, keep_douban=bool(row["douban_id"]))
                             library.update_work(conn, row["id"], merged_tmdb)
                     changed = True
                     tmdb_changed = True

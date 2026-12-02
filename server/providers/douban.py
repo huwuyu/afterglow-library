@@ -35,22 +35,22 @@ TYPE_LABEL = {"movie": "电影", "tv": "剧集", "music": "音乐", "book": "图
 _last_request = 0.0
 
 
-def _throttle(min_gap: float = 1.4) -> None:
+def _throttle(min_gap: float = 1.4, jitter: float = 1.6) -> None:
     global _last_request
     gap = time.monotonic() - _last_request
     # A little jitter avoids a perfectly periodic request signature.
-    wait = max(min_gap, random.uniform(min_gap, min_gap + 1.6))
+    wait = max(min_gap, random.uniform(min_gap, min_gap + jitter))
     if gap < wait:
         time.sleep(wait - gap)
     _last_request = time.monotonic()
 
 
-def client() -> httpx.Client:
+def client(timeout: float = 25.0) -> httpx.Client:
     merged = dict(HEADERS)
     merged["User-Agent"] = random.choice(UAS)
     merged.update(auth_headers())
     merged["Referer"] = "https://m.douban.com/"
-    return httpx.Client(headers=merged, timeout=25, follow_redirects=True)
+    return httpx.Client(headers=merged, timeout=timeout, follow_redirects=True)
 
 
 _LAST_ERROR = ""
@@ -78,13 +78,14 @@ def _warmup() -> None:
         pass
 
 
-def _get_json(url: str, params: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
+def _get_json(url: str, params: Optional[dict[str, Any]] = None,
+              min_gap: float = 1.4, jitter: float = 1.6) -> Optional[dict[str, Any]]:
     global _LAST_ERROR, _BLOCKED_UNTIL
     if time.monotonic() < _BLOCKED_UNTIL:
         _LAST_ERROR = "subject_ip_rate_limit (1309)"
         return None
     _LAST_ERROR = ""
-    _throttle()
+    _throttle(min_gap, jitter)
     try:
         with client() as c:
             if "/subject/" in url:
@@ -323,6 +324,33 @@ def search(q: str, media_type: str, limit: int = 12) -> list[dict[str, Any]]:
     return items[:limit]
 
 
+def quick_search(q: str, media_type: str = "movie", limit: int = 8, timeout: float = 4.0) -> list[dict[str, Any]]:
+    """Low-latency search for linking (no throttle / no HTML fallback).
+
+    Used where a slow lookup would block a click, e.g. attaching a Douban id to
+    a season opened from TMDB. Returns [] instead of waiting when Douban is
+    unavailable.
+    """
+    q = (q or "").strip()
+    if not q:
+        return []
+    lookup_type = "movie" if media_type == "tv" else media_type
+    try:
+        with client(timeout) as c:
+            r = c.get(f"{API}/search", params={"q": q, "type": lookup_type, "count": max(limit, 5)})
+            if r.status_code != 200:
+                return []
+            data = r.json()
+    except Exception:
+        return []
+    items: list[dict[str, Any]] = []
+    for item in (data.get("subjects") or {}).get("items") or []:
+        target = item.get("target") or {}
+        if target.get("id"):
+            items.append(_normalize_search_target(target, media_type))
+    return items[:limit]
+
+
 def _normalize_search_target(t: dict[str, Any], media_type: str) -> dict[str, Any]:
     raw_type = str(t.get("type") or media_type)
     actual = "tv" if raw_type == "tv" else (raw_type if raw_type in ("movie", "book", "music") else media_type)
@@ -425,12 +453,14 @@ def _search_html(q: str, media_type: str, limit: int) -> list[dict[str, Any]]:
 
 
 def interests(
-    user_id: str, media_type: str, status: str, start: int = 0, count: int = 100
+    user_id: str, media_type: str, status: str, start: int = 0, count: int = 100,
+    min_gap: float = 1.4, jitter: float = 1.6,
 ) -> tuple[int, list[dict[str, Any]]]:
     lookup_type = "movie" if media_type in ("movie", "tv") else media_type
     data = _get_json(
         f"{API}/user/{user_id}/interests",
         {"type": lookup_type, "status": status, "start": start, "count": count},
+        min_gap=min_gap, jitter=jitter,
     )
     if not data:
         return 0, []

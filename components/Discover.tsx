@@ -98,7 +98,7 @@ export function Discover(props: {
                     </View>
                     <View class="gap-1.5 flex-1 min-w-0">
                       <View class="flex-row items-center justify-between gap-2">
-                        <Text style={{ fontSize: 8, color: COLORS.sage, letterSpacing: 1 }}>{mediaLabel(rec().work.media_type)}</Text>
+                        <Text style={{ fontSize: 9, color: COLORS.sage, letterSpacing: 1 }}>{mediaLabel(rec().work.media_type)}</Text>
                         <Text style={{ fontSize: 10, color: COLORS.amber, fontWeight: "700" }}>{Math.round(rec().score)}% 匹配</Text>
                       </View>
                       <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 21, color: COLORS.text, fontWeight: "600" }}>{rec().work.title}</Text>

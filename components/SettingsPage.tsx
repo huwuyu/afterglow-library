@@ -1,7 +1,7 @@
 import { Text, View, effect, openUrl, signal } from "nsh";
 import { Input } from "nsh/base";
 import { API_BASE, clearTmdbCredential, parseSources, saveTmdbCredential, tmdbStatus } from "../lib/api";
-import type { Bootstrap, Settings } from "../lib/types";
+import type { Bootstrap, Settings, SyncResult } from "../lib/types";
 import { Button, Chip, COLORS, Divider, Eyebrow, SectionTitle } from "./ui";
 import { MaintenanceCard } from "./MaintenanceCard";
 
@@ -10,6 +10,9 @@ export function SettingsPage(props: {
   onSave: (patch: any) => Promise<any>;
   onRefresh: () => Promise<any>;
   onOpenDouban: () => void;
+  onSync: () => void;
+  syncing: boolean;
+  syncResult: SyncResult | null;
 }) {
   const name = signal(props.data.settings.display_name || "拾光的主人");
   const note = signal(props.data.settings.persona_note || "");
@@ -124,8 +127,22 @@ export function SettingsPage(props: {
               : L("在设置里接入 Cookie / Token，导入收藏并双向同步。", "Connect a Cookie / Token to import and sync your collection.")}
           </Text>
         </View>
-        <View testID="open-douban-settings" onPress={props.onOpenDouban} role="button">
-          <Button label={L("管理连接 / 导入 / 同步", "Manage / Import / Sync")} tone="line" small onPress={props.onOpenDouban} />
+        <View class="gap-2" style={{ alignItems: "flex-end" }}>
+          <View class="flex-row items-center gap-2">
+            <Button label={props.syncing ? L("同步中…", "Syncing…") : L("立即同步", "Sync now")} small onPress={props.onSync} disabled={props.syncing} />
+            <View testID="open-douban-settings" onPress={props.onOpenDouban} role="button">
+              <Button label={L("管理 / 导入", "Manage / Import")} tone="line" small onPress={props.onOpenDouban} />
+            </View>
+          </View>
+          {(props.syncResult?.conflicts.length ?? 0) + (props.syncResult?.removed?.length ?? 0) > 0 ? (
+            <View onPress={props.onOpenDouban} role="button">
+              <Text style={{ fontSize: 9, color: COLORS.clay }}>
+                {L("有 ", " ")}{(props.syncResult?.conflicts.length ?? 0) + (props.syncResult?.removed?.length ?? 0)}{L(" 条需要确认 · 去对账 →", " items need a decision →")}
+              </Text>
+            </View>
+          ) : (
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>{L("只读取收藏列表（约 10–15 秒），只有差异会写回", "Reads the list (~10–15s), writes only differences")}</Text>
+          )}
         </View>
       </View>
 

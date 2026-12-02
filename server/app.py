@@ -82,6 +82,7 @@ def refresh_profile(conn: sqlite3.Connection) -> dict[str, Any]:
 def series_payload(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     rows = conn.execute("SELECT * FROM series ORDER BY media_type, title").fetchall()
     out = []
+    season_cache: dict[str, Any] = {}
     for row in rows:
         s = dict(row)
         works = library.list_works(conn, series_id=row["id"], limit=100)
@@ -219,7 +220,7 @@ def patch_entry(work_id: int, body: EntryPatch) -> dict[str, Any]:
         incoming = dict(current)
         for field in fields:
             incoming[field] = getattr(body, field)
-        if incoming.get("status") not in ("", "done", "wish", "doing", "dropped", "viewed"):
+        if incoming.get("status") not in ("", "done", "wish", "doing", "dropped", "browsed"):
             raise HTTPException(400, "状态不正确")
         library.upsert_entry(conn, work_id, incoming)
         sync_result = None
@@ -253,10 +254,199 @@ def enrich_work(work_id: int) -> dict[str, Any]:
         return {"ok": bool(result.get("ok")), "message": result.get("message", "IMDb 信息已补全"), "work": library.get_work(conn, work_id)}
 
 
+
+
+def _remote_seasons(conn: sqlite3.Connection, series_id: int) -> list[dict[str, Any]]:
+    row = conn.execute("SELECT * FROM series WHERE id=?", (series_id,)).fetchone()
+    if not row or row["media_type"] != "tv":
+        return []
+    works = library.list_works(conn, series_id=series_id, limit=100)
+    tmdb_id = next((str(w["tmdb_id"]) for w in works if w.get("tmdb_id")), "")
+    if not tmdb_id:
+        return []
+    owned = {int(w.get("season_number") or w.get("series_order") or 0) for w in works}
+    details = tmdb.details(int(tmdb_id), "tv", "zh-CN") or {}
+    out = []
+    for season in (details.get("seasons") or []):
+        n = int(season.get("season_number") or 0)
+        if n <= 0 or n in owned or not season.get("episode_count"):
+            continue
+        poster = season.get("poster_path")
+        out.append({
+            "season_number": n, "title": _season_title(row['title'], n),
+            "year": (season.get("air_date") or "")[:4],
+            "episodes_count": season.get("episode_count"),
+            "cover_url": library.image_url(tmdb.IMAGE + poster) if poster else "",
+        })
+    return out
+
+
 @app.get("/api/series")
 def get_series() -> dict[str, Any]:
     with db() as conn:
         return {"series": series_payload(conn)}
+
+
+@app.get("/api/series/{series_id}/seasons")
+def get_series_seasons(series_id: int) -> dict[str, Any]:
+    with db() as conn:
+        return {"seasons": _remote_seasons(conn, series_id)}
+
+
+SEASON_CN = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+
+
+def _cn_number(n: int) -> str:
+    digits = "零一二三四五六七八九"
+    if n <= 0:
+        return str(n)
+    if n < 10:
+        return digits[n]
+    if n < 20:
+        return "十" + (digits[n % 10] if n % 10 else "")
+    if n < 100:
+        return digits[n // 10] + "十" + (digits[n % 10] if n % 10 else "")
+    return str(n)
+
+
+def _season_title(base: str, number: int) -> str:
+    return f"{base} 第{_cn_number(number)}季"
+
+
+def _season_marker(title: str) -> int:
+    m = re.search(r"第\s*([0-9一二三四五六七八九十]+)\s*季", title or "")
+    if not m:
+        return 0
+    raw = m.group(1)
+    return int(raw) if raw.isdigit() else SEASON_CN.get(raw, 0)
+
+
+def _douban_season_id(show_title: str, season_number: int, year: Any = None) -> str:
+    """按「剧名 + 第 N 季」在豆瓣找这一季的条目，把季号和年份都对上才采用。"""
+    if not show_title:
+        return ""
+    try:
+        items = douban.quick_search(f"{show_title} 第{season_number}季", "tv", 8)
+    except Exception:
+        return ""
+    for item in items:
+        if _season_marker(item.get("title") or "") != season_number:
+            continue
+        item_year = item.get("year")
+        if year and item_year and str(item_year) != str(year):
+            continue
+        return str(item.get("douban_id") or "")
+    return ""
+
+
+def _link_season_douban(conn: sqlite3.Connection, work: dict[str, Any], show_title: str, season_number: int) -> None:
+    """展开的季只有 TMDB 数据时，补一个豆瓣条目，避免「同步到豆瓣」被误判为未连接。"""
+    if work.get("douban_id"):
+        return
+    did = _douban_season_id(show_title, season_number, work.get("year"))
+    if not did:
+        return
+    used = conn.execute("SELECT id FROM works WHERE douban_id=? AND id<>?", (did, work["id"])).fetchone()
+    if used:
+        return
+    conn.execute("UPDATE works SET douban_id=?, updated_at=? WHERE id=?",
+                 (did, datetime.utcnow().isoformat(timespec="seconds"), work["id"]))
+
+
+def _season_cast_meta(tmdb_id: Any, season_number: int, limit: int = 12) -> dict[str, Any]:
+    """按季取演员。同一部剧换季常换人，不能直接沿用整部剧的阵容。"""
+    payload = tmdb._get(f"/tv/{int(tmdb_id)}/season/{int(season_number)}/aggregate_credits",
+                        {"language": "zh-CN"}) or {}
+    names: list[str] = []
+    images: dict[str, str] = {}
+    characters: dict[str, str] = {}
+    for person in payload.get("cast") or []:
+        name = str(person.get("name") or "").strip()
+        if not name or name in characters:
+            continue
+        names.append(name)
+        if person.get("profile_path"):
+            images[name] = tmdb.IMAGE + person["profile_path"]
+        roles = [str(role.get("character")) for role in (person.get("roles") or []) if role.get("character")]
+        if roles:
+            characters[name] = " / ".join(dict.fromkeys(roles))
+        if len(names) >= limit:
+            break
+    if not names:
+        return {}
+    return {
+        "actors": names, "actors_zh": names, "actors_en": names,
+        "actor_images": images, "actor_images_zh": images,
+        "characters": characters, "characters_zh": characters,
+        "cast_source": "tmdb-season",
+    }
+
+
+def _repair_season_cast(conn: sqlite3.Connection, work: dict[str, Any], season_number: int) -> None:
+    """早期展开的季沿用了整部剧的演员；按季重新拉一次，幂等。"""
+    if work.get("douban_id") or not work.get("tmdb_id"):
+        return
+    meta = dict(work.get("metadata") or {})
+    if meta.get("cast_source") == "tmdb-season":
+        return
+    fresh = _season_cast_meta(work["tmdb_id"], season_number)
+    if not fresh:
+        return
+    meta.update(fresh)
+    conn.execute("UPDATE works SET metadata_json=?, updated_at=? WHERE id=?",
+                 (json.dumps(meta, ensure_ascii=False), datetime.utcnow().isoformat(timespec="seconds"), work["id"]))
+
+
+@app.post("/api/series/{series_id}/seasons/{season_number}/open")
+def open_remote_season(series_id: int, season_number: int) -> dict[str, Any]:
+    """把还没入库的一季展开成普通作品详情：用 TMDB 建一条 browsed 记录，
+    这样详情页的分集、评分和批注都能照常工作，主图书馆仍然看不到它。"""
+    if season_number <= 0:
+        raise HTTPException(400, "季数不正确")
+    with db() as conn:
+        row = conn.execute("SELECT * FROM series WHERE id=?", (series_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "系列不存在")
+        if row["media_type"] != "tv":
+            raise HTTPException(400, "只有季播剧集可以这样展开")
+        works = library.list_works(conn, series_id=series_id, limit=100)
+        # 直接查 works：从图书馆移除过的季没有 entry，仍然是同一部作品，不能重复创建。
+        existing_row = conn.execute(
+            "SELECT id FROM works WHERE series_id=? AND season_number=? ORDER BY id LIMIT 1",
+            (series_id, season_number)).fetchone()
+        if existing_row:
+            existing_id = int(existing_row["id"])
+            if not conn.execute("SELECT 1 FROM entries WHERE work_id=?", (existing_id,)).fetchone():
+                library.upsert_entry(conn, existing_id, {"status": "browsed", "rating": None, "review": "", "favorite": False})
+            existing = library.get_work(conn, existing_id) or {}
+            _repair_season_cast(conn, existing, season_number)
+            return {"ok": True, "created": False, "work_id": existing_id,
+                    "work": library.get_work(conn, existing_id)}
+        parent = next((w for w in works if w.get("tmdb_id")), None)
+        if not parent:
+            raise HTTPException(400, "这一季缺少 TMDB 资料，暂时无法展开")
+        data, episodes = _season_tmdb_data(parent, season_number)
+        if not data:
+            raise HTTPException(404, f"TMDB 上没有第 {season_number} 季")
+        title = _season_title(row['title'], season_number)
+        data.update({"media_type": "tv", "title": title, "title_zh": title, "source": "tmdb"})
+        meta = dict(parent.get("metadata") or {})  # 主创等公共资料沿用整部剧的
+        meta.update({k: v for k, v in (data.get("metadata") or {}).items() if v not in (None, "", [])})
+        season_cast = _season_cast_meta(parent["tmdb_id"], season_number)
+        if season_cast:
+            meta.update(season_cast)  # 演员按季覆盖：换季会换人
+        meta["details_checked_at"] = datetime.utcnow().isoformat(timespec="seconds")
+        data["metadata"] = meta
+        work_id = library.insert_work(conn, data, entry={"status": "browsed", "rating": None, "review": "", "favorite": False})
+        order = max([int(w.get("series_order") or 0) for w in works] + [0]) + 1
+        conn.execute("UPDATE works SET series_id=?, season_number=?, series_order=? WHERE id=?",
+                     (series_id, season_number, order, work_id))
+        if episodes:
+            library.replace_episodes(conn, work_id, episodes)
+        created_work = library.get_work(conn, work_id) or {}
+        _link_season_douban(conn, created_work, row["title"], season_number)
+        refresh_profile(conn)
+        return {"ok": True, "created": True, "work_id": work_id, "work": library.get_work(conn, work_id)}
 
 
 @app.get("/api/search")
@@ -552,8 +742,10 @@ def _season_tmdb_data(work: dict[str, Any], season_no: int) -> tuple[Optional[di
             "source": "tmdb", "tmdb_id": str(e.get("id") or ""),
         })
     data = {
-        "tmdb_id": str(tmdb_id), "tmdb_rating": zh.get("vote_average"),
-        "tmdb_votes": zh.get("vote_count"), "tmdb_url": f"https://www.themoviedb.org/tv/{tmdb_id}/season/{season_no}",
+        "tmdb_id": str(tmdb_id),
+        "tmdb_rating": sz.get("vote_average") if sz.get("vote_average") else zh.get("vote_average"),
+        "tmdb_votes": sz.get("vote_count") if sz.get("vote_count") else zh.get("vote_count"),
+        "tmdb_url": f"https://www.themoviedb.org/tv/{tmdb_id}/season/{season_no}",
         "title": title_zh, "title_zh": title_zh, "title_en": title_en,
         "original_title": en_name, "year": _year(sz.get("air_date") or zh.get("first_air_date") or ""),
         "summary_zh": sz.get("overview") or zh.get("overview") or "",
@@ -594,12 +786,21 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
         if season_no and work.get("tmdb_id") and work.get("media_type") == "tv":
             tmdb_data, season_episodes = _season_tmdb_data(work, season_no)
         else:
-            tmdb_data = tmdb.full(work.get("title", ""), work.get("original_title", ""),
-                                  work.get("year"), work.get("media_type", "movie"),
-                                  str(work.get("imdb_id") or "")) if (
-                "tmdb" in sources and tmdb.configured() and work.get("media_type") in ("movie", "tv")
-            ) else None
-        merged = library.apply_tmdb(work, tmdb_data) if tmdb_data else dict(work)
+            tmdb_data = None
+            if "tmdb" in sources and tmdb.configured() and work.get("media_type") in ("movie", "tv"):
+                # 已有 TMDB ID 就直接取；没有就只在没有豆瓣条目时按标题搜，
+                # 避免「罗马 第二季」这种标题被搜成《马可波罗传》
+                if work.get("tmdb_id"):
+                    tmdb_data = tmdb.by_id(int(work["tmdb_id"]), work.get("media_type", "movie"))
+                elif not work.get("douban_id"):
+                    tmdb_data = tmdb.full(work.get("title", ""), work.get("original_title", ""),
+                                          work.get("year"), work.get("media_type", "movie"),
+                                          str(work.get("imdb_id") or ""))
+                elif work.get("imdb_id"):
+                    found = tmdb.find_by_imdb(str(work["imdb_id"]), work.get("media_type", "movie"))
+                    if found:
+                        tmdb_data = tmdb.by_id(int(found["id"]), work.get("media_type", "movie"))
+        merged = library.apply_tmdb(work, tmdb_data, keep_douban=bool(work.get("douban_id"))) if tmdb_data else dict(work)
         if original_cover and not season_no:
             merged["cover_url"] = original_cover
         if tmdb_data and tmdb_data.get("tmdb_id"):
@@ -608,7 +809,7 @@ def refresh_work(work_id: int, persist: int = 1) -> dict[str, Any]:
             for lang, url in poster_map.items():
                 if url:
                     library.add_poster(conn, work_id, "tmdb", "zh" if lang == "zh" else ("en" if lang == "en" else ""), url)
-            if season_no:
+            if season_no and not work.get("douban_id"):
                 merged["cover_url"] = poster_map.get("zh") or ""
             elif not merged.get("cover_url"):
                 merged["cover_url"] = poster_map.get("zh") or poster_map.get("neutral") or ""
@@ -721,8 +922,8 @@ def sync_douban(include_music: int = 0, max_items: int = 500) -> dict[str, Any]:
 
 @app.post("/api/sync/douban/resolve")
 def resolve_sync(body: SyncResolve) -> dict[str, Any]:
-    if body.choice not in ("local", "remote", "merge"):
-        raise HTTPException(400, "choice 必须是 local / remote / merge")
+    if body.choice not in ("local", "remote", "merge", "restore", "remove"):
+        raise HTTPException(400, "choice 必须是 local / remote / merge / restore / remove")
     with db() as conn:
         result = douban_sync.resolve(conn, body.work_id, body.choice)
         refresh_profile(conn)
@@ -750,7 +951,7 @@ def data_audit() -> dict[str, Any]:
         works = conn.execute(
             "SELECT w.id,w.title,w.media_type,w.year,w.tmdb_id,w.tmdb_rating,w.summary_zh,w.douban_id,w.metadata_json,w.season_number "
             "FROM works w JOIN entries e ON e.work_id=w.id "
-            "WHERE w.media_type IN ('movie','tv') AND e.status NOT IN ('viewed','') ORDER BY w.id"
+            "WHERE w.media_type IN ('movie','tv') AND e.status NOT IN ('browsed','') ORDER BY w.id"
         ).fetchall()
         items: list[dict[str, Any]] = []
         for w in works:

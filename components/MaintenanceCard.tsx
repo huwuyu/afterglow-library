@@ -118,7 +118,7 @@ export function MaintenanceCard(props: { sources: string[]; lang?: string }) {
       {stats() ? (
         <View class="gap-2">
           <View class="gap-1.5 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
-            <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>{en ? "SUMMARIES / RATINGS" : "简介 / 评分"}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.4 }}>{en ? "SUMMARIES / RATINGS" : "简介 / 评分"}</Text>
             <View class="flex-row flex-wrap gap-x-4 gap-y-1">
               {enabled.includes("tmdb") ? (
                 <Text style={{ fontSize: 9, color: COLORS.sage }}>TMDB {stats().tmdb_done || 0} / 待 {stats().tmdb_pending || 0}</Text>
@@ -134,7 +134,7 @@ export function MaintenanceCard(props: { sources: string[]; lang?: string }) {
           </View>
           {enabled.includes("actors") ? (
             <View class="gap-1.5 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
-              <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>{en ? "CAST" : "演员资料"}</Text>
+              <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.4 }}>{en ? "CAST" : "演员资料"}</Text>
               <Text style={{ fontSize: 9, color: COLORS.amberSoft }}>{en ? "Saved" : "已补全"} {stats().actors_done || 0} / {en ? "pending" : "待"} {stats().actors_pending || 0}</Text>
             </View>
           ) : null}
@@ -160,7 +160,7 @@ export function MaintenanceCard(props: { sources: string[]; lang?: string }) {
       {audit() ? (
         <View class="gap-2 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
           <View class="flex-row flex-wrap items-center justify-between gap-2">
-            <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>数据检查</Text>
+            <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.4 }}>数据检查</Text>
             <Text style={{ fontSize: 9, color: audit().total ? COLORS.amberSoft : COLORS.sage }}>共 {audit().total || 0} 项</Text>
           </View>
           <View class="flex-row flex-wrap gap-x-3 gap-y-1">
@@ -173,9 +173,9 @@ export function MaintenanceCard(props: { sources: string[]; lang?: string }) {
           <Each of={(audit().items || []).slice(0, 12)} key={(item: any, i: number) => `${i}-${item.type}-${item.work_id}-${item.title}`}>
             {(item) => (
               <View class="flex-row items-center gap-2">
-                <Text style={{ fontSize: 8, color: COLORS.faint }}>{item().type === "duplicate_tmdb" ? "重复" : "缺失"}</Text>
+                <Text style={{ fontSize: 9, color: COLORS.faint }}>{item().type === "duplicate_tmdb" ? "重复" : "缺失"}</Text>
                 <Text class="line-clamp-1" style={{ fontSize: 9, color: COLORS.muted, flex: 1 }}>{item().title}</Text>
-                <Text style={{ fontSize: 8, color: COLORS.faint }}>{item().detail}</Text>
+                <Text style={{ fontSize: 9, color: COLORS.faint }}>{item().detail}</Text>
               </View>
             )}
           </Each>
@@ -184,13 +184,13 @@ export function MaintenanceCard(props: { sources: string[]; lang?: string }) {
 
       {job()?.items?.length ? (
         <View class="gap-1.5 rounded-[10px] px-3 py-2" style={{ backgroundColor: "#11100d" }}>
-          <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1.4 }}>{en ? "RECENT" : "最近处理"}</Text>
+          <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1.4 }}>{en ? "RECENT" : "最近处理"}</Text>
           <Each of={job()!.items!.slice(-6)} key={(item: any, i: number) => `${i}-${item.title}`}>
             {(item) => (
               <View class="flex-row items-center gap-2">
                 <Text style={{ fontSize: 9, color: item().skipped ? COLORS.faint : item().ok ? COLORS.sage : COLORS.clay }}>{item().skipped ? "·" : item().ok ? "✓" : "×"}</Text>
                 <Text class="line-clamp-1" style={{ fontSize: 9, color: COLORS.muted, flex: 1 }}>{item().title}</Text>
-                <Text style={{ fontSize: 8, color: COLORS.faint }}>
+                <Text style={{ fontSize: 9, color: COLORS.faint }}>
                   {item().skipped ? (en ? "Skipped" : "跳过") : ([item().tmdb ? "TMDB" : "", item().summary ? "简介" : "", item().actors ? "演员" : ""].filter(Boolean).join(" · ") || "无变化")}
                 </Text>
               </View>

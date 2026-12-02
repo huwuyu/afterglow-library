@@ -1,9 +1,9 @@
-import { Scroll, Text, View } from "nsh";
-import { asset, mediaLabel } from "../lib/api";
+import { Scroll, Text, View, effect, signal } from "nsh";
+import { mediaLabel, seriesSeasons } from "../lib/api";
 import type { Series } from "../lib/types";
 import { COLORS, Cover, Eyebrow, SectionTitle } from "./ui";
 
-export function SeriesPage(props: { series: Series[]; onOpen: (id: number) => void }) {
+export function SeriesPage(props: { series: Series[]; onOpen: (id: number) => void; onOpenSeason: (seriesId: number, seasonNumber: number) => Promise<void> }) {
   return (
     <View class="flex-1 gap-8 p-6 md:p-9">
       <SectionTitle
@@ -21,7 +21,7 @@ export function SeriesPage(props: { series: Series[]; onOpen: (id: number) => vo
 
       <View class="gap-6">
         {props.series.length ? (
-          props.series.map((s, idx) => <SeriesRow series={s} index={idx} onOpen={props.onOpen} />)
+          props.series.map((s, idx) => <SeriesRow series={s} index={idx} onOpen={props.onOpen} onOpenSeason={props.onOpenSeason} />)
         ) : (
           <View class="rounded-[24px] border border-dashed border-[#3b3328] px-8 py-16 items-center gap-3">
             <Text style={{ fontFamily: "Songti SC", fontSize: 24, color: COLORS.text }}>还没有系列</Text>
@@ -55,8 +55,56 @@ function MiniStat(props: { label: string; value: string; suffix?: string; note: 
   );
 }
 
-function SeriesRow(props: { series: Series; index: number; onOpen: (id: number) => void }) {
+function SeriesRow(props: { series: Series; index: number; onOpen: (id: number) => void; onOpenSeason: (seriesId: number, seasonNumber: number) => Promise<void> }) {
   const s = props.series;
+  const remote = signal<any[]>([]);
+  const opening = signal(0);
+  effect(() => {
+    const series = props.series;
+    if (series.kind !== "show" || series.media_type !== "tv") {
+      remote.set([]);
+      return;
+    }
+    let live = true;
+    void seriesSeasons(series.id)
+      .then((res) => { if (live) remote.set(res.seasons || []); })
+      .catch(() => { if (live) remote.set([]); });
+    return () => { live = false; };
+  });
+  // 系列页展示这条时间线上的所有作品：已标记的在前，没入库的季从 TMDB 补齐。
+  const cards = () => {
+    const owned = s.works.map((w, i) => ({
+      key: `w-${w.id}`,
+      number: Number(w.season_number || w.series_order || i + 1),
+      title: w.title,
+      year: w.year ? String(w.year) : "",
+      cover: w.cover_url || "",
+      workId: w.id,
+      remote: false,
+    }));
+    const ownedNumbers = new Set(owned.map((x) => x.number));
+    const extra = remote()
+      .filter((r: any) => !ownedNumbers.has(Number(r.season_number)))
+      .map((r: any) => ({
+        key: `r-${r.season_number}`,
+        number: Number(r.season_number),
+        title: r.title || `${s.title} 第${r.season_number}季`,
+        year: String(r.year || ""),
+        cover: r.cover_url || "",
+        workId: 0,
+        remote: true,
+      }));
+    return [...owned, ...extra].sort((a, b) => a.number - b.number);
+  };
+  const openSeason = async (seasonNumber: number) => {
+    if (opening()) return;
+    opening.set(seasonNumber);
+    try {
+      await props.onOpenSeason(s.id, seasonNumber);
+    } finally {
+      opening.set(0);
+    }
+  };
   return (
     <View class="gap-4 rounded-[22px] border border-[#2d271f] p-5 md:p-6" style={{ backgroundColor: "#15120e" }}>
       <View class="flex-row items-start justify-between gap-5">
@@ -68,13 +116,13 @@ function SeriesRow(props: { series: Series; index: number; onOpen: (id: number) 
             <View class="flex-row items-center gap-2 flex-wrap">
               <Text style={{ fontFamily: "Songti SC", fontSize: 24, color: COLORS.text, fontWeight: "600" }}>{s.title}</Text>
               <View class="rounded-full border border-[#4a3d2a] px-2 py-1">
-                <Text style={{ fontSize: 8, color: COLORS.amber, letterSpacing: 1 }}>{s.type_label || mediaLabel(s.media_type)}</Text>
+                <Text style={{ fontSize: 9, color: COLORS.amber, letterSpacing: 1 }}>{s.type_label || mediaLabel(s.media_type)}</Text>
               </View>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>{s.kind === "show" ? "季播剧集" : "系列作品"}</Text>
             </View>
             <Text class="line-clamp-2" style={{ fontSize: 11, lineHeight: 19, color: COLORS.muted, maxWidth: 720 }}>{s.overview}</Text>
             <View class="flex-row items-center gap-3">
-              <Text style={{ fontSize: 9, color: COLORS.sage }}>{s.count} 部</Text>
+              <Text style={{ fontSize: 9, color: COLORS.sage }}>{cards().length} 部</Text>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>已完成 {s.done_count} 部</Text>
             </View>
           </View>
@@ -87,21 +135,35 @@ function SeriesRow(props: { series: Series; index: number; onOpen: (id: number) 
         style={{ width: "100%", height: 238 }}
         contentStyle={{ flexDirection: "row", gap: 14, paddingBottom: 4 }}
       >
-        {s.works.map((w, i) => (
-          <View onPress={() => props.onOpen(w.id)} role="button" class="gap-2 active:opacity-75" style={{ width: 120, flexShrink: 0 }}>
-            <View class="relative">
-              <Cover work={w} ratio={0.68} rounded={12} />
-              <View
-                class="absolute left-2 top-2 h-5 w-5 items-center justify-center rounded-full"
-                style={{ backgroundColor: "rgba(15,14,12,0.82)" }}
-              >
-                <Text style={{ fontSize: 9, color: COLORS.amber, fontWeight: "700" }}>{i + 1}</Text>
+        {cards().map((card) => {
+          const busy = opening() === card.number;
+          return (
+            <View
+              testID={`series-${s.id}-season-${card.number}`}
+              onPress={() => { if (busy) return; if (card.workId) props.onOpen(card.workId); else void openSeason(card.number); }}
+              role="button"
+              class="gap-2 active:opacity-75"
+              style={{ width: 120, flexShrink: 0, opacity: busy ? 0.6 : card.remote ? 0.88 : 1 }}
+            >
+              <View class="relative">
+                <Cover work={{ media_type: s.media_type, title: card.title, cover_url: card.cover, entry: null } as any} ratio={0.68} rounded={12} />
+                <View
+                  class="absolute left-2 top-2 h-5 w-5 items-center justify-center rounded-full"
+                  style={{ backgroundColor: "rgba(15,14,12,0.82)" }}
+                >
+                  <Text style={{ fontSize: 9, color: COLORS.amber, fontWeight: "700" }}>{card.number}</Text>
+                </View>
+                {card.remote ? (
+                  <View class="absolute left-2 bottom-2 rounded-full px-2 py-0.5" style={{ backgroundColor: "rgba(15,14,12,0.82)" }}>
+                    <Text style={{ fontSize: 9, color: COLORS.amber }}>{busy ? "打开中…" : "未入库"}</Text>
+                  </View>
+                ) : null}
               </View>
+              <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 13, color: COLORS.text }}>{card.title}</Text>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>{card.year || ""}</Text>
             </View>
-            <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 13, color: COLORS.text }}>{w.title}</Text>
-            <Text style={{ fontSize: 8, color: COLORS.faint }}>{w.year || ""}</Text>
-          </View>
-        ))}
+          );
+        })}
       </Scroll>
     </View>
   );

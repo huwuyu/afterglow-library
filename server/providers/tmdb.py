@@ -150,9 +150,23 @@ def full(title: str, original_title: str = "", year: Optional[int] = None,
         found = find_by_imdb(imdb_id, media_type)
     if not found:
         return None
-    tmdb_id = int(found["id"])
-    zh = details(tmdb_id, media_type, "zh-CN") or found
+    zh = details(int(found["id"]), media_type, "zh-CN") or found
+    return _pack(zh, media_type, title, original_title, year)
+
+
+def by_id(tmdb_id: Any, media_type: str = "movie", lang: str = "zh-CN") -> Optional[dict[str, Any]]:
+    """Load a TMDB id directly. Used when the work already has a verified id,
+    so we never have to search by title (which can match the wrong show)."""
+    if not tmdb_id or media_type not in ("movie", "tv"):
+        return None
+    zh = details(int(tmdb_id), media_type, lang)
+    return _pack(zh, media_type) if zh else None
+
+
+def _pack(zh: dict[str, Any], media_type: str, title: str = "",
+          original_title: str = "", year: Optional[int] = None) -> dict[str, Any]:
     en = zh
+    tmdb_id = zh.get("id") or 0
     cast = (zh.get("credits") or {}).get("cast") or []
     crew = (zh.get("credits") or {}).get("crew") or []
     directors = [c.get("name") for c in crew if c.get("job") == "Director" and c.get("name")]

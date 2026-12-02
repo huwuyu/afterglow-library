@@ -96,6 +96,10 @@ export function ImportPage(props: {
         description="豆瓣没有面向个人的公开 Token。这里使用你浏览器里已登录的 Cookie 作为凭证，或直接填写用户 ID 读取公开收藏。凭证只保存在本机。"
       />
 
+      <If when={props.auth.logged_in}>
+        <SyncPanel syncing={props.syncing} result={props.syncResult} onSync={props.onSync} onResolve={props.onResolve} />
+      </If>
+
       <View class="flex-col xl:flex-row gap-6 items-start">
         <View class="w-full xl:w-[520px] gap-5 rounded-[24px] border border-[#3a3125] p-6" style={{ backgroundColor: "#17140f" }}>
           <View class="flex-row items-center justify-between">
@@ -259,10 +263,6 @@ export function ImportPage(props: {
               </View>
             ) : null}
           </View>
-
-          <If when={props.auth.logged_in}>
-            <SyncPanel syncing={props.syncing} result={props.syncResult} onSync={props.onSync} onResolve={props.onResolve} />
-          </If>
 
           <View class="rounded-[20px] border border-[#2e281f] p-5 gap-3" style={{ backgroundColor: "#16130f" }}>
             <Eyebrow color={COLORS.amber}>DATA PIPELINE</Eyebrow>

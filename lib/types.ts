@@ -1,5 +1,5 @@
 export type MediaType = "movie" | "tv" | "music" | "book";
-export type EntryStatus = "" | "done" | "wish" | "doing" | "dropped" | "viewed";
+export type EntryStatus = "" | "done" | "wish" | "doing" | "dropped" | "browsed";
 export type View = "library" | "series" | "discover" | "import" | "settings" | "detail" | "rec" | "person" | "external";
 
 export interface Entry {
@@ -75,6 +75,7 @@ export interface Series {
   cover_url: string;
   count?: number;
   done_count?: number;
+  remote_seasons?: { season_number: number; title: string; year?: string; episodes_count?: number; cover_url?: string }[];
   works: Work[];
 }
 
@@ -251,6 +252,15 @@ export interface SyncConflict {
   base: { status: string; rating: number | null; review: string };
 }
 
+export interface SyncRemoved {
+  work_id: number;
+  title: string;
+  media_type: MediaType;
+  douban_id: string;
+  local: { status: string; rating: number | null; review: string };
+  base: { status: string; rating: number | null; review: string };
+}
+
 export interface SyncResult {
   ok: boolean;
   added: number;
@@ -259,6 +269,8 @@ export interface SyncResult {
   unchanged: number;
   pending: { work_id: number; title: string; message: string }[];
   conflicts: SyncConflict[];
+  removed?: SyncRemoved[];
+  complete?: boolean;
   errors: string[];
   remote_count: number;
 }

@@ -1,6 +1,6 @@
 import { Image, Scroll, Text, View, effect, signal } from "nsh";
 import { Input } from "nsh/base";
-import { asset, mediaLabel, statusLabel, workCast, workEpisodes, workPosters } from "../lib/api";
+import { asset, mediaLabel, seriesSeasons, statusLabel, workCast, workEpisodes, workPosters } from "../lib/api";
 import type { Candidate, CastMember, Episode, Series, Work } from "../lib/types";
 import { Button, COLORS, Cover, Eyebrow, Stars, StatusPill, mediaColor } from "./ui";
 
@@ -13,8 +13,10 @@ export function WorkDetail(props: {
   onEnrich: () => Promise<void>;
   onRefreshDetails: (persist: boolean) => Promise<any>;
   onOpen: (id: number) => void;
+  onOpenSeason: (seriesId: number, seasonNumber: number) => Promise<void>;
   onPerson: (name: string) => void;
   canSync: boolean;
+  doubanConnected: boolean;
   syncDefault: boolean;
   showReviews: boolean;
   ratingSources: string[];
@@ -88,6 +90,55 @@ export function WorkDetail(props: {
   const selectedEpisode = signal<Episode | null>(null);
   const episodesLoading = signal(false);
   const autoTried = signal(false);
+  const remoteSeasons = signal<any[]>([]);
+  const openingSeason = signal(0);
+  effect(() => {
+    const series = props.series;
+    if (!series) { remoteSeasons.set([]); return; }
+    let live = true;
+    void seriesSeasons(series.id).then((res) => { if (live) remoteSeasons.set(res.seasons || []); }).catch(() => { if (live) remoteSeasons.set([]); });
+    return () => { live = false; };
+  });
+  // 本地已有的季和还没入库的季排成同一条时间线，外观和系列页的海报一致。
+  const seasonCards = () => {
+    const series = props.series;
+    if (!series) return [];
+    const owned = (series.works || []).map((it, idx) => ({
+      number: Number(it.season_number || it.series_order || idx + 1),
+      title: it.title,
+      year: it.year ? String(it.year) : "",
+      cover: it.cover_url || "",
+      episodes: it.episodes_count || 0,
+      status: it.entry && it.entry.status !== "browsed" ? statusLabel(it.media_type, it.entry.status) : "",
+      workId: it.id,
+      browsed: it.entry?.status === "browsed",
+      remote: false,
+    }));
+    const ownedNumbers = new Set(owned.map((x) => x.number));
+    const remote = remoteSeasons()
+      .filter((s: any) => !ownedNumbers.has(Number(s.season_number)))
+      .map((s: any) => ({
+        number: Number(s.season_number),
+        title: s.title || `${series.title} 第${s.season_number}季`,
+        year: String(s.year || ""),
+        cover: s.cover_url || "",
+        episodes: s.episodes_count || 0,
+        status: "",
+        workId: 0,
+        browsed: false,
+        remote: true,
+      }));
+    return [...owned, ...remote].sort((a, b) => a.number - b.number);
+  };
+  const openSeason = async (seasonNumber: number) => {
+    if (!props.series || openingSeason()) return;
+    openingSeason.set(seasonNumber);
+    try {
+      await props.onOpenSeason(props.series.id, seasonNumber);
+    } finally {
+      openingSeason.set(0);
+    }
+  };
   const loadCast = async () => {
     if (!w.douban_id && !w.imdb_id) return;
     castLoading.set(true);
@@ -241,7 +292,7 @@ export function WorkDetail(props: {
       </View>
 
       <View class="p-6 md:p-9 pt-2 gap-8">
-        <EntryEditor work={w} lang="zh" onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} syncDefault={props.syncDefault} showReviews={props.showReviews} />
+        <EntryEditor work={w} lang="zh" onSave={props.onSave} onRemove={props.onRemove} canSync={props.canSync} doubanConnected={props.doubanConnected} syncDefault={props.syncDefault} showReviews={props.showReviews} />
 
         {episodes().length ? (
           <View class="gap-3">
@@ -265,9 +316,9 @@ export function WorkDetail(props: {
                         backgroundColor: selectedEpisode()?.episode === e().episode ? "#2a2115" : "#15120e",
                       }}
                     >
-                      <Text style={{ fontSize: 8, color: COLORS.faint, letterSpacing: 1 }}>EP {String(e().episode).padStart(2, "0")}</Text>
+                      <Text style={{ fontSize: 9, color: COLORS.faint, letterSpacing: 1 }}>EP {String(e().episode).padStart(2, "0")}</Text>
                       <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 14, color: COLORS.text }}>{contentLang === "en" ? (e().title_en || e().title) : (e().title_zh || e().title)}</Text>
-                      {e().air_date ? <Text style={{ fontSize: 8, color: COLORS.faint }}>{e().air_date}</Text> : null}
+                      {e().air_date ? <Text style={{ fontSize: 9, color: COLORS.faint }}>{e().air_date}</Text> : null}
                     </View>
                   )}
                 </Each>
@@ -335,39 +386,49 @@ export function WorkDetail(props: {
         ) : null}
 
 
-        {props.series && props.series.works?.length ? (
+        {props.series && seasonCards().length ? (
           <View class="gap-4 border-t border-[#2c261e] pt-6">
             <View class="flex-row items-end justify-between gap-4">
               <View class="gap-1">
-                <Eyebrow color={COLORS.amber}>SEASONS · 其他季 / 续集</Eyebrow>
+                <Eyebrow color={COLORS.amber}>SEASONS · 全部季</Eyebrow>
                 <Text style={{ fontFamily: "Songti SC", fontSize: 26, color: COLORS.text }}>{props.series.title}</Text>
               </View>
-              <Text style={{ fontSize: 9, color: COLORS.faint }}>{props.series.kind === "show" ? "季播剧集" : "系列作品"} · {props.series.count} 部</Text>
+              <Text style={{ fontSize: 9, color: COLORS.faint }}>{props.series.kind === "show" ? "季播剧集" : "系列作品"} · {seasonCards().length} 部</Text>
             </View>
             <Text style={{ fontSize: 11, lineHeight: 19, color: COLORS.muted, maxWidth: 760 }}>{props.series.overview}</Text>
             <View class="flex-row flex-wrap gap-3">
-              <Each of={props.series.works} key={(it: Work) => it.id}>
-                {(it, i) => (
-                <View
-                  onPress={() => props.onOpen(it().id)}
-                  role="button"
-                  class="flex-row items-center gap-3 rounded-[14px] border p-2.5 active:opacity-75"
-                  style={{
-                    width: 250,
-                    borderColor: it().id === w.id ? COLORS.amber : COLORS.line,
-                    backgroundColor: it().id === w.id ? "#241d14" : "#16130f",
-                  }}
-                >
-                  <Text style={{ fontFamily: "Iowan Old Style", fontSize: 16, color: it().id === w.id ? COLORS.amber : COLORS.faint }}>{i() + 1}</Text>
-                  <View style={{ width: 40 }}>
-                    <Cover work={it()} ratio={0.68} rounded={6} />
-                  </View>
-                  <View class="flex-1 gap-1 min-w-0">
-                    <Text class="line-clamp-1" style={{ fontSize: 11, color: COLORS.text }}>{it().title}</Text>
-                    <Text style={{ fontSize: 8, color: COLORS.faint }}>{it().year || ""} · {it().entry ? statusLabel(it().media_type, it().entry!.status) : ""}</Text>
-                  </View>
-                </View>
-                )}
+              <Each of={seasonCards()} key={(it: any) => `season-${it.number}`}>
+                {(it) => {
+                  const item = it();
+                  const current = !item.remote && item.workId === w.id;
+                  const busy = openingSeason() === item.number;
+                  return (
+                    <View
+                      testID={`season-${item.number}`}
+                      onPress={() => { if (busy) return; if (item.workId) props.onOpen(item.workId); else void openSeason(item.number); }}
+                      role="button"
+                      class="gap-2 active:opacity-75"
+                      style={{ width: 120, flexShrink: 0, opacity: busy ? 0.6 : item.remote ? 0.88 : 1 }}
+                    >
+                      <View class="relative">
+                        <Cover work={{ media_type: (props.series as Series).media_type, title: item.title, cover_url: item.cover, entry: null } as any} ratio={0.68} rounded={12} />
+                        <View class="absolute left-2 top-2 h-5 w-5 items-center justify-center rounded-full" style={{ backgroundColor: "rgba(15,14,12,0.82)" }}>
+                          <Text style={{ fontSize: 9, color: COLORS.amber, fontWeight: "700" }}>{item.number}</Text>
+                        </View>
+                        {item.remote || item.browsed ? (
+                          <View class="absolute left-2 bottom-2 rounded-full px-2 py-0.5" style={{ backgroundColor: "rgba(15,14,12,0.82)" }}>
+                            <Text style={{ fontSize: 9, color: COLORS.amber }}>{busy ? "打开中…" : "未入库"}</Text>
+                          </View>
+                        ) : null}
+                        {current ? (
+                          <View style={{ position: "absolute", left: -2, top: -2, right: -2, bottom: -2, borderWidth: 1, borderColor: COLORS.amber, borderRadius: 14 }} />
+                        ) : null}
+                      </View>
+                      <Text class="line-clamp-1" style={{ fontFamily: "Songti SC", fontSize: 13, color: current ? COLORS.amber : COLORS.text }}>{item.title}</Text>
+                      <Text style={{ fontSize: 9, color: COLORS.faint }}>{[item.year, item.episodes ? `${item.episodes} 集` : "", item.status].filter(Boolean).join(" · ")}</Text>
+                    </View>
+                  );
+                }}
               </Each>
             </View>
           </View>
@@ -378,7 +439,7 @@ export function WorkDetail(props: {
 }
 
 
-function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean; syncDefault: boolean; showReviews: boolean }) {
+function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) => Promise<void>; onRemove: () => Promise<void>; canSync: boolean; doubanConnected: boolean; syncDefault: boolean; showReviews: boolean }) {
   const en = props.lang === "en";
   const status = signal(props.work.entry?.status ?? "");
   const rating = signal(props.work.entry?.rating ?? 0);
@@ -433,7 +494,7 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
           >
             <Text style={{ fontSize: 10, color: favorite() ? COLORS.clay : COLORS.faint }}>{favorite() ? (en ? "♥ Favorite" : "♥ 心爱") : (en ? "♡ Favorite" : "♡ 标记心爱")}</Text>
           </View>
-          {status() && status() !== "viewed" ? <StatusPill status={status()} type={props.work.media_type} /> : null}
+          {status() && status() !== "browsed" ? <StatusPill status={status()} type={props.work.media_type} /> : null}
         </View>
       </View>
 
@@ -464,11 +525,11 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
           <View testID="undo-watched-dialog" class="gap-4 rounded-[18px] border border-[#5b4a32] p-5" style={{ width: 440, maxWidth: "100%", backgroundColor: "#1a1610", boxShadow: "0 20px 60px rgba(0,0,0,0.55)" }}>
             <Text style={{ fontFamily: "Songti SC", fontSize: 20, color: COLORS.text }}>撤销已看</Text>
             <Text style={{ fontSize: 11, lineHeight: 19, color: COLORS.amberSoft }}>
-              作品会变成「已浏览」，不再出现在图书馆。评分和短评要保留，还是一起清除？
+              作品会移出图书馆，只保留为「仅浏览」。评分和短评要保留，还是一起清除？
             </Text>
             <View class="flex-row flex-wrap gap-2">
-              <Button label="保留评分和短评" tone="line" small onPress={() => { undoOpen.set(false); status.set("viewed"); void saveWith("viewed"); }} disabled={saving()} />
-              <Button label="清除后改回" tone="line" small onPress={() => { undoOpen.set(false); status.set("viewed"); rating.set(0); review.set(""); void saveWith("viewed", 0, ""); }} disabled={saving()} />
+              <Button label="保留评分和短评" tone="line" small onPress={() => { undoOpen.set(false); status.set("browsed"); void saveWith("browsed"); }} disabled={saving()} />
+              <Button label="清除后改回" tone="line" small onPress={() => { undoOpen.set(false); status.set("browsed"); rating.set(0); review.set(""); void saveWith("browsed", 0, ""); }} disabled={saving()} />
               <Button label="取消" tone="quiet" small onPress={() => undoOpen.set(false)} />
             </View>
           </View>
@@ -536,7 +597,11 @@ function EntryEditor(props: { work: Work; lang?: string; onSave: (patch: any) =>
               <Text style={{ fontSize: 9, color: syncRemote() ? COLORS.sage : COLORS.faint }}>{syncRemote() ? (en ? "✓ Also sync to Douban" : "✓ 同时同步到豆瓣") : (en ? "Local only" : "仅保存本地")}</Text>
             </View>
           ) : (
-            <Text style={{ fontSize: 9, color: COLORS.faint }}>{en ? "Douban is not connected; local only" : "豆瓣未连接，仅保存本地"}</Text>
+            <Text style={{ fontSize: 9, color: COLORS.faint }}>
+              {props.doubanConnected
+                ? (en ? "No Douban entry for this title; saved locally" : "这部作品没有豆瓣条目，仅保存本地")
+                : (en ? "Douban is not connected; local only" : "豆瓣未连接，仅保存本地")}
+            </Text>
           )}
         </View>
         <View

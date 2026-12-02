@@ -75,6 +75,14 @@ export async function workSourceBundle(workId: number, source: string, lang = "z
   return request(`/api/works/${workId}/source/${source}?lang=${lang}`);
 }
 
+export async function seriesSeasons(seriesId: number): Promise<any> {
+  return request(`/api/series/${seriesId}/seasons`);
+}
+
+export async function openRemoteSeason(seriesId: number, seasonNumber: number): Promise<any> {
+  return request(`/api/series/${seriesId}/seasons/${seasonNumber}/open`, { method: "POST" });
+}
+
 export async function workPosters(workId: number): Promise<any> {
   return request(`/api/works/${workId}/posters`);
 }
@@ -173,7 +181,7 @@ export function statusLabel(type: string, status: string): string {
   if (status === "done") return ({ movie: "已看", tv: "已看", music: "已听", book: "已读" } as Record<string, string>)[type] || "已完成";
   if (status === "wish") return ({ movie: "想看", tv: "想看", music: "想听", book: "想读" } as Record<string, string>)[type] || "想做";
   if (status === "doing") return "进行中";
-  if (status === "viewed") return "已浏览";
+  if (status === "browsed") return "仅浏览";
   if (status === "dropped") return "搁置";
   return "未标记";
 }
