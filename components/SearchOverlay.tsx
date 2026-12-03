@@ -254,7 +254,7 @@ export function SearchOverlay(props: {
                       </View>
                     </View>
                   </View>
-                  <ClampedText text={preview()!.summary || "暂无简介。"} lines={6} fontSize={12} lineHeight={22} color="#c3b7a5" label="简介 · 全文" />
+                  <ClampedText text={preview()!.summary || "暂无简介。"} lines={6} fontSize={12} lineHeight={22} color="#c3b7a5" label="简介" />
                   {previewError() ? <Text style={{ fontSize: 9, color: COLORS.clay }}>{previewError()}</Text> : null}
                   <View class="flex-row flex-wrap gap-2">
                     <Button label="＋ 加入想看" onPress={() => add(preview(), "wish")} disabled={adding() !== null || !!preview()!.entry} />

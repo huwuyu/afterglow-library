@@ -83,7 +83,7 @@ export function ExternalDetail(props: { item: SearchResult; ratingSources: strin
                   </View>
                   <View class="gap-3 rounded-[16px] border border-[#2e281f] p-4" style={{ backgroundColor: "#14110d", maxWidth: 760 }}>
                     <Eyebrow color={COLORS.amber}>STORY · 简介</Eyebrow>
-                    <ClampedText text={(work()!.summary_zh || work()!.summary) || "暂无简介。"} lines={5} fontSize={13} lineHeight={24} color="#c3b7a5" fontFamily="Songti SC" label="简介 · 全文" />
+                    <ClampedText text={(work()!.summary_zh || work()!.summary) || "暂无简介。"} lines={5} fontSize={13} lineHeight={24} color="#c3b7a5" fontFamily="Songti SC" label="简介" />
                   </View>
                   {(() => {
                     const meta = work()!.metadata || {};

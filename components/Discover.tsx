@@ -42,8 +42,8 @@ export function Discover(props: {
             <Text style={{ fontFamily: "Songti SC", fontSize: 28, color: COLORS.text, fontWeight: "600" }}>{p.name}</Text>
             <Text style={{ fontSize: 10, color: COLORS.muted, letterSpacing: 0.6 }}>{p.epithet || "尚在显影"}</Text>
           </View>
-          <ClampedText text={p.meaning} lines={3} fontSize={11} lineHeight={20} color="#b7ab99" label="人格注解 · 全文" />
-          <ClampedText text={p.summary} lines={3} fontSize={10} lineHeight={18} label="审美画像 · 全文" />
+          <ClampedText text={p.meaning} lines={3} fontSize={11} lineHeight={20} color="#b7ab99" label="人格注解" width={320} />
+          <ClampedText text={p.summary} lines={3} fontSize={10} lineHeight={18} label="审美画像" width={320} />
           <Button label={props.loading ? "计算中…" : "重新计算人格"} tone="line" small onPress={props.onRefresh} disabled={props.loading} />
           <View style={{ height: 1, backgroundColor: COLORS.line }} />
           <View class="gap-4">
@@ -114,7 +114,7 @@ export function Discover(props: {
                       </View>
                     </View>
                   </View>
-                  <ClampedText text={rec().reason} lines={3} fontSize={11} lineHeight={19} color="#a79b8a" label="推荐理由 · 全文" />
+                  <ClampedText text={rec().reason} lines={3} fontSize={11} lineHeight={19} color="#a79b8a" label="推荐理由" width={300} />
                   <View class="flex-row items-center gap-2">
                     <View
                       onPress={() => props.onSave(rec(), "wish")}

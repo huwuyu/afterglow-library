@@ -96,7 +96,7 @@ export function Sidebar(props: {
             lines={2}
             fontSize={10}
             lineHeight={17}
-            label="人格注解 · 全文"
+            static
           />
           <View class="flex-row items-center justify-between pt-1">
             <Text style={{ fontSize: 9, color: COLORS.muted }}>{props.stats.total} 件藏品</Text>

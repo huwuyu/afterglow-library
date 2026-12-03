@@ -289,7 +289,7 @@ export function WorkDetail(props: {
                     lineHeight={24}
                     color="#c3b7a5"
                     fontFamily={contentLang === "en" ? "Iowan Old Style" : "Songti SC"}
-                    label={contentLang === "en" ? "SYNOPSIS" : "简介 · 全文"}
+                    label={contentLang === "en" ? "SYNOPSIS" : "简介"}
                   />
                 </View>
               </View>
@@ -390,7 +390,7 @@ export function WorkDetail(props: {
               </View>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>{props.series.kind === "show" ? "季播剧集" : "系列作品"} · {seasonCards().length} 部</Text>
             </View>
-            <ClampedText text={props.series.overview} lines={2} fontSize={11} lineHeight={19} label="系列简介 · 全文" />
+            <ClampedText text={props.series.overview} lines={2} fontSize={11} lineHeight={19} label="系列简介" width={700} />
             <View class="flex-row flex-wrap gap-3">
               <Each of={seasonCards()} key={(it: any) => `season-${it.number}`}>
                 {(it) => {

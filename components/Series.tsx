@@ -120,7 +120,7 @@ function SeriesRow(props: { series: Series; index: number; onOpen: (id: number) 
               </View>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>{s.kind === "show" ? "季播剧集" : "系列作品"}</Text>
             </View>
-            <ClampedText text={s.overview} lines={2} fontSize={11} lineHeight={19} label="系列简介 · 全文" />
+            <ClampedText text={s.overview} lines={2} fontSize={11} lineHeight={19} label="系列简介" width={700} />
             <View class="flex-row items-center gap-3">
               <Text style={{ fontSize: 9, color: COLORS.sage }}>{cards().length} 部</Text>
               <Text style={{ fontSize: 9, color: COLORS.faint }}>已完成 {s.done_count} 部</Text>

@@ -420,14 +420,17 @@ export function ProgressBar(props: { value: number; color?: string; height?: num
 }
 
 /**
- * A text block whose box never changes size.
+ * A text block that reserves a fixed height and can expand in place.
  *
  * Synopsis, reason and note fields differ by several lines between records, so
  * letting them size naturally made everything below them jump as you moved from
- * one work to the next. This clamps the visible text to a fixed number of lines
- * and, when the content overflows, reveals the whole thing in a hover bubble.
+ * one work to the next. This clamps the collapsed state to `lines` lines and
+ * reveals the rest only when the reader asks for it.
  *
- * `lines` sets the reserved height; the bubble opens on hover after `delay`.
+ * An earlier version revealed the full text in a hover bubble. That failed:
+ * the bubble was 710x120 while the text needed 383px, so it still clipped, and
+ * a hover bubble cannot be read on touch at all. Expanding in place has no
+ * such limit — the card grows and nothing is hidden.
  */
 export function ClampedText(props: {
   text: string;
@@ -436,73 +439,58 @@ export function ClampedText(props: {
   lineHeight?: number;
   color?: string;
   fontFamily?: string;
+  /** Shown on the expand control, e.g. "简介". Defaults to "全文". */
   label?: string;
-  delay?: number;
+  /** Hide the toggle for blocks that must never grow (e.g. sidebar). */
+  static?: boolean;
+  /** The rendered width of the text box, used to estimate how many characters
+   *  fit per line. Callers in narrow cards must pass their real width, or long
+   *  text is judged to fit and gets clipped with no way to expand. */
+  width?: number;
   testID?: string;
 }) {
+  const open = signal(false);
   const lines = props.lines ?? 4;
   const fontSize = props.fontSize ?? 12;
   const lineHeight = props.lineHeight ?? Math.round(fontSize * 1.7);
-  const delay = props.delay ?? 400;
-  const show = signal(false);
-  let timer: any = null;
+  const color = props.color ?? COLORS.muted;
   const text = props.text || "";
-  // Rough overflow test: the bubble is only worth opening when the text cannot
-  // fit, so estimate characters per line from the font size.
-  const overflows = text.length > lines * Math.floor(46 * (12 / fontSize));
 
-  const enter = () => {
-    if (!overflows) return;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => show.set(true), Math.max(150, delay));
-  };
-  const leave = () => {
-    if (timer) clearTimeout(timer);
-    timer = null;
-    show.set(false);
-  };
+  // Chars per line at this font size. Chinese glyphs are about one font-size
+  // wide, so width / fontSize is close enough to decide whether the collapsed
+  // height can hold the text.
+  const width = props.width ?? 710;
+  const perLine = Math.max(8, Math.floor(width / fontSize));
+  const collapsedH = lines * lineHeight;
+  const overflows = text.length > lines * perLine;
+  const collapsible = overflows && !props.static;
+  // nsh keeps whatever height it was last given, so the expanded state needs a
+  // real number too — `undefined` would leave the box collapsed.
+  const expandedH = Math.max(collapsedH, Math.ceil(text.length / perLine) * lineHeight + lineHeight);
 
   return (
-    <View
-      testID={props.testID}
-      onMouseEnter={enter}
-      onMouseLeave={leave}
-      style={{ position: "relative" }}
-    >
+    <View testID={props.testID} style={{ position: "relative" }}>
       <View
-        class="overflow-hidden"
-        style={{ height: lines * lineHeight }}
+        style={{
+          height: open() ? expandedH : collapsedH,
+          overflow: open() ? "visible" : "hidden",
+        }}
       >
-        <Text
-          style={{
-            fontFamily: props.fontFamily,
-            fontSize,
-            lineHeight,
-            color: props.color ?? COLORS.muted,
-          }}
-        >
-          {text}
-        </Text>
+        <Text style={{ fontFamily: props.fontFamily, fontSize, lineHeight, color }}>{text}</Text>
       </View>
-      <If when={show()}>
+
+      {collapsible ? (
         <View
-          style={{
-            position: "absolute", left: 0, top: lines * lineHeight + 6, zIndex: 60,
-            width: 420, maxWidth: "90vw", padding: 12,
-            backgroundColor: "rgba(15,14,12,0.97)", borderRadius: 12,
-            borderWidth: 1, borderColor: "#4a3d2a",
-            boxShadow: "0 16px 44px rgba(0,0,0,0.6)",
-            pointerEvents: "none",
-          }}
+          onPress={() => open.set(!open())}
+          role="button"
+          class="flex-row items-center justify-end pt-1"
+          style={{ cursor: "pointer" }}
         >
-          {props.label ? (
-            <Text style={{ fontSize: 9, color: COLORS.amber, letterSpacing: 1.4, paddingBottom: 4 }}>
-              {props.label}
-            </Text>
-          ) : null}
-          <Text style={{ fontSize: fontSize, lineHeight: lineHeight, color: "#d5c8b5" }}>{text}</Text>
+          <Text style={{ fontSize: 10, color: COLORS.amber, letterSpacing: 0.6 }}>
+            {open() ? "收起 ↑" : `展开${props.label && props.label !== "全文" ? props.label : "全文"} ↓`}
+          </Text>
         </View>
-      </If>
+      ) : null}
     </View>
   );
 }
